@@ -120,6 +120,8 @@ def _relevance(query: str, candidate: dict[str, Any]) -> float:
         return 1.0
     if name.startswith(q) or q.startswith(name):
         return 0.92
+    if q in aliases:
+        return 0.9
     tokens = set(_tokens(query))
     name_tokens = set(name.split())
     alias_tokens = {tok for alias in aliases for tok in alias.split()}

@@ -18,6 +18,22 @@ OIL_UNCERTAINTY = 0.30
 
 _PLAIN_TOKENS = {"rice", "chawal", "roti", "chapati", "phulka", "plain", "idli", "curd", "dahi"}
 _RESTAURANT_TOKENS = {"restaurant", "dhaba", "hotel"}
+_NO_OIL_TOKENS = {
+    "milk",
+    "doodh",
+    "curd",
+    "dahi",
+    "yogurt",
+    "yoghurt",
+    "chai",
+    "tea",
+    "coffee",
+    "juice",
+    "water",
+    "egg",
+    "sugar",
+    "honey",
+}
 
 
 def _num(value: Any, default: float = 0.0) -> float:
@@ -37,12 +53,14 @@ def _macro(per_100g: dict[str, Any] | None, key: str) -> float:
 
 def oil_category(name: str, gravy: str | None = None) -> str:
     tokens = {tok for tok in (name or "").lower().replace("-", " ").split() if tok}
-    if tokens & _PLAIN_TOKENS:
-        return "plain"
+    if gravy == "semi":
+        return "semi_gravy"
     if gravy in OIL_TARGETS_PER_100G:
         return str(gravy)
-    if gravy == "unknown" or not gravy:
-        return "semi_gravy"
+    if gravy == "none":
+        return "plain"
+    if tokens & _PLAIN_TOKENS:
+        return "plain"
     return "semi_gravy"
 
 
@@ -64,19 +82,44 @@ def compute_oil_delta(
     baseline_oil_g_per_100g: float,
     dish_grams: float,
     oil_basis: str,
+    level: str = "standard",
+    name: str = "",
+    gravy: str | None = None,
 ) -> float:
     """Absolute oil delta for the whole consumed dish.
 
-    - included: only the extra above the recipe baseline.
-    - none: the full target (plain/raw food).
-    - unknown: the full target, but callers must flag the estimate.
+    The recipe/record fat already includes its baseline oil. Adding that oil
+    again at "standard" is the main double-counting failure, so:
+
+    - included: standard/light add nothing; rich adds only the extra above the
+      recipe baseline.
+    - none: nothing. Plain foods, drinks, and raw ingredients are not cooked in
+      an unknown amount of fat.
+    - unknown: add the target only when the dish plausibly has a gravy; a
+      missing/"none" gravy or a drink token adds nothing.
+
+    Callers must flag the estimate whenever ``unknown`` adds oil.
     """
 
     if dish_grams <= 0:
         return 0.0
+    level = (level or "standard").lower()
+    if oil_basis == "none":
+        return 0.0
     if oil_basis == "included":
-        delta_per_100g = max(0.0, target_oil_g_per_100g - max(0.0, baseline_oil_g_per_100g))
+        if level != "rich":
+            return 0.0
+        delta_per_100g = max(
+            0.0, target_oil_g_per_100g - max(0.0, baseline_oil_g_per_100g)
+        )
     else:
+        if target_oil_g_per_100g <= 0:
+            return 0.0
+        tokens = {
+            tok for tok in (name or "").lower().replace("-", " ").split() if tok
+        }
+        if gravy in {None, "", "unknown", "none"} or tokens & _NO_OIL_TOKENS:
+            return 0.0
         delta_per_100g = max(0.0, target_oil_g_per_100g)
     return delta_per_100g * dish_grams / 100.0
 
@@ -307,6 +350,9 @@ def compute_item(
             baseline_oil_g_per_100g=baseline,
             dish_grams=effective_grams(grams, fraction),
             oil_basis=oil_basis,
+            level=oil_level,
+            name=name,
+            gravy=item.get("gravy"),
         )
         if oil_basis == "unknown" and oil_delta > 0.01:
             flags = [*flags, "oil_estimate"]

@@ -824,6 +824,9 @@ def patch_meal(
                     baseline_oil_g_per_100g=baseline,
                     dish_grams=effective,
                     oil_basis=oil_basis,
+                    level=overrides.get(row["id"], oil_level),
+                    name=str(row.get("name") or ""),
+                    gravy=grounded.get("gravy"),
                 )
             repo.update_meal_item(
                 conn, row["id"], meal_id, {"oil_delta_g": round(oil_delta, 3)}

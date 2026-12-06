@@ -54,37 +54,49 @@ def test_effective_grams_and_clamp() -> None:
     assert effective_grams(200, 1.5) == 200
 
 
-def test_oil_delta_included_subtracts_baseline() -> None:
+def test_standard_included_oil_adds_nothing_but_rich_adds_extra() -> None:
     assert compute_oil_delta(
         target_oil_g_per_100g=6, baseline_oil_g_per_100g=4, dish_grams=200,
-        oil_basis="included",
+        oil_basis="included", level="standard",
+    ) == 0.0
+    assert compute_oil_delta(
+        target_oil_g_per_100g=6, baseline_oil_g_per_100g=4, dish_grams=200,
+        oil_basis="included", level="rich",
     ) == pytest.approx(4.0)
     # A rich recipe with more baseline oil must never subtract calories.
     assert compute_oil_delta(
         target_oil_g_per_100g=3, baseline_oil_g_per_100g=8, dish_grams=200,
-        oil_basis="included",
+        oil_basis="included", level="rich",
     ) == 0.0
 
 
-def test_oil_delta_none_and_unknown_use_full_target() -> None:
+def test_none_basis_never_adds_oil_and_unknown_needs_a_gravy() -> None:
     assert compute_oil_delta(
         target_oil_g_per_100g=5, baseline_oil_g_per_100g=3, dish_grams=100,
         oil_basis="none",
-    ) == pytest.approx(5.0)
+    ) == 0.0
     assert compute_oil_delta(
         target_oil_g_per_100g=5, baseline_oil_g_per_100g=3, dish_grams=100,
         oil_basis="unknown",
+    ) == 0.0
+    assert compute_oil_delta(
+        target_oil_g_per_100g=5, baseline_oil_g_per_100g=3, dish_grams=100,
+        oil_basis="unknown", gravy="semi",
     ) == pytest.approx(5.0)
+    assert compute_oil_delta(
+        target_oil_g_per_100g=5, baseline_oil_g_per_100g=3, dish_grams=100,
+        oil_basis="unknown", name="milk",
+    ) == 0.0
 
 
 def test_oil_is_absolute_and_scales_with_effective_grams() -> None:
     one = compute_oil_delta(
         target_oil_g_per_100g=6, baseline_oil_g_per_100g=4, dish_grams=100,
-        oil_basis="included",
+        oil_basis="included", level="rich",
     )
     two = compute_oil_delta(
         target_oil_g_per_100g=6, baseline_oil_g_per_100g=4, dish_grams=200,
-        oil_basis="included",
+        oil_basis="included", level="rich",
     )
     assert two == pytest.approx(one * 2)
 
@@ -92,8 +104,9 @@ def test_oil_is_absolute_and_scales_with_effective_grams() -> None:
 def test_oil_targets_by_category_and_level() -> None:
     assert oil_target_per_100g(name="dal", gravy="semi_gravy", level="standard") == 5
     assert oil_target_per_100g(name="dal", gravy="semi_gravy", level="rich") == 8
-    assert oil_target_per_100g(name="cooked rice", gravy="dry", level="standard") == 1.5
-    assert oil_target_per_100g(name="roti", gravy="dry", level="rich") == 3
+    assert oil_target_per_100g(name="cooked rice", gravy="none", level="standard") == 1.5
+    assert oil_target_per_100g(name="cooked rice", gravy="dry", level="standard") == 4
+    assert oil_target_per_100g(name="roti", gravy="dry", level="rich") == 6
     assert (
         oil_target_per_100g(
             name="dal", gravy="semi_gravy", level="standard", eating_context="restaurant"
@@ -117,9 +130,10 @@ def test_item_calories_include_one_oil_delta_only() -> None:
             180,
             per100(116, 5.5, 14, 4.2, 3.5, 250),
             baseline_oil_g_per_100g=3,
-        )
+        ),
+        meal_oil_level="rich",
     )
-    expected_delta = 2 * 180 / 100
+    expected_delta = 5 * 180 / 100
     expected_kcal = 180 * 116 / 100 + expected_delta * 9
     assert computed["oil_delta_g"] == pytest.approx(expected_delta, abs=0.11)
     assert computed["kcal"] == pytest.approx(expected_kcal, abs=0.2)
@@ -184,7 +198,15 @@ def test_reference_dish_energy_within_one_percent(
         meal_oil_level=level,
     )
     target = oil_target_per_100g(name=name, gravy=gravy, level=level)
-    expected_delta = max(0.0, target - baseline) * grams / 100
+    expected_delta = compute_oil_delta(
+        target_oil_g_per_100g=target,
+        baseline_oil_g_per_100g=baseline,
+        dish_grams=grams,
+        oil_basis="included",
+        level=level,
+        name=name,
+        gravy=gravy,
+    )
     expected = grams * macros["energy_kcal"] / 100 + expected_delta * 9
     assert computed["kcal"] == pytest.approx(expected, rel=0.01)
     assert computed["kcal"] == pytest.approx(
