@@ -60,6 +60,7 @@ export default function SettingsPage() {
   const [units, setUnits] = useState<Units>("metric");
   const [oilDefault, setOilDefault] = useState<OilLevel>("standard");
   const [hideCalories, setHideCalories] = useState(false);
+  const [hideSaving, setHideSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -201,6 +202,33 @@ export default function SettingsPage() {
           : item,
       ),
     );
+  };
+
+  const toggleHideCalories = async (next: boolean) => {
+    const previous = hideCalories;
+    setHideCalories(next);
+    setHideSaving(true);
+    setSaveError("");
+    try {
+      const updated = await patchProfile({ hide_calories: next });
+      setProfile(updated);
+      try {
+        window.localStorage.setItem(
+          HIDE_CALORIES_STORAGE_KEY,
+          next ? "1" : "0",
+        );
+      } catch {
+        // Storage may be unavailable.
+      }
+      setSaveMessage("Calorie visibility updated.");
+    } catch (saveFailure) {
+      setHideCalories(previous);
+      setSaveError(
+        friendlyApiError(saveFailure, "Couldn't change calorie visibility."),
+      );
+    } finally {
+      setHideSaving(false);
+    }
   };
 
   const togglePause = () => {
@@ -458,7 +486,10 @@ export default function SettingsPage() {
               <input
                 type="checkbox"
                 checked={hideCalories}
-                onChange={(event) => setHideCalories(event.target.checked)}
+                disabled={hideSaving}
+                onChange={(event) =>
+                  void toggleHideCalories(event.target.checked)
+                }
                 aria-label="Hide calorie numbers"
               />
               <span className="switchTrack" aria-hidden="true" />
