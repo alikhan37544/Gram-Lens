@@ -2,7 +2,11 @@
 
 Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA plus a **NitroUI** native Android client.
 
-**Status:** Phase 1 vertical slice implemented, hardened, and deployed. Live PWA: **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite + photos on an encrypted volume). FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band and counts only saved meals; saved meals can be logged again in one tap; pause/hidden-calorie settings cover the whole dashboard. The API (124 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. The nutrition DB now ships 66 foods + 18 recipes, including a curated 53-food USDA core for common non-Indian foods. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+**Status:** Phase 1 vertical slice implemented, hardened, and deployed. Live PWA: **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite + photos on an encrypted volume). FastAPI + SQLite API, Next.js PWA, signed NitroUI Android release APK (GitHub Releases), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band and counts only saved meals; saved meals can be logged again in one tap; pause/hidden-calorie settings cover the whole dashboard. The API (124 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. The nutrition DB now ships 69 foods + 19 recipes, including a curated 56-food USDA core for common non-Indian foods. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+
+## Download the Android app
+
+[GramLens Android 1.0.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0) is a signed sideload APK. The hosted server is prefilled (`https://gramlens.fly.dev/api`); use **Change server** for a local emulator. Photos are compressed and location-stripped on-device.
 
 ## Quick start
 

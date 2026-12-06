@@ -4,14 +4,14 @@ Two files build the shipped nutrition database:
 
 - `indian_staples.json` (v2026.12.1) — the small home-cooked Indian baseline:
   13 ingredients/plain foods and 18 composite dishes.
-- `usda_core.json` — 53 common USDA whole foods (fruit, vegetables, proteins,
+- `usda_core.json` — 56 common USDA whole foods (fruit, vegetables, proteins,
   grains, dairy, nuts, fats), selected so photo analysis of non-Indian meals
   still grounds to real values instead of zero. Values are unmodified USDA
   FoodData Central SR Legacy per-100 g rows; display names and aliases are ours.
 
 ## What it is
 
-- 66 foods and 18 recipes in total (plus 18 searchable recipe mirrors).
+- 69 foods and 19 recipes in total (plus 19 searchable recipe mirrors).
   Per-100 g energy, protein, carbohydrate, fat, fiber, sugar, sodium, density,
   household portions, aliases, and oil metadata.
 - Generic ingredient rows are rounded USDA FoodData Central SR Legacy values

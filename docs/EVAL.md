@@ -110,13 +110,30 @@ Dishes: `dish_1558635618`, `dish_1565035858`, `dish_1563389626`,
 | 1562691032 | 419.7 | 0.0 | 100% | 314.5 | 25.1% |
 | 1558546663 | 330.7 | 0.0 | 100% | 340.8 | 3.1% |
 
-Before = 30-row Indian seed; after = 53-food USDA core plus matcher
+Before = 30-row Indian seed; after = 56-food USDA core plus matcher
 normalization. Unresolved items fell from 21/22 to 0/22. Median APE fell from
 100% to 31.5%; 4/5 after-ranges contained the label (the miss is the hidden
 chicken plate). The 92% miss is an **evidence** failure: the overhead image
 shows grated carrot and tomato, with the chicken underneath; no local food table
 can recover an invisible component. Portion error, not composition lookup,
 dominates the remaining error. Do not quote this as GramLens accuracy.
+
+### 6.2 Owner real-photo smoke (2026-12-06)
+
+Three privacy-cropped owner photos, empty note, one top-down photo, real DeepInfra
+call: roti + brinjal sabzi, rice + dal/chicken, and masala omelette + toast. These
+are **not weighed**; use them for grounding/UX failure discovery, never MAPE.
+
+- Before the extra rows: omelette and toast were both unresolved (0 kcal); visible
+  cooking oil was unresolved; brinjal sabzi was unresolved.
+- After adding cooking oil, omelette, white bread, and baingan sabzi: omelette +
+  toast totalled 355.6 kcal (range 230.6–532.1); cooking oil grounded to 70.7 kcal;
+  baingan sabzi grounded. Remaining misses were VLM naming/occlusion, not missing
+  rows: a duplicate “pan contents” item and a generic “mixed vegetable and meat
+  curry” that the user can swap to Chicken curry in review.
+- On the Android release client, a real Nutrition5k overhead plate analyzed to
+  245 kcal (range 155–370) against a 220.3 kcal label, then reached review with
+  4 items. This is a UI/plumbing check, not an accuracy claim.
 
 ---
 

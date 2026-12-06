@@ -6,11 +6,21 @@ views. No React Native, Expo, Capacitor, or WebView.
 
 The app is a standalone Bun project. It is intentionally **not** part of the root pnpm workspace.
 
+## Download
+
+- Signed APK: <https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0>
+- The hosted server is prefilled (`https://gramlens.fly.dev/api`).
+- Install on Android 8.0+ (API 26); allow install from unknown sources for the
+  browser or file manager you use.
+- Updates must be signed with the same release key. The key and passwords live
+  only in the gitignored `secrets/` folder (`gramlens-release.jks`,
+  `android-signing.env`); never commit or upload them.
+
 ## What works
 
 - Password login against `POST /api/auth/login`, CSRF bootstrap from `GET /api/auth/csrf`, session
   persisted across launches.
-- **Today**: calories/range, macro bars, goal remaining, meal cards, empty state, demo meal.
+- **Today**: calories/range, macro bars, goal remaining, meal cards, empty state. (The demo action is web-dev only.)
 - **Capture**: Android system photo picker (top-down + optional 45°), note, oil level, scale mode
   with manual grams, multipart upload to `POST /api/meals/analyze`.
 - **Processing**: polls `GET /api/jobs/{id}` every second, stage labels, background-safe exit.
@@ -86,11 +96,11 @@ Run `bun run nitro-ui upgrade --json` before changing the SDK. `.nitro/` is gene
 
 ## API base URL
 
-- Default: `http://10.0.2.2:8000/api` (Android emulator → host loopback).
+- Default: `https://gramlens.fly.dev/api` (hosted server).
 - In-app override: **Settings → Server → API base URL**, or the **Change server** link on the
   login screen.
-- Physical device: run the API on the LAN and enter the computer's IP, for example
-  `http://192.168.1.20:8000/api`. The debug build allows cleartext HTTP
+- Local emulator: `http://10.0.2.2:8000/api`. Physical device on the LAN: enter the
+  computer's IP, for example `http://192.168.1.20:8000/api`. The debug build allows cleartext HTTP
   (`android/app/src/debug/AndroidManifest.xml`); a release build should use HTTPS.
 - The app holds **no provider keys** and calls only the GramLens API.
 

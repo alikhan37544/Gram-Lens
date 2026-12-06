@@ -203,7 +203,7 @@ database resolved only 2 of 22 detected items (9%); four plates totaled 0 kcal.
 The same run showed `energy_mismatch` on every high-fiber vegetable, and Today
 counted unsaved review drafts in the day’s total.
 
-**Decision:** Ship a curated 53-food USDA FoodData Central SR Legacy core
+**Decision:** Ship a curated 56-food USDA FoodData Central SR Legacy core
 (`data/public/usda_core.json`, CC0) for common fruit, vegetables, proteins,
 grains, dairy, nuts and fats. Normalize parenthetical descriptors, simple
 plurals, and cut words (“sliced”, “diced”, “grated”) in matching; add explicit
@@ -216,4 +216,7 @@ End-to-end on the same five plates, all items resolved; median calorie APE was
 31.5%, and 4/5 predicted ranges contained the Nutrition5k label. This is a
 USDA-lineage smoke test, not independent accuracy and not an Indian claim:
 portions remain the dominant error, and one plate with chicken hidden under a
-salad could not be seen. The next gate is still a weighed Indian gold set.
+salad could not be seen. A follow-up three-photo owner smoke then exposed missing cooking oil, omelette,
+white toast, and baingan sabzi; those rows were added. The omelette + toast plate
+went from 0 kcal to 355.6 kcal (range 230.6–532.1). This is still not weighed
+accuracy. The next gate is still a weighed Indian gold set.
