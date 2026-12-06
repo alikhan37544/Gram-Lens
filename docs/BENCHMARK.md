@@ -1,8 +1,8 @@
 # Phase 0 — Benchmark Report
 
-**Status:** NOT RUN. This is the template the Phase 0 spike must fill in. Do not quote numbers from anywhere else.
+**Status:** NOT RUN. The PWA and Android client were built at the owner’s request before this benchmark; the report still gates any model/prompt/accuracy claim.
 
-**Gate:** no production UI/model/prompt decision until this report has real held-out numbers and a decision.
+**Gate:** no accuracy or model-selection claim until this report has real held-out numbers and a decision.
 
 ---
 
