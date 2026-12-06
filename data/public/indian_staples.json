@@ -3,13 +3,13 @@
   "dataset": {
     "name": "gramlens_indian_staples",
     "title": "GramLens curated Indian staples baseline",
-    "version": "2026.12.0",
+    "version": "2026.12.1",
     "source": "gramlens_curated",
     "license": "CC0-1.0",
     "created_at": "2026-12-06",
-    "description": "A small, honest baseline of common home-cooked Indian foods and composite dishes, curated by GramLens for scaffold/demo use. It is not USDA, INDB or IFCT data.",
+    "description": "A small, honest baseline of common home-cooked Indian foods and composite dishes. Generic ingredient rows are rounded values from public sources, principally USDA FoodData Central (CC0); composite dishes are GramLens home-recipe estimates.",
     "disclaimer": "All values are approximate per-100g curations for software development and demo meals. They are not clinical or dietary advice. Replace them with USDA FoodData Central values for generic ingredients and with measured household recipes before making accuracy claims.",
-    "provenance": "Independently rounded estimates informed by common public food-composition knowledge and typical Indian home recipes. No INDB, IFCT, recipe-book, or USDA rows are copied here.",
+    "provenance": "Generic rows are rounded USDA FoodData Central SR Legacy values where a public match exists (for example cooked rice 168878, besan 174288, boiled egg 173424, ghee 171314, onion 170000, boiled potato 170440). Composite/home dishes are GramLens estimates. No INDB or IFCT rows are copied or redistributed.",
     "notes": [
       "Energy is checked against 4P + 4C + 9F within 20% by scripts/build_nutrition_db.py.",
       "Recipe baseline_oil_g_per_100g is already included in the recipe macros; the cooking-oil toggle adds a delta only.",
@@ -34,8 +34,8 @@
       "state": "cooked",
       "preparation": "steamed",
       "gravy": "none",
-      "serving_size_g": 150.0,
-      "density_g_ml": 0.88,
+      "serving_size_g": 120.0,
+      "density_g_ml": 0.78,
       "per_100g": {
         "energy_kcal": 130.0,
         "protein_g": 2.7,
@@ -53,26 +53,26 @@
       "portions": [
         {
           "unit": "katori",
-          "grams": 150.0,
-          "ml": 170.0,
-          "description": "Standard steel katori, cooked rice"
+          "grams": 120.0,
+          "ml": 150.0,
+          "description": "Standard 150 ml katori, cooked rice"
         },
         {
           "unit": "bowl",
-          "grams": 250.0,
-          "ml": 285.0,
-          "description": "Medium serving bowl"
+          "grams": 230.0,
+          "ml": 300.0,
+          "description": "Medium 300 ml serving bowl"
         },
         {
           "unit": "cup",
-          "grams": 180.0,
-          "ml": 205.0,
+          "grams": 185.0,
+          "ml": 240.0,
           "description": "Level 240 ml cup"
         }
       ],
       "allergens": [],
       "confidence": 0.85,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Cooked rice weight varies with water; 130 kcal/100 g assumes drained, fluffy rice.",
+      "note": "USDA 168878 composition. Katori/bowl/cup grams use a fluffed cooked-rice density of ~0.78 g/ml.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -197,7 +197,6 @@
       "description": "Fresh Indian cottage cheese, firm block.",
       "aliases": [
         "paneer",
-        "cottage cheese",
         "indian cheese"
       ],
       "state": "fresh",
@@ -228,9 +227,9 @@
         },
         {
           "unit": "piece",
-          "grams": 15.0,
-          "ml": 15.0,
-          "description": "One 2 cm paneer cube"
+          "grams": 8.0,
+          "ml": 8.0,
+          "description": "One 2 cm paneer cube (~8 g)"
         }
       ],
       "allergens": [
@@ -263,14 +262,14 @@
       "serving_size_g": 100.0,
       "density_g_ml": 1.03,
       "per_100g": {
-        "energy_kcal": 72.0,
+        "energy_kcal": 61.0,
         "protein_g": 3.5,
         "carb_g": 4.8,
-        "fat_g": 3.5,
+        "fat_g": 3.3,
         "fiber_g": 0.0,
         "sugar_g": 4.8,
         "sodium_mg": 40.0,
-        "sat_fat_g": 2.2,
+        "sat_fat_g": 2.1,
         "trans_fat_g": 0.0,
         "cholesterol_mg": 12.0
       },
@@ -294,7 +293,7 @@
         "milk"
       ],
       "confidence": 0.7,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Assumes toned/full-fat homemade curd; commercial yogurt can be leaner or sweeter.",
+      "note": "USDA 171284 plain whole-milk yogurt composition. Toned-milk dahi is 55-65 kcal; full-cream homemade dahi is 72-80 kcal/100 g.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -304,14 +303,14 @@
     {
       "id": "food:milk",
       "source_id": "milk",
-      "name": "Whole milk",
+      "name": "Whole cow milk (3.5% fat)",
       "category": "dairy",
       "description": "Fluid whole cow/buffalo milk, without added sugar.",
       "aliases": [
         "milk",
         "doodh",
         "whole milk",
-        "full fat milk"
+        "cow milk"
       ],
       "state": "liquid",
       "preparation": "fluid",
@@ -319,14 +318,14 @@
       "serving_size_g": 200.0,
       "density_g_ml": 1.03,
       "per_100g": {
-        "energy_kcal": 62.0,
-        "protein_g": 3.2,
+        "energy_kcal": 64.0,
+        "protein_g": 3.3,
         "carb_g": 4.8,
-        "fat_g": 3.3,
+        "fat_g": 3.5,
         "fiber_g": 0.0,
         "sugar_g": 5.1,
         "sodium_mg": 44.0,
-        "sat_fat_g": 2.0,
+        "sat_fat_g": 2.2,
         "trans_fat_g": 0.0,
         "cholesterol_mg": 10.0
       },
@@ -350,7 +349,7 @@
         "milk"
       ],
       "confidence": 0.85,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Buffalo milk is richer; use a label or measured value when available.",
+      "note": "3.5% cow milk. Buffalo milk and 6% full-cream pouch milk are 87-100 kcal/100 g and must be logged separately.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -605,15 +604,15 @@
       "portions": [
         {
           "unit": "katori",
-          "grams": 100.0,
-          "ml": 111.0,
-          "description": "Small katori, cubed"
+          "grams": 120.0,
+          "ml": 150.0,
+          "description": "Standard 150 ml katori, cubed"
         },
         {
           "unit": "piece",
-          "grams": 100.0,
-          "ml": 111.0,
-          "description": "One medium potato"
+          "grams": 140.0,
+          "ml": 156.0,
+          "description": "One medium boiled potato (range 120-160 g)"
         }
       ],
       "allergens": [],
@@ -659,8 +658,8 @@
       "portions": [
         {
           "unit": "katori",
-          "grams": 50.0,
-          "ml": 71.0,
+          "grams": 85.0,
+          "ml": 120.0,
           "description": "Small katori, chopped"
         },
         {
@@ -694,7 +693,7 @@
       "preparation": "raw",
       "gravy": "none",
       "serving_size_g": 50.0,
-      "density_g_ml": 0.95,
+      "density_g_ml": 0.75,
       "per_100g": {
         "energy_kcal": 21.0,
         "protein_g": 0.9,
@@ -712,14 +711,14 @@
       "portions": [
         {
           "unit": "katori",
-          "grams": 50.0,
-          "ml": 53.0,
+          "grams": 90.0,
+          "ml": 120.0,
           "description": "Small katori, chopped"
         },
         {
           "unit": "piece",
           "grams": 90.0,
-          "ml": 95.0,
+          "ml": 120.0,
           "description": "One medium tomato"
         }
       ],
@@ -746,7 +745,6 @@
         "roti",
         "chapati",
         "chapatti",
-        "phulka",
         "wheat roti"
       ],
       "state": "cooked",
@@ -767,7 +765,7 @@
         "trans_fat_g": 0.0,
         "cholesterol_mg": 0.0
       },
-      "baseline_oil_g_per_100g": 3.0,
+      "baseline_oil_g_per_100g": 7.0,
       "oil_basis": "included",
       "ingredients": [
         "whole wheat atta",
@@ -793,7 +791,7 @@
         "gluten"
       ],
       "confidence": 0.75,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Oil/ghee brushed on roti varies; baseline 3 g/100 g is included, so the oil toggle adds only extra.",
+      "note": "Ghee-brushed tawa roti. 8.6 g fat/100 g = ~1.6 g from atta + 7.0 g ghee/oil. A dry phulka is ~250 kcal/100 g and needs its own record.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -870,17 +868,16 @@
     {
       "id": "recipe:plain_dal",
       "source_id": "plain_dal",
-      "name": "Plain dal",
+      "name": "Boiled dal (no tadka)",
       "category": "dal",
       "cuisine": "Indian",
       "region": "Pan-Indian",
       "description": "Boiled toor/moong dal with salt and turmeric, no tempering or added oil.",
       "aliases": [
         "plain dal",
-        "dal",
-        "daal",
         "boiled dal",
-        "toor dal"
+        "cooked toor dal",
+        "no-tadka dal"
       ],
       "state": "cooked",
       "preparation": "boiled",
@@ -889,14 +886,14 @@
       "serving_grams": 150.0,
       "density_g_ml": 1.05,
       "per_100g": {
-        "energy_kcal": 90.0,
+        "energy_kcal": 82.0,
         "protein_g": 5.8,
         "carb_g": 13.5,
-        "fat_g": 1.5,
+        "fat_g": 0.5,
         "fiber_g": 4.0,
         "sugar_g": 0.5,
         "sodium_mg": 200.0,
-        "sat_fat_g": 0.2,
+        "sat_fat_g": 0.1,
         "trans_fat_g": 0.0,
         "cholesterol_mg": 0.0
       },
@@ -918,7 +915,7 @@
       ],
       "allergens": [],
       "confidence": 0.75,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. No oil/ghee in the baseline; if a tadka is added, switch to Dal tadka or log the oil.",
+      "note": "Boiled toor/moong dal with turmeric and salt only; 0.5 g fat/100 g is the dal's own fat. Add a tadka by switching to Dal tadka or logging oil.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -1303,7 +1300,7 @@
       "aliases": [
         "poha",
         "pohe",
-        "flattened rice",
+        "cooked poha",
         "avalakki"
       ],
       "state": "cooked",
@@ -1345,9 +1342,9 @@
         },
         {
           "unit": "katori",
-          "grams": 150.0,
-          "ml": 188.0,
-          "description": "Large katori"
+          "grams": 115.0,
+          "ml": 150.0,
+          "description": "Standard 150 ml katori"
         }
       ],
       "allergens": [
@@ -1378,7 +1375,7 @@
       "preparation": "tempered",
       "gravy": "dry",
       "serving_unit": "katori",
-      "serving_grams": 180.0,
+      "serving_grams": 125.0,
       "density_g_ml": 0.9,
       "per_100g": {
         "energy_kcal": 160.0,
@@ -1406,9 +1403,9 @@
       "portions": [
         {
           "unit": "katori",
-          "grams": 180.0,
-          "ml": 200.0,
-          "description": "Standard steel katori"
+          "grams": 125.0,
+          "ml": 150.0,
+          "description": "Standard 150 ml katori"
         }
       ],
       "allergens": [
@@ -1498,7 +1495,7 @@
       ],
       "state": "cooked",
       "preparation": "pan-fried",
-      "gravy": "none",
+      "gravy": "dry",
       "serving_unit": "piece",
       "serving_grams": 100.0,
       "density_g_ml": 0.75,
@@ -1514,7 +1511,7 @@
         "trans_fat_g": 0.0,
         "cholesterol_mg": 0.0
       },
-      "baseline_oil_g_per_100g": 4.0,
+      "baseline_oil_g_per_100g": 6.0,
       "oil_basis": "included",
       "ingredients": [
         "rice",
@@ -1533,7 +1530,7 @@
       ],
       "allergens": [],
       "confidence": 0.65,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Griddle oil varies; baseline 4 g/100 g included. Masala dosa adds potato filling.",
+      "note": "Pan-fried dosa; 7.0 g fat/100 g = ~0.7 g from batter + 6.0 g griddle oil. Rich can add extra; standard adds nothing.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -1554,7 +1551,7 @@
       ],
       "state": "cooked",
       "preparation": "simmered",
-      "gravy": "gravy",
+      "gravy": "semi",
       "serving_unit": "katori",
       "serving_grams": 150.0,
       "density_g_ml": 1.0,
@@ -1592,7 +1589,7 @@
         "mustard"
       ],
       "confidence": 0.65,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Thin home sambar; baseline oil 2.5 g/100 g included. Restaurant sambar is often richer.",
+      "note": "Thin home sambar; 2.5 g fat/100 g is included. Standard oil adds nothing; rich can add extra.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -1687,14 +1684,14 @@
       "serving_grams": 250.0,
       "density_g_ml": 0.9,
       "per_100g": {
-        "energy_kcal": 190.0,
-        "protein_g": 8.0,
-        "carb_g": 25.0,
-        "fat_g": 6.5,
+        "energy_kcal": 200.0,
+        "protein_g": 8.5,
+        "carb_g": 24.5,
+        "fat_g": 7.5,
         "fiber_g": 1.5,
         "sugar_g": 1.0,
         "sodium_mg": 350.0,
-        "sat_fat_g": 2.0,
+        "sat_fat_g": 2.4,
         "trans_fat_g": 0.0,
         "cholesterol_mg": 25.0
       },
@@ -1727,7 +1724,7 @@
         "milk"
       ],
       "confidence": 0.6,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Biryani is highly variable; baseline 5 g/100 g ghee/oil included. Restaurant biryani is often richer.",
+      "note": "Home dum biryani: ~55% cooked basmati, 25% cooked chicken, 7% ghee, 5% yogurt, 8% masala = ~200 kcal/100 g. Range 190-230 home, 250-300 restaurant.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
@@ -1743,7 +1740,6 @@
       "description": "Tea brewed with milk and sugar; baseline assumes about 2 tsp sugar per 150 ml cup.",
       "aliases": [
         "chai",
-        "tea",
         "masala chai",
         "dudh chai",
         "milk tea"
@@ -1755,16 +1751,16 @@
       "serving_grams": 150.0,
       "density_g_ml": 1.0,
       "per_100g": {
-        "energy_kcal": 55.0,
-        "protein_g": 1.5,
-        "carb_g": 8.0,
-        "fat_g": 1.8,
+        "energy_kcal": 42.0,
+        "protein_g": 1.1,
+        "carb_g": 6.9,
+        "fat_g": 1.1,
         "fiber_g": 0.0,
-        "sugar_g": 7.5,
-        "sodium_mg": 20.0,
-        "sat_fat_g": 1.1,
+        "sugar_g": 5.3,
+        "sodium_mg": 18.0,
+        "sat_fat_g": 0.7,
         "trans_fat_g": 0.0,
-        "cholesterol_mg": 5.0
+        "cholesterol_mg": 3.0
       },
       "baseline_oil_g_per_100g": 0.0,
       "oil_basis": "none",
@@ -1792,7 +1788,7 @@
         "milk"
       ],
       "confidence": 0.7,
-      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Sugar and milk vary widely; adjust the serving or log sugar separately for a precise count.",
+      "note": "150 ml cup = 100 ml water + 50 ml whole milk + 8 g (2 tsp) sugar = ~63 kcal/cup. More sugar needs a separate variant.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
