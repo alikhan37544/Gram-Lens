@@ -36,6 +36,21 @@ exposes port 3000. `GET /api/health` is the external check.
 - The account is on the Free plan; `fly orgs list` shows the only org as
   `PERSONAL`. Do not create a second org or a second machine.
 
+### Limits and monitoring
+
+| Resource | Current cap | How to stay inside it |
+|---|---|---|
+| Fly compute/storage | Free plan: $5/mo allowance, one 512 MB machine, 1 GB volume | One machine, suspend on idle, no Postgres/dedicated IP/second volume. Check `fly billing show -o ali-khan-akz`; a $4 spend alert is set. |
+| DeepInfra | App-enforced $0.10/day, $1.00/month, $0.01/meal | No fallbacks, no search, one provider. At ~$0.0007/meal the monthly cap is thousands of meals; the daily cap stops a runaway loop. |
+| Photos | 1 GB volume, ~900 MB free | Photos are compressed to ~150–300 KB. That is roughly 3,000+ photos; export/delete old meals or grow the volume to 2 GB (+$0.15/mo) if needed. |
+| GitHub | Release asset limit 2 GB | APK is 58 MB; APKs and keystores are never committed. |
+| Android signing | One release key | Back up `secrets/gramlens-release.jks` and `secrets/android-signing.env`; losing them means future updates cannot install over the current app. |
+
+The Free plan’s $5 is applied as a monthly allowance; the card is charged only
+above it. Usage is visible in `fly billing show -o ali-khan-akz` and
+`fly billing usage -o ali-khan-akz`. The spend alert reports the invoice after
+credits, so use it as an overage warning, not as a precise $5 meter.
+
 ### Operating commands
 
 ```bash
