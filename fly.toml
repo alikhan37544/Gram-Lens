@@ -1,0 +1,36 @@
+app = "gramlens-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  APP_ENV = "production"
+  APP_BASE_URL = "https://gramlens.vercel.app"
+  DATA_DIR = "/data"
+  DATABASE_URL = "sqlite:////data/app.db"
+  NUTRITION_DB_PATH = "/app/data/nutrition.db"
+  PHOTO_STORAGE_DIR = "/data/photos"
+  VLM_PROVIDER = "deepinfra"
+  VLM_FALLBACK_CHAIN = "none"
+  ALLOW_FALLBACKS = "false"
+  ALLOW_OPENCODE_GO = "false"
+  SEARCH_PROVIDER = "none"
+  RUN_JOBS_INLINE = "false"
+  ALLOW_DEMO = "false"
+
+[[mounts]]
+  source = "gramlens_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = false
+  min_machines_running = 1
+  processes = ["app"]
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
