@@ -21,10 +21,15 @@ LOW_SCORE = 0.65
 # keeping the whole phrase as well means a genuinely distinguishing
 # parenthetical can still win.
 _DESCRIPTOR = re.compile(r"\([^)]*\)|\[[^\]]*\]")
+_DESCRIPTOR_CONTENT = re.compile(r"\(([^)]*)\)|\[([^\]]*)\]")
 
 
 def _strip_descriptors(name: str) -> str:
     return _DESCRIPTOR.sub(" ", name or "")
+
+
+def _descriptor_contents(name: str) -> list[str]:
+    return [left or right for left, right in _DESCRIPTOR_CONTENT.findall(name or "")]
 
 
 def _singular(token: str) -> str:
@@ -59,6 +64,9 @@ def token_score(query: str, candidate_name: str, aliases: list[str] | None = Non
     stripped = _strip_descriptors(query)
     if normalize_name(stripped) and normalize_name(stripped) != normalize_name(query):
         queries.append(stripped)
+    for content in _descriptor_contents(query):
+        if normalize_name(content) and content not in queries:
+            queries.append(content)
 
     best = 0.0
     for variant_query in queries:
@@ -523,6 +531,13 @@ def run_stage2(
             mass["eaten_fraction"] = round(
                 clamp(float(mass["eaten_fraction"]) * leftover_fraction, 0.0, 1.0), 3
             )
+        if float(mass["grams"]) <= 0:
+            # A zero-gram component contributes nothing and is usually a
+            # hallucinated garnish or a misread. Keep the warning, drop the row.
+            warnings.append(
+                f"Dropped {item.get('canonical_name') or 'an item'} with no usable weight."
+            )
+            continue
         warnings.extend(mass["warnings"])
         flags = list(mass["flags"])
         if leftover_fraction < 1.0:

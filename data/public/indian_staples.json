@@ -1864,6 +1864,68 @@
       "license": "CC0-1.0",
       "source_url": "",
       "kind": "recipe"
+    },
+    {
+      "id": "recipe:baingan_sabzi",
+      "source_id": "baingan_sabzi",
+      "name": "Baingan sabzi (brinjal)",
+      "category": "vegetable",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Dry-cooked eggplant with onion, tomato and a little oil.",
+      "aliases": [
+        "baingan sabzi",
+        "brinjal sabzi",
+        "eggplant sabzi",
+        "baingan bharta",
+        "brinjal curry",
+        "aubergine curry",
+        "baingan mirch sabzi",
+        "eggplant pepper masala",
+        "brinjal masala"
+      ],
+      "state": "cooked",
+      "preparation": "sauteed",
+      "gravy": "none",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 95.0,
+        "protein_g": 1.5,
+        "carb_g": 7.0,
+        "fat_g": 6.5,
+        "fiber_g": 2.5,
+        "sugar_g": 2.5,
+        "sodium_mg": 250.0,
+        "sat_fat_g": 0.9,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 5.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "eggplant",
+        "onion",
+        "tomato",
+        "oil",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 150.0,
+          "description": "Standard 150 ml katori"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.7,
+      "note": "Home-recipe estimate: eggplant with ~5 g oil per 100 g; adjust for your pan.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
     }
   ]
 }

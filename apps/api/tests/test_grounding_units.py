@@ -141,3 +141,20 @@ def test_density_prefers_the_seed_row_over_the_generic_token() -> None:
     assert density == pytest.approx(0.78)
     assert estimated is False
     assert "measured" in basis
+
+
+def test_parenthetical_alias_can_carry_a_verbose_vlm_name() -> None:
+    from app.stages.stage2_grounding import LOW_SCORE, score_candidate
+
+    candidate = {
+        "name": "Baingan sabzi (brinjal)",
+        "source": "gramlens_curated",
+        "kind": "recipe",
+        "state": "cooked",
+        "aliases": ["baingan mirch sabzi", "brinjal sabzi"],
+    }
+    item = {
+        "canonical_name": "eggplant and green pepper masala (baingan-mirch sabzi)",
+        "state": "cooked",
+    }
+    assert score_candidate(item, candidate) >= LOW_SCORE

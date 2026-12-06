@@ -2923,6 +2923,185 @@
       "note": "USDA FoodData Central SR Legacy, FDC 175168; per 100 g as published. Preparation/state is mapped for search, not a lab claim.",
       "kind": "food",
       "serving_grams": 85.0
+    },
+    {
+      "id": "usda:172185",
+      "source_id": "172185",
+      "name": "Omelette",
+      "category": "protein",
+      "description": "USDA FoodData Central: Egg, whole, cooked, omelet",
+      "aliases": [
+        "omelet",
+        "omelette",
+        "masala omelette",
+        "egg omelette",
+        "anda omelette"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_size_g": 15.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fiber_g": 0.0,
+        "protein_g": 10.57,
+        "cholesterol_mg": 313.0,
+        "trans_fat_g": 0.71,
+        "sat_fat_g": 3.32,
+        "sodium_mg": 155.0,
+        "fat_g": 11.66,
+        "carb_g": 0.64,
+        "sugar_g": 0.31,
+        "energy_kcal": 154.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tbsp",
+          "grams": 15.0,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "large",
+          "grams": 61.0,
+          "description": "1 large"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/172185/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 172185; per 100 g as published.",
+      "kind": "food",
+      "serving_grams": 15.0
+    },
+    {
+      "id": "usda:172370",
+      "source_id": "172370",
+      "name": "Cooking oil",
+      "category": "fat",
+      "description": "USDA FoodData Central: Oil, vegetable, soybean, refined",
+      "aliases": [
+        "cooking oil",
+        "vegetable oil",
+        "refined oil",
+        "sunflower oil",
+        "oil"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 13.6,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "protein_g": 0.0,
+        "fiber_g": 0.0,
+        "sodium_mg": 0.0,
+        "cholesterol_mg": 0.0,
+        "trans_fat_g": 0.68,
+        "sat_fat_g": 15.25,
+        "fat_g": 100.0,
+        "carb_g": 0.0,
+        "sugar_g": 0.0,
+        "energy_kcal": 884.0
+      },
+      "baseline_oil_g_per_100g": 100.0,
+      "oil_basis": "included",
+      "portions": [
+        {
+          "unit": "tablespoon",
+          "grams": 13.6,
+          "description": "1 tablespoon"
+        },
+        {
+          "unit": "cup",
+          "grams": 218.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "teaspoon",
+          "grams": 4.5,
+          "description": "1 teaspoon"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/172370/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 172370; per 100 g as published.",
+      "kind": "food",
+      "serving_grams": 13.6
+    },
+    {
+      "id": "usda:174924",
+      "source_id": "174924",
+      "name": "White bread",
+      "category": "grain",
+      "description": "USDA FoodData Central: Bread, white, commercially prepared (includes soft bread crumbs)",
+      "aliases": [
+        "white bread",
+        "bread slice",
+        "sandwich bread",
+        "toast",
+        "toasted bread",
+        "white toast",
+        "toasted white bread",
+        "white bread toast"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 29.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "trans_fat_g": 0.03,
+        "sat_fat_g": 0.7,
+        "fiber_g": 2.7,
+        "fat_g": 3.33,
+        "carb_g": 49.42,
+        "sugar_g": 5.67,
+        "protein_g": 8.85,
+        "sodium_mg": 490.0,
+        "cholesterol_mg": 0.0,
+        "energy_kcal": 266.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "slice",
+          "grams": 29.0,
+          "description": "1 slice"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        },
+        {
+          "unit": "cup, crumbs",
+          "grams": 45.0,
+          "description": "1 cup, crumbs"
+        }
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/174924/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 174924; per 100 g as published.",
+      "kind": "food",
+      "serving_grams": 29.0
     }
   ],
   "recipes": []
