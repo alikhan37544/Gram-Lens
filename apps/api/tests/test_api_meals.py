@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from app.db import database
 from fastapi.testclient import TestClient
 
-from app.db import database
 from tests.conftest import login
 from tests.helpers import analyze_meal, meal_for
 
@@ -274,7 +274,6 @@ def test_repeat_then_note_patch_preserves_rich_oil_delta(client: TestClient) -> 
     csrf = login(client)
     analyzed = analyze_meal(client, csrf, oil_level="rich")
     source_id = analyzed["response"].json()["meal_id"]
-    source = meal_for(client, source_id)
     repeated = client.post(
         f"/api/meals/{source_id}/repeat",
         json={},

@@ -119,11 +119,9 @@ def test_analyze_honours_capture_oil_level(client: TestClient) -> None:
 def test_store_photos_rejects_pixel_bomb(client, monkeypatch) -> None:
     from io import BytesIO
 
-    from PIL import Image
-
     from app import image_utils
     from app.errors import AppError
-    from tests.conftest import png_image
+    from PIL import Image
 
     monkeypatch.setattr(image_utils, "MAX_IMAGE_PIXELS", 1_000_000)
     big = BytesIO()
