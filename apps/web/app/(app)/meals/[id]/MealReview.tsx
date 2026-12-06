@@ -47,6 +47,7 @@ import {
   formatNumber,
   formatOil,
   formatTime,
+  GRAMS_PER_OUNCE,
   oilLevelLabel,
   roundKcal,
 } from "@/lib/format";
@@ -188,17 +189,18 @@ function previewItem(item: EditableItem): ItemPreview {
   if (item.per100g && (item.isNew || item.isSwapped)) {
     const p = item.per100g;
     const factor = effective / 100;
-    const kcal = Math.max(0, p.energy_kcal * factor);
     const ratio =
       item.baseEffectiveGrams > 0 ? effective / item.baseEffectiveGrams : 0;
+    const oilDelta = item.baseOilDeltaG * ratio;
+    const kcal = Math.max(0, p.energy_kcal * factor + oilDelta * 9);
     return {
       kcal,
       protein: Math.max(0, p.protein_g * factor),
       carb: Math.max(0, p.carb_g * factor),
-      fat: Math.max(0, p.fat_g * factor),
+      fat: Math.max(0, p.fat_g * factor + oilDelta),
       range: [kcal * 0.9, kcal * 1.1],
       effective,
-      oilDelta: item.baseOilDeltaG * ratio,
+      oilDelta,
     };
   }
 
@@ -306,6 +308,7 @@ export function MealReview({ mealId }: { mealId: string }) {
     setChecking(true);
     try {
       const next = await getMeal(mealId);
+      setError("");
       applyMeal(next);
     } catch (refreshError) {
       if (!(refreshError instanceof ApiError && refreshError.status === 401)) {
@@ -324,7 +327,7 @@ export function MealReview({ mealId }: { mealId: string }) {
         const next = await getMeal(mealId);
         if (!cancelled && next.status !== "processing") applyMeal(next);
       } catch {
-        // Transcription of a transient poll error; the manual refresh remains.
+        // A transient poll error; the manual refresh control remains.
       }
     }, 3000);
     return () => {
@@ -353,7 +356,7 @@ export function MealReview({ mealId }: { mealId: string }) {
   };
 
   const setGrams = (item: EditableItem, value: number) => {
-    const grams = clamp(Number.isFinite(value) ? value : 0, 0, 5000);
+    const grams = clamp(Number.isFinite(value) ? value : 1, 1, 5000);
     updateItem(item.key, { grams: Math.round(grams * 10) / 10 });
   };
 
@@ -570,23 +573,35 @@ export function MealReview({ mealId }: { mealId: string }) {
             {
               id: "new",
               name: item.name,
-              grams: Math.round(item.grams * 10) / 10,
+              grams: Math.max(1, Math.round(item.grams * 10) / 10),
               eaten_fraction: clamp(item.eatenFraction, 0, 1),
               ...(item.foodId ? { food_id: item.foodId } : {}),
             },
           ];
         }
-        return [
-          {
-            id: item.serverId ?? item.key,
-            grams: Math.round(item.grams * 10) / 10,
-            eaten_fraction: clamp(item.eatenFraction, 0, 1),
-            ...(item.isSwapped && item.foodId ? { food_id: item.foodId } : {}),
-            ...(item.oilLevelOverride !== "meal"
-              ? { oil_level: item.oilLevelOverride }
-              : {}),
-          },
-        ];
+        if (!item.serverId) return [];
+
+        // Send only actual corrections. The API records a correction for every
+        // field it receives, so unchanged fields must stay out of the request.
+        const patch: MealItemPatch = { id: item.serverId };
+        let changed = false;
+        if (Math.abs(item.grams - item.baseGrams) > 0.05) {
+          patch.grams = Math.max(1, Math.round(item.grams * 10) / 10);
+          changed = true;
+        }
+        if (Math.abs(item.eatenFraction - item.baseFraction) > 0.0005) {
+          patch.eaten_fraction = clamp(item.eatenFraction, 0, 1);
+          changed = true;
+        }
+        if (item.isSwapped && item.foodId) {
+          patch.food_id = item.foodId;
+          changed = true;
+        }
+        if (item.oilLevelOverride !== "meal") {
+          patch.oil_level = item.oilLevelOverride;
+          changed = true;
+        }
+        return changed ? [patch] : [];
       });
 
       await patchMeal(meal.id, {
@@ -646,7 +661,7 @@ export function MealReview({ mealId }: { mealId: string }) {
     );
   }
 
-  if (error || !meal) {
+  if (!meal) {
     return (
       <div className={`${styles.page} fadeIn`}>
         <div className="topBar">
@@ -712,6 +727,11 @@ export function MealReview({ mealId }: { mealId: string }) {
             {checking ? "Checking…" : "Check now"}
           </button>
         </section>
+        {error ? (
+          <div className="inlineError" role="alert" style={{ marginTop: 14 }}>
+            {error}
+          </div>
+        ) : null}
         <div className="notice" style={{ marginTop: 16 }}>
           <InfoIcon size={18} />
           <span>
@@ -740,7 +760,10 @@ export function MealReview({ mealId }: { mealId: string }) {
           <button
             type="button"
             className="btn btnDanger"
-            onClick={() => setDeleteOpen(true)}
+            onClick={() => {
+              setDeleteError("");
+              setDeleteOpen(true);
+            }}
           >
             <TrashIcon size={18} />
             Delete failed draft
@@ -791,6 +814,7 @@ export function MealReview({ mealId }: { mealId: string }) {
 
   const mealTitle = meal.title || "Meal";
   const statusLabel = meal.status === "review" ? "Draft" : "Saved";
+  const activeItemCount = items.filter((item) => !item.removed).length;
   const oilGrams = dirty
     ? items.reduce((sum, item) => sum + (previews.get(item.key)?.oilDelta ?? 0), 0)
     : originalOilGrams;
@@ -817,7 +841,7 @@ export function MealReview({ mealId }: { mealId: string }) {
             {formatTime(meal.eaten_at)}
           </span>
           <span className={styles.meta}>
-            {meal.items.length} {meal.items.length === 1 ? "item" : "items"}
+            {activeItemCount} {activeItemCount === 1 ? "item" : "items"}
           </span>
         </div>
         <div className={styles.provenance}>
@@ -863,24 +887,9 @@ export function MealReview({ mealId }: { mealId: string }) {
               </p>
             ) : null}
           </div>
-          <ConfidenceBadge confidence={meal.confidence} />
         </div>
 
         <div className={styles.macroPanel}>
-          <div className={styles.macroRow}>
-            <div>
-              <span className="kicker">Protein</span>
-              <strong>{formatMacro(displayTotals.protein_g, "protein")}</strong>
-            </div>
-            <div>
-              <span className="kicker">Carbs</span>
-              <strong>{formatMacro(displayTotals.carb_g, "carb")}</strong>
-            </div>
-            <div>
-              <span className="kicker">Fat</span>
-              <strong>{formatMacro(displayTotals.fat_g, "fat")}</strong>
-            </div>
-          </div>
           <MacroBars totals={displayTotals} />
         </div>
         {dirty ? (
@@ -1166,20 +1175,33 @@ export function MealReview({ mealId }: { mealId: string }) {
                             <input
                               type="number"
                               className={styles.gramsInput}
-                              value={Math.round(item.grams)}
+                              value={
+                                units === "imperial"
+                                  ? Number(
+                                      (item.grams / GRAMS_PER_OUNCE).toFixed(1),
+                                    )
+                                  : Math.round(item.grams)
+                              }
                               min={0}
-                              max={5000}
-                              step={5}
+                              max={units === "imperial" ? 176 : 5000}
+                              step={units === "imperial" ? 0.1 : 5}
                               onChange={(event) => {
                                 const value =
                                   event.target.value === ""
                                     ? 0
                                     : Number(event.target.value);
-                                setGrams(item, value);
+                                setGrams(
+                                  item,
+                                  units === "imperial"
+                                    ? value * GRAMS_PER_OUNCE
+                                    : value,
+                                );
                               }}
-                              aria-label={`Exact grams for ${item.name}`}
+                              aria-label={`Exact ${
+                                units === "imperial" ? "ounces" : "grams"
+                              } for ${item.name}`}
                             />
-                            <span>g</span>
+                            <span>{units === "imperial" ? "oz" : "g"}</span>
                           </div>
                         </div>
                         <p className={styles.rangeHint}>
@@ -1340,7 +1362,10 @@ export function MealReview({ mealId }: { mealId: string }) {
         <button
           type="button"
           className="btn btnDanger btnBlock"
-          onClick={() => setDeleteOpen(true)}
+          onClick={() => {
+            setDeleteError("");
+            setDeleteOpen(true);
+          }}
         >
           <TrashIcon size={17} />
           Delete meal

@@ -97,25 +97,6 @@
   border-top: 1px solid var(--line);
 }
 
-.macroRow {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.macroRow > div {
-  display: grid;
-  gap: 2px;
-}
-
-.macroRow strong {
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 650;
-  line-height: 1.1;
-}
-
 .approxNote {
   display: flex;
   align-items: flex-start;
@@ -188,7 +169,7 @@
   font-weight: 500;
 }
 
-.oilCard .helpText {
+.oilCard :global(.helpText) {
   margin-top: 10px;
 }
 
@@ -543,7 +524,7 @@
   font-weight: 650;
 }
 
-.noteCard .textarea {
+.noteCard :global(.textarea) {
   margin-top: 10px;
 }
 
@@ -590,7 +571,7 @@
   white-space: nowrap;
 }
 
-.stickyActions .btn {
+.stickyActions :global(.btn) {
   min-width: 132px;
   min-height: 50px;
 }
@@ -603,7 +584,7 @@
   border-top: 1px solid var(--line);
 }
 
-.dangerZone .helpText {
+.dangerZone :global(.helpText) {
   text-align: center;
 }
 
@@ -636,7 +617,7 @@
   line-height: 1.55;
 }
 
-.processingCard .btn {
+.processingCard :global(.btn) {
   width: 100%;
   max-width: 320px;
 }
@@ -651,7 +632,7 @@
     padding: 0 7px;
   }
 
-  .stickyActions .btn {
+  .stickyActions :global(.btn) {
     min-width: 112px;
   }
 }
