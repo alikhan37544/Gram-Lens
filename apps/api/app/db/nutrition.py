@@ -399,9 +399,3 @@ class NutritionDB:
         }
 
 
-def default_density(name: str) -> tuple[float, bool, str]:
-    normalized = normalize_name(name)
-    for token in normalized.split():
-        if token in DEFAULT_DENSITIES:
-            return DEFAULT_DENSITIES[token], True, f"{token} category"
-    return CATEGORY_DENSITY, True, "generic category"

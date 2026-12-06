@@ -96,21 +96,6 @@ def record_final_corrections(
     )
 
 
-def build_eval_record(meal: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "meal_id": meal["id"],
-        "provider": meal.get("provider"),
-        "model": meal.get("model"),
-        "prompt_version": meal.get("prompt_version"),
-        "schema_version": meal.get("schema_version"),
-        "db_version": meal.get("db_version"),
-        "cost_usd": meal.get("cost_usd"),
-        "latency_ms": meal.get("latency_ms"),
-        "initial_prediction_json": meal.get("initial_prediction_json"),
-        "user_corrected_items_json": meal.get("user_corrected_items_json"),
-    }
-
-
 def delete_eval_raw(settings: Settings, meal_id: str) -> None:
     import shutil
 

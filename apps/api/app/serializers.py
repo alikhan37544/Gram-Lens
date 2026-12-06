@@ -11,7 +11,7 @@ from app.stages.stage3_math import (
     compute_totals,
     energy_check,
 )
-from app.utils import clamp, json_loads
+from app.utils import json_loads
 
 _STATUS_MAP = {
     "draft": "review",
@@ -249,5 +249,3 @@ def totals_from_meals(
     )
 
 
-def confidence_clamp(value: float) -> float:
-    return round(clamp(value), 2)

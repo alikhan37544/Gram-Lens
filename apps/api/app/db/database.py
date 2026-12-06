@@ -78,14 +78,6 @@ def read_connection(settings: Settings) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def schema_version(settings: Settings) -> str | None:
-    conn = connect(settings)
-    try:
-        return schema_version_conn(conn)
-    finally:
-        conn.close()
-
-
 def schema_version_conn(conn: sqlite3.Connection) -> str | None:
     row = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='app_meta'"
