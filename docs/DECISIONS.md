@@ -18,7 +18,7 @@
 
 **Context:** The backend needs Python for nutrition math, OCR/CV, data pipelines, and LLM calls. The dataset is read-heavy and single-user.
 
-**Decision:** FastAPI for the API; SQLite (WAL) for the app DB and read-only nutrition DB; DuckDB for offline data builds/QA. No Postgres/Redis for the MVP.
+**Decision:** FastAPI for the API; SQLite (WAL) for the app DB and read-only nutrition DB; a Python/SQLite build pipeline for offline data and QA. No DuckDB/Postgres/Redis in Phase 1.
 
 **Consequences:** Simple deploy and backup (Litestream); excellent local performance. Revisit if multi-user/concurrent writes become real.
 
