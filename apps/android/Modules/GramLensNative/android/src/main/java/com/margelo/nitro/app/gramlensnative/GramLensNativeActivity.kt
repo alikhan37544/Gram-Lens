@@ -88,8 +88,9 @@ object GramLensNativeActivity : NitroActivityInitializer {
       }
       val input =
         EditText(activity).apply {
-          inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
           setSingleLine(true)
+          inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+          transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
           hint = "App password"
         }
       val container =

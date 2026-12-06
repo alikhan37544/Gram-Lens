@@ -101,7 +101,7 @@ export function LoginScreen() {
             </Text>
             {error ? <Notice tone="danger">{error}</Notice> : null}
             <Button
-              label={busy ? 'Signing in…' : 'Enter app password'}
+              label={busy ? 'Signing in…' : 'Sign in'}
               onPress={promptSignIn}
               disabled={busy}
             />

@@ -219,6 +219,8 @@ export function Button({
         fontWeight="bold"
         color={buttonStyles[variant].color}
         textAlign="center"
+        numberOfLines={1}
+        ellipsizeMode="clip"
       >
         {label}
       </Text>
