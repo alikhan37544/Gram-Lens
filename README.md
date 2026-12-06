@@ -18,11 +18,15 @@ make dev            # API :8000, web :3000
 Open `http://localhost:3000`. The local password is `APP_PASSWORD` in `.env`. Use the **Demo meal** action to exercise the UI without a provider call.
 
 ```bash
-make test           # pytest + vitest
-make lint           # ruff + eslint + tsc + repo checks
-make eval           # gold-set metrics / regression gate (synthetic self-test today)
+make test            # pytest + vitest
+make lint            # ruff + eslint + tsc + repo checks
+make eval            # gold-set metrics / regression gate (synthetic self-test today)
 make smoke-providers # tiny live checks; never prints keys
+make android-typecheck
+make android-build   # debug APK; see apps/android/README.md for the toolchain
 ```
+
+Android toolchain: Bun, JDK 17, Android SDK 36, NDK 29.0.14206865, CMake 3.22.1, Ninja. The app is a standalone Bun project, not a pnpm workspace member. Release builds are signed only when `GRAMLENS_KEYSTORE` and its password/alias env vars are set.
 
 ## Architecture
 
