@@ -66,7 +66,31 @@ Phase 1 has **no automated backup**. Export before destructive maintenance. When
 
 ---
 
-## 6. Key rotation
+## 6. Temporary LAN testing
+
+Trusted Wi-Fi only; never port-forward this.
+
+```bash
+# API on all interfaces (single worker)
+uv run uvicorn app.main:app --app-dir apps/api --host 0.0.0.0 --port 8000
+
+# Production PWA on all interfaces
+pnpm --filter @gramlens/web build
+pnpm --filter @gramlens/web exec next start -H 0.0.0.0 -p 3000
+
+# Physical Android over USB: map phone localhost to the PC API
+adb reverse tcp:8000 tcp:8000
+# App → Change server → http://localhost:8000/api
+```
+
+Find the PC address with `ip -4 -o addr show scope global`. Test from the phone with
+`curl http://<PC_LAN_IP>:8000/api/health` and open `http://<PC_LAN_IP>:3000/login`.
+The release Android build only allows cleartext for `localhost`/`10.0.2.2`; a LAN URL needs
+an HTTPS tunnel or a deliberate network-security exception. Stop with the PIDs or Ctrl-C.
+
+---
+
+## 7. Key rotation
 
 1. Create a new key in the provider dashboard.
 2. Update `.env`/Fly secret.
@@ -78,7 +102,7 @@ Rotate immediately if a key appears in a transcript, screenshot, commit, or log/
 
 ---
 
-## 7. Provider outage / fallback
+## 8. Provider outage / fallback
 
 1. Check provider status and `/api/admin/health`.
 2. If DeepInfra is down: retry once; if `ALLOW_FALLBACKS=true`, MiMo → OpenCode Go.
@@ -89,7 +113,7 @@ Rotate immediately if a key appears in a transcript, screenshot, commit, or log/
 
 ---
 
-## 8. Cost cap / unexpected bill
+## 9. Cost cap / unexpected bill
 
 1. Check `llm_calls` by provider/day; look for missing `max_tokens`, image blowups, retry loops, or fallback storms.
 2. Lower `DAILY_COST_CAP_USD`/`MONTHLY_COST_CAP_USD`; disable fallbacks; disable web.
@@ -98,7 +122,7 @@ Rotate immediately if a key appears in a transcript, screenshot, commit, or log/
 
 ---
 
-## 9. Delete/export incident
+## 10. Delete/export incident
 
 - `DELETE /api/meals/{id}` must cascade: photos, items, llm_calls, grounding_traces, corrections, jobs; personal cache learned only if opted in.
 - `DELETE /api/me` must delete profile, kitchenware, meals, items, traces, personal foods, sessions, and photos.
@@ -107,7 +131,7 @@ Rotate immediately if a key appears in a transcript, screenshot, commit, or log/
 
 ---
 
-## 10. Incident checklist
+## 11. Incident checklist
 
 - [ ] Request ID / meal ID captured.
 - [ ] Provider/model/attempt known.

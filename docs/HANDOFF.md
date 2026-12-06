@@ -39,7 +39,7 @@ Gram-Lens/
 └── README.md, AGENTS.md, LICENSE, NOTICE
 ```
 
-**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug and unsigned release APK builds, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). Counts are intentionally omitted; run the commands.
+**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug and unsigned release APK builds, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). The Pixel 8 Pro (Android 16) ran the signed test release, logged in, and showed Today; the PWA login page also loaded over the LAN. Counts are intentionally omitted; run the commands.
 
 **Not verified here:** live provider calls (keys should be rotated first), Android install/run on a device (the connected device was offline), and `docker build` (no Docker daemon in this environment). The Dockerfile flag and the nutrition build command were verified directly.
 
