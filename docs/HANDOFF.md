@@ -25,8 +25,8 @@ Gram-Lens/
 ├── .env.example             # template; fallbacks off by default
 ├── apps/
 │   ├── api/                 # FastAPI, SQLite, Alembic, tests
-│   └── web/                 # Next.js PWA
-│   ├── android/             # NitroUI client (in progress)
+│   ├── web/                 # Next.js PWA
+│   └── android/             # NitroUI Android client
 ├── packages/contracts/      # Stage 1 JSON Schema + example
 ├── data/
 │   ├── public/              # curated seed (approximate; replace with USDA/measured)
@@ -39,7 +39,7 @@ Gram-Lens/
 └── README.md, AGENTS.md, LICENSE, NOTICE
 ```
 
-**Verified locally:** `uv run pytest` (88 passed), `pnpm --filter @gramlens/web test` (24 passed), web typecheck/lint/build, `make data`, `make eval`, and the local smoke flow (login → demo meal → today).
+**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug APK build, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). Counts are intentionally omitted; run the commands.
 
 **Git state:** `main` has small, logical commits and is pushed to `origin`. The old monolithic checkpoint is preserved on `backup/monolithic-411c507` and tag `checkpoint/2026-12-06`. `.env`, `Photo-Samples/`, `data/private/`, and `*.db` are gitignored; a secret scan ran before the first push.
 
