@@ -3,7 +3,7 @@
 **Status:** Phase 1 vertical slice implemented (API + PWA); Android NitroUI client builds debug and unsigned release APKs.  
 **Owner:** single user / personal-first.  
 **Android:** NitroUI by Margelo is a hard dependency. Do not substitute React Native, Expo, Capacitor, or a WebView. If NitroUI blocks a feature, document the limitation with file/line evidence; do not route around it silently.  
-**Read order:** `docs/GRAMLENS_PLAN.md` → `docs/HANDOFF.md` → `AGENTS.md` → `docs/BUILD.md` → `docs/ENV.md` → `docs/API.md` → `docs/DB.md` → `docs/EVAL.md` → `docs/DATASET.md` → `docs/DATASETS.md` → `packages/contracts/stage1.schema.json` → `docs/DECISIONS.md`.
+**Read order:** `docs/GRAMLENS_PLAN.md` → `docs/HANDOFF.md` → `AGENTS.md` → `docs/BUILD.md` → `docs/ENV.md` → `docs/API.md` → `docs/DB.md` → `docs/EVAL.md` → `docs/DATASET.md` → `docs/DATASETS.md` → `docs/NITROUI.md` → `packages/contracts/stage1.schema.json` → `docs/DECISIONS.md`.
 
 This file is the contract for any coding agent working in this repo. If a request conflicts with this file, stop and ask the owner.
 
