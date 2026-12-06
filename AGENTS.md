@@ -11,7 +11,7 @@ This file is the contract for any coding agent working in this repo. If a reques
 
 ## 1. What we are building
 
-A personal-first, scale-aware, grounded calorie/macro logger for **home-cooked Indian meals**, used primarily on **Android Chrome as a PWA**.
+A personal-first, scale-aware, grounded calorie/macro logger for **home-cooked Indian meals**, used primarily on **Android Chrome as a PWA**, with a native Android client built on **NitroUI by Margelo**.
 
 MVP loop:
 
@@ -151,4 +151,12 @@ Until these exist, document every manual command in `docs/HANDOFF.md`.
 - Do not add scope from the “post-MVP” list without an explicit request.
 - When uncertain, write the question in `docs/HANDOFF.md` under “Open questions” and stop.
 
-**Current next gate:** Phase 0 benchmark spike (DeepInfra primary, MiMo/Go fallback checks, gold-set protocol) before production UI.
+## 10. Android / NitroUI
+
+- `apps/android` is a **standalone Bun project**; keep it out of the pnpm workspace.
+- NitroUI is a hard dependency. Do not substitute React Native, Expo, Capacitor, or a WebView. If a feature is blocked, document the exact limitation (file/line, version, repro) and stop; do not route around it silently.
+- The emulator API base is `http://10.0.2.2:8000/api`; physical devices need a LAN override. Never ship provider keys in the app.
+- Preserve the same API contract, guardrails, ranges, and ED/privacy copy as the PWA.
+- Upstream contribution work happens in a separate clone under `/tmp` first; no drive-by refactors, no AI-slop docs. Performance claims need a benchmark and a minimal test. Known gaps and the current PR candidate are in `docs/NITROUI.md`.
+
+**Current next gate:** weighed Indian gold set + live provider benchmark. Public data validates the method only; it cannot support an Indian home-cooked calorie claim.
