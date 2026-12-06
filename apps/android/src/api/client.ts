@@ -317,6 +317,14 @@ export function deleteMeal(mealId: string): Promise<unknown> {
   return apiRequest(`/meals/${encodeURIComponent(mealId)}`, { method: 'DELETE' })
 }
 
+/** Copies a reviewed meal to now as a fresh draft; no provider call is made. */
+export function repeatMeal(mealId: string): Promise<Meal> {
+  return apiRequest<Meal>(`/meals/${encodeURIComponent(mealId)}/repeat`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
 export function getJob(jobId: string): Promise<Job> {
   return apiRequest<Job>(`/jobs/${encodeURIComponent(jobId)}`)
 }
