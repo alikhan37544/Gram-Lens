@@ -11,7 +11,6 @@ Usage::
     python3 scripts/build_nutrition_db.py --input data/public/indian_staples.json
     python3 scripts/build_nutrition_db.py --input curated.json --input usda.json \
         --out data/nutrition.db
-
 Design notes
 ------------
 * Public/CC0 inputs only. Paths under ``data/private/`` are rejected so INDB/IFCT
@@ -45,7 +44,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_INPUT = ROOT / "data" / "public" / "indian_staples.json"
+DEFAULT_INPUTS = [
+    ROOT / "data" / "public" / "indian_staples.json",
+    ROOT / "data" / "public" / "usda_core.json",
+]
 DEFAULT_OUT = ROOT / "data" / "nutrition.db"
 PRIVATE_DIR = (ROOT / "data" / "private").resolve()
 
@@ -616,8 +618,16 @@ def validate(
         if all(key in macros for key in REQUIRED_MACROS):
             atwater = 4 * macros["protein_g"] + 4 * macros["carb_g"] + 9 * macros["fat_g"]
             kcal = macros["energy_kcal"]
-            diff = abs(kcal - atwater) / max(kcal, 1.0) * 100.0
-            status = "ok" if diff <= 10.0 else ("check" if diff <= tolerance else "fail")
+            diff_kcal = abs(kcal - atwater)
+            diff = diff_kcal / max(kcal, 1.0) * 100.0
+            # Low-energy, high-fiber foods cannot satisfy a percentage-only
+            # identity; allow 8 kcal before rejecting, and 2 kcal before
+            # flagging for review.
+            status = (
+                "ok"
+                if diff_kcal <= max(2.0, kcal * 0.10)
+                else ("check" if diff_kcal <= max(8.0, kcal * tolerance / 100.0) else "fail")
+            )
             energy_checks.append(
                 {
                     "id": rid,
@@ -625,6 +635,7 @@ def validate(
                     "kind": kind,
                     "energy_kcal": round(kcal, 2),
                     "atwater_kcal": round(atwater, 2),
+                    "diff_kcal": round(diff_kcal, 2),
                     "diff_pct": round(diff, 2),
                     "tolerance_pct": tolerance,
                     "status": status,
@@ -634,13 +645,13 @@ def validate(
                 err(
                     "energy_identity",
                     f"4P+4C+9F={atwater:.1f} kcal vs declared {kcal:.1f} kcal "
-                    f"({diff:.1f}% > {tolerance:g}%)",
+                    f"({diff:.1f}%, {diff_kcal:.1f} kcal > allowed)",
                 )
             elif status == "check":
                 warn(
                     "energy_identity",
                     f"4P+4C+9F={atwater:.1f} kcal vs declared {kcal:.1f} kcal "
-                    f"({diff:.1f}%; within tolerance but >10%)",
+                    f"({diff:.1f}%, {diff_kcal:.1f} kcal; within absolute tolerance)",
                 )
         else:
             energy_checks.append(
@@ -1179,7 +1190,7 @@ def main(argv: list[str] | None = None) -> int:
         "--input",
         action="append",
         type=Path,
-        help="JSON dataset (repeatable). Defaults to data/public/indian_staples.json",
+        help="JSON dataset (repeatable). Defaults to the public seed datasets",
     )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Output SQLite path")
     parser.add_argument(
@@ -1198,7 +1209,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.energy_tolerance <= 0 or args.energy_tolerance > 100:
         parser.error("--energy-tolerance must be between 0 and 100")
-    inputs = args.input or [DEFAULT_INPUT]
+    inputs = args.input or [path for path in DEFAULT_INPUTS if path.exists()]
     try:
         records, datasets, input_meta = load_inputs(list(inputs))
     except SystemExit as exc:

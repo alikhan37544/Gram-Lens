@@ -20,6 +20,18 @@ _DROP_TOKENS = {
     "homemade",
     "fresh",
     "cooked",
+    # Shape/cut descriptors do not change composition; VLMs append them often.
+    "sliced",
+    "diced",
+    "cubed",
+    "chopped",
+    "grated",
+    "shredded",
+    "minced",
+    "pieces",
+    "chunks",
+    "strips",
+    "halves",
 }
 
 

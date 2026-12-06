@@ -197,7 +197,8 @@
       "description": "Fresh Indian cottage cheese, firm block.",
       "aliases": [
         "paneer",
-        "indian cheese"
+        "indian cheese",
+        "paneer cubes"
       ],
       "state": "fresh",
       "preparation": "pressed",
@@ -366,7 +367,9 @@
         "egg",
         "anda",
         "boiled egg",
-        "whole egg"
+        "whole egg",
+        "eggs",
+        "boiled eggs"
       ],
       "state": "cooked",
       "preparation": "boiled",
@@ -580,7 +583,10 @@
         "boiled potato",
         "aloo",
         "potato",
-        "boiled aloo"
+        "boiled aloo",
+        "potatoes",
+        "boiled potatoes",
+        "potato cubes"
       ],
       "state": "cooked",
       "preparation": "boiled",
@@ -634,7 +640,11 @@
         "onion",
         "pyaz",
         "pyaaz",
-        "raw onion"
+        "raw onion",
+        "onions",
+        "red onion",
+        "sliced onion",
+        "chopped onion"
       ],
       "state": "raw",
       "preparation": "raw",
@@ -687,7 +697,12 @@
       "aliases": [
         "tomato",
         "tamatar",
-        "raw tomato"
+        "raw tomato",
+        "tomatoes",
+        "cherry tomatoes",
+        "cherry tomato",
+        "sliced tomato",
+        "chopped tomato"
       ],
       "state": "raw",
       "preparation": "raw",
@@ -1789,6 +1804,62 @@
       ],
       "confidence": 0.7,
       "note": "150 ml cup = 100 ml water + 50 ml whole milk + 8 g (2 tsp) sugar = ~63 kcal/cup. More sugar needs a separate variant.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:roasted_potatoes",
+      "source_id": "roasted_potatoes",
+      "name": "Roasted potatoes",
+      "category": "side",
+      "cuisine": "Global",
+      "region": "Global",
+      "description": "Home-roasted potato wedges with a light oil coating.",
+      "aliases": [
+        "roasted potatoes",
+        "roast potatoes",
+        "potato wedges",
+        "oven potatoes",
+        "roasted potato"
+      ],
+      "state": "cooked",
+      "preparation": "roasted",
+      "gravy": "none",
+      "serving_unit": "bowl",
+      "serving_grams": 150.0,
+      "density_g_ml": 0.75,
+      "per_100g": {
+        "energy_kcal": 123.0,
+        "protein_g": 1.9,
+        "carb_g": 20.0,
+        "fat_g": 4.5,
+        "fiber_g": 1.8,
+        "sugar_g": 1.2,
+        "sodium_mg": 5.0,
+        "sat_fat_g": 0.6,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "potato",
+        "oil",
+        "salt"
+      ],
+      "portions": [
+        {
+          "unit": "bowl",
+          "grams": 150.0,
+          "ml": 200.0,
+          "description": "Medium bowl"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.7,
+      "note": "Home-roasted estimate: boiled potato composition plus 4 g oil per 100 g. Adjust for your pan; do not treat as a measured recipe.",
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",

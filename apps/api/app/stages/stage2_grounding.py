@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from difflib import SequenceMatcher
 from typing import Any
@@ -15,25 +16,64 @@ from app.utils import clamp, name_tokens, new_id, normalize_name, utc_now_iso
 ACCEPT_SCORE = 0.82
 LOW_SCORE = 0.65
 
+# VLMs often append a short explanation: "dal (lentil curry)", "roti
+# (whole-wheat flatbread)". The base name is the part a cook would recognise;
+# keeping the whole phrase as well means a genuinely distinguishing
+# parenthetical can still win.
+_DESCRIPTOR = re.compile(r"\([^)]*\)|\[[^\]]*\]")
+
+
+def _strip_descriptors(name: str) -> str:
+    return _DESCRIPTOR.sub(" ", name or "")
+
+
+def _singular(token: str) -> str:
+    """Small English plural fold for food names ("tomatoes" → "tomato")."""
+
+    if len(token) > 3:
+        if token.endswith("ies"):
+            return token[:-3] + "y"
+        if token.endswith(("oes", "ches", "shes", "ses", "xes", "zes")):
+            return token[:-2]
+        if token.endswith("s") and not token.endswith(("ss", "us", "is")):
+            return token[:-1]
+    return token
+
+
+def _pair_score(q: set[str], c: set[str]) -> float:
+    if not q or not c:
+        return 0.0
+    if q == c:
+        return 1.0
+    intersection = q & c
+    if not intersection:
+        return 0.0
+    coverage = len(intersection) / len(q)
+    jaccard = len(intersection) / len(q | c)
+    sequence = SequenceMatcher(None, " ".join(sorted(q)), " ".join(sorted(c))).ratio()
+    return 0.55 * coverage + 0.30 * sequence + 0.15 * jaccard
+
 
 def token_score(query: str, candidate_name: str, aliases: list[str] | None = None) -> float:
-    q = name_tokens(query)
-    if not q:
-        return 0.0
+    queries = [query]
+    stripped = _strip_descriptors(query)
+    if normalize_name(stripped) and normalize_name(stripped) != normalize_name(query):
+        queries.append(stripped)
+
     best = 0.0
-    for variant in [candidate_name, *(aliases or [])]:
-        c = name_tokens(variant)
-        if not c:
+    for variant_query in queries:
+        q = name_tokens(variant_query)
+        if not q:
             continue
-        if q == c:
-            return 1.0
-        intersection = q & c
-        if not intersection:
-            continue
-        coverage = len(intersection) / len(q)
-        jaccard = len(intersection) / len(q | c)
-        sequence = SequenceMatcher(None, " ".join(sorted(q)), " ".join(sorted(c))).ratio()
-        best = max(best, 0.55 * coverage + 0.30 * sequence + 0.15 * jaccard)
+        q_singular = {_singular(token) for token in q}
+        for variant in [candidate_name, *(aliases or [])]:
+            c = name_tokens(variant)
+            if not c:
+                continue
+            best = max(best, _pair_score(q, c))
+            if q_singular:
+                c_singular = {_singular(token) for token in c}
+                best = max(best, _pair_score(q_singular, c_singular))
     return best
 
 

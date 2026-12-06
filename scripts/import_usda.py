@@ -372,7 +372,11 @@ def build_records(
         atwater = 4.0 * values["protein_g"] + 4.0 * values["carb_g"] + 9.0 * values["fat_g"]
         deviation = abs(kcal - atwater) / max(kcal, 1.0) * 100.0
         deviations.append(deviation)
-        if deviation > ENERGY_TOLERANCE_PCT:
+        # Atwater overestimates low-energy, high-fiber vegetables: a 6 kcal
+        # absolute error is 28% of spinach but irrelevant in a meal. Judge
+        # small values on absolute error so they are not discarded.
+        allowed_kcal = max(kcal * ENERGY_TOLERANCE_PCT / 100.0, 8.0)
+        if abs(kcal - atwater) > allowed_kcal:
             skipped["energy_identity"] += 1
             if len(outliers) < 8:
                 outliers.append(
@@ -465,6 +469,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--limit", type=int, help="Keep at most N foods (smoke tests)")
     parser.add_argument(
+        "--fdc-ids",
+        help="Comma-separated FDC ids to keep (useful for a curated subset)",
+    )
+    parser.add_argument(
         "--snapshot", help="Snapshot label, e.g. 2025-04-24 (inferred from folder name)"
     )
     parser.add_argument("--dry-run", action="store_true", help="Do not write the JSON output")
@@ -501,6 +509,16 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+
+    if args.fdc_ids:
+        wanted_ids = {item.strip() for item in args.fdc_ids.split(",") if item.strip()}
+        foods = [row for row in foods if str(row.get("fdc_id", "")).strip() in wanted_ids]
+        if not foods:
+            print(
+                f"ERROR: none of the requested FDC ids matched data types {wanted_types}",
+                file=sys.stderr,
+            )
+            return 2
 
     wanted_ids = {row.get("fdc_id", "") for row in foods if row.get("fdc_id")}
     categories = load_categories(csv_dir)
