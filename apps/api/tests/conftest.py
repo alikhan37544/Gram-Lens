@@ -38,7 +38,6 @@ def _write_env(path: Path, tmp_path: Path, extra: dict[str, str] | None = None) 
         "DATABASE_URL": f"sqlite:///{data_dir / 'app.db'}",
         "NUTRITION_DB_PATH": str(data_dir / "nutrition.db"),
         "PHOTO_STORAGE_DIR": str(data_dir / "photos"),
-        "PHOTO_RETENTION_DAYS": "90",
         "MAX_PHOTOS_PER_MEAL": "4",
         "MAX_PHOTOS_SCALE_MODE": "8",
         "MAX_UPLOAD_MB": "10",

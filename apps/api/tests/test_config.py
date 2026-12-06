@@ -17,9 +17,9 @@ def _settings(tmp_path: Path, **extra: str) -> Settings:
 
 def test_defaults_and_prices(settings: Settings) -> None:
     assert settings.vlm_provider == "mock"
-    assert settings.deepinfra_price_input_per_m == 0.098
-    assert settings.deepinfra_price_output_per_m == 0.294
-    assert settings.deepinfra_price_cached_per_m == 0.003
+    assert settings.deepinfra_price_input_per_m == 0.20
+    assert settings.deepinfra_price_output_per_m == 0.60
+    assert settings.deepinfra_price_cached_per_m == 0.006
     assert settings.run_jobs_inline is True
     assert settings.demo_allowed is True
     assert settings.database_url.startswith("sqlite:///")

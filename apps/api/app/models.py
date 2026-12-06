@@ -37,7 +37,6 @@ class AuthMeResponse(BaseModel):
 
 class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=512)
-    totp: str | None = Field(default=None, max_length=16)
 
 
 class PhotoInput(BaseModel):

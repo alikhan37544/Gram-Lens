@@ -20,7 +20,6 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE,
   password_hash TEXT NOT NULL,
-  totp_secret_enc TEXT,
   timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
   created_at TEXT NOT NULL
 )

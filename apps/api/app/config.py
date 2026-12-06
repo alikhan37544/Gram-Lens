@@ -1,7 +1,8 @@
 """Application settings.
 
-Loads the repo-root `.env` (or `ENV_FILE`) and fails fast on unsafe or
-inconsistent provider configuration. Never log secret values.
+Loads `ENV_FILE`, or the repo-root `.env` followed by `apps/api/.env`
+(later wins), and fails fast on unsafe or inconsistent provider configuration.
+Never log secret values.
 """
 
 from __future__ import annotations
@@ -69,14 +70,12 @@ class Settings(BaseSettings):
     app_password_hash: SecretStr | None = None
     session_secret: SecretStr | None = None
     session_cookie_name: str = "gramlens_session"
-    totp_secret: SecretStr | None = None
 
     # Storage
     data_dir: Path = Path("./data")
     database_url: str = "sqlite:///./data/app.db"
     nutrition_db_path: Path = Path("./data/nutrition.db")
     photo_storage_dir: Path = Path("./data/photos")
-    photo_retention_days: int = 90
 
     # Uploads
     max_photos_per_meal: int = 4
@@ -105,9 +104,9 @@ class Settings(BaseSettings):
     deepinfra_service_tier: str = "standard"
     deepinfra_prompt_cache_key: str = "gramlens-stage1-v1"
     deepinfra_timeout_seconds: float = 12
-    deepinfra_price_input_per_m: float = 0.098
-    deepinfra_price_output_per_m: float = 0.294
-    deepinfra_price_cached_per_m: float = 0.003
+    deepinfra_price_input_per_m: float = 0.20
+    deepinfra_price_output_per_m: float = 0.60
+    deepinfra_price_cached_per_m: float = 0.006
 
     # MiMo Token Plan
     mimo_api_key: SecretStr | None = None
@@ -115,6 +114,9 @@ class Settings(BaseSettings):
     mimo_model: str = MIMO_MODEL
     mimo_reasoning_effort: str = "none"
     mimo_timeout_seconds: float = 8
+    # Budget-only estimate (Token Plan bills credits, not USD).
+    mimo_price_input_per_m: float = 0.20
+    mimo_price_output_per_m: float = 0.60
 
     # OpenCode Go
     opencode_go_api_key: SecretStr | None = None
@@ -123,11 +125,12 @@ class Settings(BaseSettings):
     opencode_go_reasoning_effort: str = "none"
     opencode_go_user_agent: str = "gramlens/0.1"
     opencode_go_timeout_seconds: float = 8
+    # Budget-only estimate (Go bills against an allowance).
+    opencode_go_price_input_per_m: float = 0.20
+    opencode_go_price_output_per_m: float = 0.60
 
     # Search (disabled for the MVP)
     search_provider: str = "none"
-    search_api_key: SecretStr | None = None
-    deepseek_api_key: SecretStr | None = None
 
     # Cost caps
     daily_cost_cap_usd: float = 0.50
@@ -137,9 +140,6 @@ class Settings(BaseSettings):
     # Jobs / demo
     run_jobs_inline: bool = False
     allow_demo: bool = True
-
-    # Observability
-    sentry_dsn: str | None = None
 
     @field_validator("data_dir", "nutrition_db_path", "photo_storage_dir", mode="after")
     @classmethod
@@ -342,4 +342,9 @@ def get_settings() -> Settings:
         if not path.exists():
             raise RuntimeError(f"ENV_FILE does not exist: {path}")
         return Settings(_env_file=path)
-    return Settings(_env_file=DEFAULT_ENV_FILE if DEFAULT_ENV_FILE.exists() else None)
+    files = tuple(
+        path
+        for path in (DEFAULT_ENV_FILE, REPO_ROOT / "apps/api/.env")
+        if path.exists()
+    )
+    return Settings(_env_file=files or None)
