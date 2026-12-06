@@ -11,6 +11,7 @@ import type {
   Job,
   Meal,
   MealPatch,
+  OilLevel,
   Profile,
   ProfilePatch,
   TodayResponse,
@@ -322,16 +323,20 @@ function createForm(entries: Array<{ name: string; value: FormValue }>) {
 export type AnalyzeInput = {
   photoPaths: string[]
   note: string
-  oilLevel: string
+  oilLevel: OilLevel
   scaleMode: string
   manualGrams?: number | null
   idempotencyKey: string
+  eatenAt: string
 }
 
 export async function analyzeMeal(input: AnalyzeInput): Promise<AnalyzeResponse> {
   const metadata = {
     note: input.note.trim() || undefined,
-    eaten_at: new Date().toISOString(),
+    // Pinned with the idempotency key: recomputing it on retry changes the
+    // payload hash and turns a lost response into a permanent 409.
+    eaten_at: input.eatenAt,
+    oil_level: input.oilLevel,
     photos: input.photoPaths.map((_, index) => ({
       photo_id: `p${index + 1}`,
       role: index === 0 ? 'top_down' : 'angle_45',

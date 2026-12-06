@@ -78,8 +78,22 @@ object GramLensNativeActivity : NitroActivityInitializer {
     return promise
   }
 
-  fun promptPassword(title: String, message: String): Promise<String> {
-    val activity = activityRef.get()
+  fun deletePhoto(path: String): Promise<Boolean> = Promise.parallel {
+    if (path.isBlank()) return@parallel false
+    val activity = activityRef.get() ?: return@parallel false
+    val target =
+      try {
+        File(path).canonicalFile
+      } catch (error: Throwable) {
+        return@parallel false
+      }
+    val cacheRoot = activity.cacheDir.canonicalFile
+    // Only files this module wrote to its own cache subdirectory.
+    if (!target.path.startsWith(cacheRoot.path + File.separator)) return@parallel false
+    target.delete()
+  }
+
+  fun promptPassword(title: String, message: String): Promise<String> {    val activity = activityRef.get()
       ?: return Promise.rejected(IllegalStateException("The GramLens activity is not ready."))
     val promise = Promise<String>()
     activity.runOnUiThread {

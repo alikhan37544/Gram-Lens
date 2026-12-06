@@ -19,6 +19,12 @@ export declare class GramLensNative extends HybridObject {
   pickPhoto(): Promise<string>
 
   /**
+   * Deletes a picked-photo cache file. Paths outside the app's photo cache are
+   * ignored, so this cannot remove user documents. Resolves to true if removed.
+   */
+  deletePhoto(path: string): Promise<boolean>
+
+  /**
    * NitroUI 0.4.0 TextInput has no secure-entry prop, so the app password uses
    * a native, masked dialog. Resolves to '' when cancelled.
    */
