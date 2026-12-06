@@ -12,7 +12,8 @@ from app.config import Settings
 from app.errors import AppError
 from app.utils import new_id
 
-Image.MAX_IMAGE_PIXELS = 40_000_000
+MAX_IMAGE_PIXELS = 24_000_000
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 THUMB_MAX_EDGE = 320
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
@@ -95,6 +96,13 @@ def store_photos(
                 if opened.format not in ALLOWED_FORMATS:
                     raise AppError(
                         "bad_request", "Unsupported photo format.", status_code=400
+                    )
+                width, height = opened.size
+                if width * height > MAX_IMAGE_PIXELS:
+                    raise AppError(
+                        "bad_request",
+                        "That photo has too many pixels. Use a smaller resolution.",
+                        status_code=400,
                     )
                 opened.load()
                 oriented = ImageOps.exif_transpose(opened)

@@ -114,3 +114,30 @@ def test_analyze_honours_capture_oil_level(client: TestClient) -> None:
     meal_id = result["response"].json()["meal_id"]
     meal = meal_for(client, meal_id)
     assert meal["oil_level"] == "rich"
+
+
+def test_store_photos_rejects_pixel_bomb(client, monkeypatch) -> None:
+    from io import BytesIO
+
+    from PIL import Image
+
+    from app import image_utils
+    from app.errors import AppError
+    from tests.conftest import png_image
+
+    monkeypatch.setattr(image_utils, "MAX_IMAGE_PIXELS", 1_000_000)
+    big = BytesIO()
+    Image.new("RGB", (1200, 1000), (200, 180, 120)).save(big, format="PNG")
+    settings = client.app.state.settings
+    try:
+        image_utils.store_photos(
+            settings,
+            user_id="u_test",
+            meal_id="m_test",
+            uploads=[(big.getvalue(), "top_down")],
+        )
+    except AppError as exc:
+        assert exc.status_code == 400
+        assert "too many pixels" in exc.message
+    else:
+        raise AssertionError("pixel bomb was accepted")
