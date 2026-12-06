@@ -17,6 +17,20 @@ ROOT = Path(__file__).resolve().parents[1]
 FAILURES: list[str] = []
 WARNINGS: list[str] = []
 
+SKIP_DIRS = {
+    ".git",
+    ".venv",
+    "node_modules",
+    ".next",
+    ".nitro",
+    ".gradle",
+    ".kotlin",
+    "build",
+    "Pods",
+    "data",
+    "evals/gold",
+}
+
 
 def fail(msg: str) -> None:
     FAILURES.append(msg)
@@ -88,7 +102,7 @@ def check_stage1_example() -> None:
 def check_links() -> None:
     link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     for path in ROOT.rglob("*.md"):
-        if any(part in {".git", "node_modules", ".venv"} for part in path.parts):
+        if any(part in SKIP_DIRS for part in path.parts):
             continue
         text = path.read_text(errors="ignore")
         for target in link_re.findall(text):
@@ -109,8 +123,7 @@ SECRET_PATTERNS = [
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._-]{20,}"),
 ]
 
-SKIP_DIRS = {".git", ".venv", "node_modules", ".next", "data", "evals/gold"}
-SKIP_FILES = {".env", ".env.example", "pnpm-lock.yaml", "uv.lock"}
+SKIP_FILES = {".env", ".env.example", "pnpm-lock.yaml", "uv.lock", "bun.lock"}
 
 
 def check_secrets() -> None:
