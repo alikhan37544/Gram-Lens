@@ -1,0 +1,453 @@
+"""Stage 2 — local-only grounding: personal → recipe → food → unresolved."""
+
+from __future__ import annotations
+
+import sqlite3
+from difflib import SequenceMatcher
+from typing import Any
+
+from app.config import Settings
+from app.db import repo
+from app.db.nutrition import NutritionDB, source_label
+from app.stages.stage3_math import grams_ratio_flag
+from app.utils import clamp, name_tokens, new_id, normalize_name, utc_now_iso
+
+ACCEPT_SCORE = 0.82
+LOW_SCORE = 0.65
+
+
+def token_score(query: str, candidate_name: str, aliases: list[str] | None = None) -> float:
+    q = name_tokens(query)
+    if not q:
+        return 0.0
+    best = 0.0
+    for variant in [candidate_name, *(aliases or [])]:
+        c = name_tokens(variant)
+        if not c:
+            continue
+        if q == c:
+            return 1.0
+        intersection = q & c
+        if not intersection:
+            continue
+        coverage = len(intersection) / len(q)
+        jaccard = len(intersection) / len(q | c)
+        sequence = SequenceMatcher(None, " ".join(sorted(q)), " ".join(sorted(c))).ratio()
+        best = max(best, 0.55 * coverage + 0.30 * sequence + 0.15 * jaccard)
+    return best
+
+
+def _compatibility_penalty(item: dict[str, Any], candidate: dict[str, Any]) -> float:
+    penalty = 0.0
+    item_state = (item.get("state") or "unknown").lower()
+    cand_state = (candidate.get("state") or "unknown").lower()
+    if "unknown" not in {item_state, cand_state} and item_state != cand_state:
+        penalty += 0.25
+    item_prep = (item.get("preparation") or "unknown").lower()
+    cand_prep = (candidate.get("preparation") or "unknown").lower()
+    if "unknown" not in {item_prep, cand_prep} and item_prep != cand_prep:
+        if {item_prep, cand_prep} & {"fried", "sauteed"}:
+            penalty += 0.18
+        else:
+            penalty += 0.08
+    return penalty
+
+
+def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | None:
+    """Score a food/recipe candidate; None means incompatible (reject)."""
+
+    brand = (item.get("brand") or "").strip()
+    candidate_brand = (candidate.get("brand") or "").strip()
+    if brand:
+        if not candidate_brand:
+            return None
+        if normalize_name(brand) != normalize_name(candidate_brand):
+            return None
+    base = token_score(
+        str(item.get("canonical_name") or ""),
+        str(candidate.get("name") or ""),
+        [str(alias) for alias in candidate.get("aliases") or []],
+    )
+    if base <= 0:
+        return None
+    score = base - _compatibility_penalty(item, candidate)
+    source = str(candidate.get("source") or "")
+    if source == "gramlens_curated":
+        score += 0.03
+    elif source == "usda":
+        score += 0.015
+    if candidate.get("kind") == "recipe":
+        score += 0.02
+    if brand and candidate_brand and normalize_name(brand) == normalize_name(candidate_brand):
+        score += 0.04
+    return round(clamp(score), 4)
+
+
+def _personal_candidates(
+    conn: sqlite3.Connection, user_id: str, item: dict[str, Any]
+) -> list[dict[str, Any]]:
+    query = str(item.get("canonical_name") or "")
+    rows = repo.search_personal_foods(conn, user_id, query, limit=8)
+    from app.utils import json_loads
+
+    candidates: list[dict[str, Any]] = []
+    for row in rows:
+        candidate = {
+            "id": row["id"],
+            "kind": "food",
+            "name": row["display_name"],
+            "brand": row.get("brand"),
+            "source": "personal",
+            "source_id": row["id"],
+            "source_label": source_label("personal"),
+            "per_100g": json_loads(row.get("per_100g_json"), {}) or {},
+            "serving_grams": (json_loads(row.get("portion_json"), {}) or {}).get("serving_grams"),
+            "density_g_ml": None,
+            "baseline_oil_g_per_100g": (json_loads(row.get("portion_json"), {}) or {}).get(
+                "baseline_oil_g_per_100g"
+            ),
+            "oil_basis": (json_loads(row.get("portion_json"), {}) or {}).get(
+                "oil_basis", "unknown"
+            ),
+            "state": "cooked",
+            "preparation": None,
+            "aliases": [],
+        }
+        score = score_candidate(item, candidate)
+        if score is not None:
+            candidates.append({**candidate, "score": score})
+    return candidates
+
+
+def _nutrition_candidates(
+    nutrition: NutritionDB, item: dict[str, Any]
+) -> list[dict[str, Any]]:
+    query = str(item.get("canonical_name") or "")
+    raw = [
+        *nutrition.recipe_candidates(query, limit=20),
+        *nutrition.search_foods(query, limit=20),
+    ]
+    scored: list[dict[str, Any]] = []
+    for candidate in raw:
+        score = score_candidate(item, candidate)
+        if score is not None:
+            scored.append({**candidate, "score": score})
+    scored.sort(key=lambda cand: cand["score"], reverse=True)
+    return scored
+
+
+def _grams_range(grams: float, fraction: float = 0.15) -> list[float]:
+    return [round(max(0.0, grams * (1 - fraction)), 1), round(grams * (1 + fraction), 1)]
+
+
+def _find_scale_reading(stage1: dict[str, Any], item: dict[str, Any]) -> dict[str, Any] | None:
+    reading_id = item.get("scale_reading_id")
+    temp_id = item.get("temp_id")
+    for reading in stage1.get("scale_readings") or []:
+        if reading_id and reading.get("reading_id") == reading_id:
+            return reading if reading.get("grams") else None
+        if temp_id and reading.get("item_temp_id") == temp_id and reading.get("grams"):
+            return reading
+    return None
+
+
+def _find_label(stage1: dict[str, Any], item: dict[str, Any]) -> dict[str, Any] | None:
+    label_id = item.get("label_id")
+    temp_id = item.get("temp_id")
+    for label in stage1.get("label_ocr") or []:
+        if label_id and label.get("label_id") == label_id and label.get("net_weight_g"):
+            return label
+        if temp_id and label.get("item_temp_id") == temp_id and label.get("net_weight_g"):
+            return label
+    return None
+
+
+def _manual_match(
+    manual_weights: list[dict[str, Any]], item: dict[str, Any]
+) -> dict[str, Any] | None:
+    temp_id = str(item.get("temp_id") or "").lower()
+    item_tokens = name_tokens(str(item.get("canonical_name") or ""))
+    for manual in manual_weights:
+        hint = str(manual.get("temp_id_or_hint") or "")
+        normalized = normalize_name(hint)
+        if hint.lower() == temp_id:
+            return manual
+        hint_tokens = name_tokens(hint)
+        if hint_tokens and (hint_tokens <= item_tokens or normalized in normalize_name(
+            str(item.get("canonical_name") or "")
+        )):
+            return manual
+    return None
+
+
+def _kitchenware_match(
+    kitchenware: list[dict[str, Any]],
+    kitchenware_ids: list[str],
+    unit_hint: str,
+) -> dict[str, Any] | None:
+    wanted_type = {
+        "katori": "bowl",
+        "bowl": "bowl",
+        "plate": "plate",
+        "cup": "glass",
+        "glass": "glass",
+        "tbsp": "spoon",
+        "tsp": "spoon",
+    }.get(unit_hint)
+    if not wanted_type:
+        return None
+    preferred = [item for item in kitchenware if item["id"] in kitchenware_ids]
+    for item in [*preferred, *kitchenware]:
+        if item.get("type") == wanted_type and item.get("volume_ml"):
+            return item
+    return None
+
+
+def _resolve_mass(
+    *,
+    stage1: dict[str, Any],
+    item: dict[str, Any],
+    metadata: dict[str, Any],
+    kitchenware: list[dict[str, Any]],
+    nutrition: NutritionDB,
+) -> dict[str, Any]:
+    visual_grams = float(item.get("grams") or 0)
+    visual_range = item.get("grams_range") or _grams_range(visual_grams, 0.20)
+    fraction = float(item.get("eaten_fraction", 1.0) or 1.0)
+    warnings: list[str] = []
+    flags: list[str] = []
+
+    scale = _find_scale_reading(stage1, item)
+    if scale and float(scale.get("grams") or 0) > 0:
+        grams = float(scale["grams"])
+        warning = grams_ratio_flag(grams, visual_grams)
+        if warning:
+            warnings.append(warning)
+        return {
+            "grams": round(grams, 1),
+            "grams_range": _grams_range(grams, 0.03),
+            "grams_source": "scale",
+            "eaten_fraction": fraction,
+            "evidence": f"Scale reading: {scale.get('raw_text') or grams}.",
+            "warnings": warnings,
+            "flags": flags,
+        }
+
+    label = _find_label(stage1, item)
+    if label:
+        grams = float(label["net_weight_g"])
+        label_fraction = label.get("fraction_eaten")
+        if label_fraction is not None:
+            fraction = float(label_fraction)
+        return {
+            "grams": round(grams, 1),
+            "grams_range": _grams_range(grams, 0.03),
+            "grams_source": "label",
+            "eaten_fraction": fraction,
+            "evidence": f"Label net weight {grams:.0f} g.",
+            "warnings": warnings,
+            "flags": flags,
+        }
+
+    manual = _manual_match(metadata.get("manual_weights") or [], item)
+    if manual and float(manual.get("grams") or 0) > 0:
+        grams = float(manual["grams"])
+        warning = grams_ratio_flag(grams, visual_grams)
+        if warning:
+            warnings.append(warning)
+        return {
+            "grams": round(grams, 1),
+            "grams_range": _grams_range(grams, 0.03),
+            "grams_source": "manual",
+            "eaten_fraction": fraction,
+            "evidence": f"Manual weight {grams:.0f} g.",
+            "warnings": warnings,
+            "flags": flags,
+        }
+
+    unit_hint = str(item.get("unit_hint") or "unknown")
+    kitchen_item = _kitchenware_match(
+        kitchenware, metadata.get("kitchenware_ids") or [], unit_hint
+    )
+    if kitchen_item:
+        count = float(item.get("count") or 1.0)
+        density, estimated, density_basis = nutrition.density_for(
+            str(item.get("canonical_name") or "")
+        )
+        volume = float(kitchen_item["volume_ml"]) * float(
+            kitchen_item.get("fill_fraction") or 0.8
+        )
+        grams = volume * density * max(1.0, count)
+        uncertainty = 0.25 if estimated else 0.15
+        if estimated:
+            flags.append("density_estimated")
+        return {
+            "grams": round(grams, 1),
+            "grams_range": _grams_range(grams, uncertainty),
+            "grams_source": "kitchenware",
+            "eaten_fraction": fraction,
+            "evidence": (
+                f"{count:g} x {kitchen_item['label']} at "
+                f"{float(kitchen_item.get('fill_fraction') or 0.8):.2f} fill; "
+                f"density {density:.2f} g/ml ({density_basis})."
+            ),
+            "warnings": warnings,
+            "flags": flags,
+        }
+
+    return {
+        "grams": round(visual_grams, 1),
+        "grams_range": [
+            round(float(visual_range[0]), 1),
+            round(float(visual_range[1]), 1),
+        ],
+        "grams_source": "vlm",
+        "eaten_fraction": fraction,
+        "evidence": str(item.get("evidence") or "Visual estimate from photos."),
+        "warnings": warnings,
+        "flags": flags,
+    }
+
+
+def _candidate_summary(candidate: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": candidate.get("id"),
+        "name": candidate.get("name"),
+        "kind": candidate.get("kind"),
+        "source": candidate.get("source"),
+        "score": candidate.get("score"),
+    }
+
+
+def run_stage2(
+    conn: sqlite3.Connection,
+    settings: Settings,
+    *,
+    user_id: str,
+    meal_id: str,
+    stage1: dict[str, Any],
+    metadata: dict[str, Any],
+    kitchenware: list[dict[str, Any]],
+) -> dict[str, Any]:
+    nutrition = NutritionDB(settings.nutrition_db_path)
+    grounded: list[dict[str, Any]] = []
+    warnings: list[str] = list(stage1.get("warnings") or [])
+
+    for item in stage1.get("items") or []:
+        temp_id = str(item.get("temp_id") or new_id("temp"))
+        personal = _personal_candidates(conn, user_id, item)
+        nutrition_candidates = _nutrition_candidates(nutrition, item)
+        candidates = sorted(
+            [*personal, *nutrition_candidates], key=lambda cand: cand["score"], reverse=True
+        )[:5]
+        best = candidates[0] if candidates else None
+        mass = _resolve_mass(
+            stage1=stage1,
+            item=item,
+            metadata=metadata,
+            kitchenware=kitchenware,
+            nutrition=nutrition,
+        )
+        warnings.extend(mass["warnings"])
+        flags = list(mass["flags"])
+
+        if best is None or float(best["score"]) < LOW_SCORE:
+            tier = "unresolved"
+            grounded_item = {
+                "temp_id": temp_id,
+                "query": item.get("canonical_name"),
+                "name": item.get("canonical_name") or "Unknown item",
+                "matched_name": None,
+                "source": "none",
+                "source_id": None,
+                "source_label": source_label("none"),
+                "per_100g": None,
+                "baseline_oil_g_per_100g": 0.0,
+                "oil_basis": "unknown",
+                "confidence": round(min(float(item.get("confidence") or 0.4), 0.35), 2),
+                "grams": mass["grams"],
+                "grams_range": mass["grams_range"],
+                "grams_source": mass["grams_source"],
+                "eaten_fraction": mass["eaten_fraction"],
+                "unit": item.get("unit_hint"),
+                "brand": item.get("brand"),
+                "preparation": item.get("preparation"),
+                "gravy": item.get("gravy"),
+                "evidence": mass["evidence"],
+                "flags": sorted({*flags, "unresolved"}),
+            }
+            warnings.append(
+                f"No confident local match for {item.get('canonical_name')}; "
+                "search or enter a food."
+            )
+        else:
+            score = float(best["score"])
+            accepted = score >= ACCEPT_SCORE
+            if not accepted:
+                flags.append("confirm_match")
+            confidence = round(
+                clamp(0.55 * score + 0.45 * float(item.get("confidence") or 0.6)), 2
+            )
+            per_100g = best.get("per_100g") or {}
+            tier = (
+                "personal"
+                if best.get("source") == "personal"
+                else ("recipe" if best.get("kind") == "recipe" else "food")
+            )
+            grounded_item = {
+                "temp_id": temp_id,
+                "query": item.get("canonical_name"),
+                "name": best.get("name") or item.get("canonical_name"),
+                "matched_name": best.get("name"),
+                "source": best.get("source"),
+                "source_id": best.get("id") or best.get("source_id"),
+                "source_label": best.get("source_label")
+                or source_label(best.get("source")),
+                "per_100g": per_100g,
+                "baseline_oil_g_per_100g": float(
+                    best.get("baseline_oil_g_per_100g") or 0.0
+                ),
+                "oil_basis": best.get("oil_basis") or "unknown",
+                "confidence": confidence,
+                "grams": mass["grams"],
+                "grams_range": mass["grams_range"],
+                "grams_source": mass["grams_source"],
+                "eaten_fraction": mass["eaten_fraction"],
+                "unit": item.get("unit_hint"),
+                "brand": item.get("brand"),
+                "preparation": item.get("preparation"),
+                "gravy": item.get("gravy"),
+                "evidence": mass["evidence"],
+                "flags": sorted(set(flags)),
+            }
+            if "oil_estimate" not in grounded_item["flags"] and (
+                best.get("oil_basis") == "unknown"
+            ):
+                grounded_item["flags"] = sorted(
+                    {*grounded_item["flags"], "oil_estimate"}
+                )
+        grounded.append(grounded_item)
+        repo.add_grounding_trace(
+            conn,
+            {
+                "id": new_id("gt"),
+                "meal_id": meal_id,
+                "item_temp_id": temp_id,
+                "tier": tier,
+                "query": item.get("canonical_name"),
+                "candidates": [_candidate_summary(cand) for cand in candidates],
+                "chosen": (
+                    _candidate_summary(best) if best is not None and tier != "unresolved" else None
+                ),
+                "confidence": grounded_item["confidence"],
+                "created_at": utc_now_iso(),
+            },
+        )
+
+    return {
+        "items": grounded,
+        "warnings": list(dict.fromkeys(warnings)),
+        "ambiguities": stage1.get("ambiguities") or [],
+        "db_version": nutrition.db_version(),
+        "nutrition_available": nutrition.available,
+    }
