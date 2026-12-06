@@ -8,24 +8,28 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  ApiError,
   clearSessionCookies,
   cookieHeader,
   fetchMe,
   getProfile,
   patchProfile,
+  probeServer,
+  setUnauthorizedHandler,
   signIn,
   signOut,
 } from '../api/client'
 import type { Profile, ProfilePatch, User } from '../api/types'
 import {
   getApiBase,
+  normalizeApiBase,
   readBool,
   setApiBase,
   writeBool,
 } from '../lib/storage'
 import type { MainTab } from '../components/BottomNav'
 
-type AuthStatus = 'loading' | 'anonymous' | 'authenticated'
+type AuthStatus = 'loading' | 'anonymous' | 'authenticated' | 'unreachable'
 
 type AppContextValue = {
   status: AuthStatus
@@ -33,15 +37,17 @@ type AppContextValue = {
   profile: Profile | null
   hideCalories: boolean
   baseUrl: string
+  bootError: string
   mainTab: MainTab
   dataVersion: number
   authenticate: (password: string) => Promise<void>
   signOutNow: () => Promise<void>
   reloadProfile: () => Promise<void>
   updateProfile: (patch: ProfilePatch) => Promise<void>
+  retryBoot: () => Promise<void>
   setMainTab: (tab: MainTab) => void
   bumpData: () => void
-  changeBaseUrl: (value: string) => Promise<void>
+  changeBaseUrl: (value: string) => Promise<string>
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -52,6 +58,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [hideCalories, setHideCalories] = useState<boolean>(readBool('hide_calories', false))
   const [baseUrl, setBaseUrl] = useState<string>(getApiBase())
+  const [bootError, setBootError] = useState('')
   const [mainTab, setMainTab] = useState<MainTab>('today')
   const [dataVersion, setDataVersion] = useState(0)
 
@@ -72,20 +79,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setStatus('anonymous')
       return
     }
+    setBootError('')
     try {
       const me = await fetchMe()
       setUser(me.user)
       setStatus('authenticated')
       await loadProfile()
-    } catch {
-      clearSessionCookies()
-      setStatus('anonymous')
-      setUser(null)
+    } catch (caught) {
+      // Only an authenticated-but-expired session should be cleared. A flaky
+      // network, a 500, or a server restart must not wipe the cookie jar.
+      if (caught instanceof ApiError && caught.status === 401) {
+        clearSessionCookies()
+        setUser(null)
+        setProfile(null)
+        setStatus('anonymous')
+        return
+      }
+      setBootError(
+        caught instanceof ApiError
+          ? caught.message
+          : 'Could not reach the GramLens server. Check your connection and try again.',
+      )
+      setStatus('unreachable')
     }
   }, [loadProfile])
 
   useEffect(() => {
     void boot()
+  }, [boot])
+
+  // A 401 anywhere in the app drops the local session and returns to login.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      clearSessionCookies()
+      setUser(null)
+      setProfile(null)
+      setStatus('anonymous')
+      setMainTab('today')
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [])
+
+  const retryBoot = useCallback(async () => {
+    setStatus('loading')
+    await boot()
   }, [boot])
 
   const authenticate = useCallback(
@@ -118,22 +155,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const changeBaseUrl = useCallback(
     async (value: string) => {
-      const normalized = setApiBase(value)
-      setBaseUrl(normalized)
+      const normalized = normalizeApiBase(value)
+      if (!normalized.ok) throw new Error(normalized.error)
+      await probeServer(normalized.value)
+      const saved = setApiBase(normalized.value)
+      setBaseUrl(saved)
       setUser(null)
       setProfile(null)
-      if (cookieHeader(normalized)) {
+      if (cookieHeader(saved)) {
         try {
           const me = await fetchMe()
           setUser(me.user)
           setStatus('authenticated')
           await loadProfile()
-          return
+          return saved
         } catch {
-          clearSessionCookies(normalized)
+          // An explicit server switch never carries the old session over. The
+          // session is re-established by signing in on the new server.
+          clearSessionCookies(saved)
         }
       }
       setStatus('anonymous')
+      return saved
     },
     [loadProfile],
   )
@@ -147,12 +190,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       profile,
       hideCalories,
       baseUrl,
+      bootError,
       mainTab,
       dataVersion,
       authenticate,
       signOutNow,
       reloadProfile: loadProfile,
       updateProfile,
+      retryBoot,
       setMainTab,
       bumpData,
       changeBaseUrl,
@@ -163,12 +208,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       profile,
       hideCalories,
       baseUrl,
+      bootError,
       mainTab,
       dataVersion,
       authenticate,
       signOutNow,
       loadProfile,
       updateProfile,
+      retryBoot,
       bumpData,
       changeBaseUrl,
     ],

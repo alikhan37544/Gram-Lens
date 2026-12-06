@@ -134,6 +134,8 @@ permission is needed.
 
 - The chosen image is decoded, oriented, downscaled to a 1600 px long edge, re-encoded as JPEG
   quality 88, and written to the app cache. GPS/EXIF is dropped by the re-encode.
+- The capture screen previews that file through `ImageFactory.loadFromFileAsync`; a replaced photo
+  and the photos of a successful upload are deleted from the cache (`deletePhoto`).
 - Upload uses Nitro networking multipart with a `fileUri`; the content resolver reads the cache file.
 - **Limitation:** this is the system photo picker, not a live in-app camera with a plate outline or
   auto-capture. CameraX and the guide overlay are follow-up work. Nothing fakes a camera preview.
@@ -142,7 +144,7 @@ permission is needed.
 
 | Gap | Evidence | Handling |
 |---|---|---|
-| No remote/file image rendering through `Image` | `nitro-ui-renderer/src/components/Image/Image.tsx` accepts bundled assets or an `ImageLoader`; `ImageFactory` is not exported by `src/index.ts` (only `./components/Image/Image`) | No meal thumbnails or picked-photo preview; capture shows an explicit "photo ready" card instead of a fake preview |
+| No URL image source and no shared/disk cache | `nitro-ui-renderer/src/components/Image/Image.tsx` accepts bundled assets, an `ImageLoader`, or a loaded `Image`; file paths load through `ImageFactory.loadFromFileAsync`, exported from `nitro-ui-renderer/hybrids` (`hybrids.ts:15`) and implemented on Android (`HybridImageFactory.kt`) | Picked-photo preview works from the cache path; meal-history thumbnails still need a fetch → `ImageLoader` path because there is no shared image cache |
 | No accessibility props (`accessibilityLabel`, roles) | Not present in `SharedViewProps` / `Text` / `Pressable` equivalents | All interactive rows are ≥44 dp and use plain-language labels; TalkBack completeness is not claimed |
 | No slider component | No slider in the component list | `ReviewScreen` uses a `PanGestureRecognizer` gram slider plus ±10 g buttons |
 | No clipboard/filesystem module | No public FS API; `nitro-mmkv` is key-value only | Export is written to `Downloads/GramLens/*.json` by the native module |

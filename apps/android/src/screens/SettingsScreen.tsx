@@ -112,10 +112,11 @@ export function SettingsScreen({ navigation }: { navigation: Navigation }) {
     setBusy('server')
     setServerNote('')
     try {
-      await changeBaseUrl(serverDraft)
+      const saved = await changeBaseUrl(serverDraft)
+      setServerDraft(saved)
       setServerNote('Server saved. Sign in again on this server.')
-    } catch {
-      setServerNote('Could not switch servers.')
+    } catch (caught) {
+      setServerNote(caught instanceof Error ? caught.message : 'Could not switch servers.')
     } finally {
       setBusy('')
     }
@@ -268,7 +269,7 @@ export function SettingsScreen({ navigation }: { navigation: Navigation }) {
       <Card layout={{ gap: 10 }}>
         <Field
           label="API base URL"
-          help="Emulator default http://10.0.2.2:8000/api. Physical device: your computer's LAN IP. Changing servers signs this app out."
+          help="Emulator default http://10.0.2.2:8000/api. Physical device: your computer's LAN IP. Must end in /api; the app checks /api/health before saving. Changing servers signs this app out."
         >
           <TextInput
             defaultValue={serverDraft}

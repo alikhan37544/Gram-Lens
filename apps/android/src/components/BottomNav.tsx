@@ -1,10 +1,9 @@
 import { useSafeAreaInsets, Text, View } from 'nitro-ui-renderer'
-import { Pressable } from './ui'
+import { Icon, Pressable } from './ui'
 import { colors } from '../theme'
 import captureIcon from '../assets/icons/capture.svg'
 import settingsIcon from '../assets/icons/settings.svg'
 import todayIcon from '../assets/icons/today.svg'
-import { Icon } from './ui'
 
 export type MainTab = 'today' | 'capture' | 'settings'
 

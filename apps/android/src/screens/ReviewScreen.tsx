@@ -9,7 +9,7 @@ import {
 } from 'nitro-ui-renderer'
 import type { StackNavigationProp } from 'nitro-ui-navigation'
 import { GramLensNative } from 'app-gramlensnative'
-import { ApiError, deleteMeal, getMeal, patchMeal } from '../api/client'
+import { ApiError, deleteMeal, getMeal, patchMeal, repeatMeal } from '../api/client'
 import type { Meal, MealItem, OilLevel } from '../api/types'
 import { useApp } from '../state/AppContext'
 import {
@@ -55,11 +55,22 @@ function previewKcal(item: MealItem, grams: number): number {
   return (grams * fraction * item.per_100g.energy_kcal) / 100 + (item.oil_delta_g ?? 0) * 9
 }
 
+/**
+ * Portion bounds come from the photo estimate's range, so 5 g ghee and a
+ * 1.2 kg biryani are both reachable. Without a range, fall back to 1–2000 g.
+ */
+function sliderBounds(item: MealItem, grams: number): { min: number; max: number } {
+  const range = item.grams_range
+  const min = range ? Math.max(1, Math.floor(range[0] * 0.5)) : 1
+  const max = range ? Math.min(5000, Math.ceil(range[1] * 2)) : 2000
+  return { min, max: Math.max(max, Math.ceil(grams), min + 10) }
+}
+
 function GramSlider({
   value,
   onChange,
-  min = 10,
-  max = 600,
+  min = 1,
+  max = 2000,
 }: {
   value: number
   onChange: (value: number) => void
@@ -168,6 +179,7 @@ function ItemCard({
   const unresolved = item.flags?.includes('unresolved') || !item.per_100g
   const shownKcal = previewKcal(item, grams)
   const changed = Math.abs(grams - item.grams) > 0.01
+  const bounds = sliderBounds(item, grams)
 
   return (
     <Card layout={{ gap: 10, padding: 15 }}>
@@ -233,7 +245,7 @@ function ItemCard({
                 : `Photo estimate ${formatGrams(item.grams)} g`}
             </Text>
           </View>
-          <GramSlider value={grams} onChange={onGrams} />
+          <GramSlider value={grams} onChange={onGrams} min={bounds.min} max={bounds.max} />
           <View layout={{ gap: 6 }}>
             <Text fontSize={12} fontWeight="bold" color={colors.inkSoft}>
               Oil for this item
@@ -303,6 +315,8 @@ export function ReviewScreen({
   const [noteDraft, setNoteDraft] = useState('')
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [repeating, setRepeating] = useState(false)
+  const processing = meal?.status === 'processing'
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -329,6 +343,32 @@ export function ReviewScreen({
     void load()
   }, [load])
 
+  // A processing job replaces every item when it finishes, so the editor is
+  // read-only until the draft is ready. Poll instead of letting edits vanish.
+  useEffect(() => {
+    if (!processing) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    async function tick() {
+      try {
+        const next = await getMeal(mealId)
+        if (cancelled) return
+        if (next.status !== 'processing') {
+          await load()
+          return
+        }
+        timer = setTimeout(tick, 2000)
+      } catch {
+        if (!cancelled) timer = setTimeout(tick, 5000)
+      }
+    }
+    timer = setTimeout(tick, 2000)
+    return () => {
+      cancelled = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [processing, mealId, load])
+
   async function save() {
     if (!meal) return
     setSaving(true)
@@ -349,7 +389,8 @@ export function ReviewScreen({
         .filter((item): item is { id: string; grams?: number; oil_level?: OilLevel } => item !== null)
       const updated = await patchMeal(meal.id, {
         oil_level: oil,
-        note: noteDraft.trim() || undefined,
+        // An empty string clears the note; undefined would leave it untouched.
+        note: noteDraft.trim(),
         items,
       })
       setMeal(updated)
@@ -398,6 +439,21 @@ export function ReviewScreen({
     }
   }
 
+  async function logAgain() {
+    if (!meal) return
+    setRepeating(true)
+    setError('')
+    try {
+      const copy = await repeatMeal(meal.id)
+      bumpData()
+      navigation.replace('Review', { mealId: copy.id })
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'Could not log this meal again.')
+    } finally {
+      setRepeating(false)
+    }
+  }
+
   const items = useMemo(
     () => (meal ? [...meal.items].sort((a, b) => itemConfidence(a) - itemConfidence(b)) : []),
     [meal],
@@ -420,6 +476,39 @@ export function ReviewScreen({
         <View layout={{ marginTop: 16 }}>
           <Button label="Go to today" onPress={() => navigation.popTo('Main')} />
         </View>
+      </Page>
+    )
+  }
+
+  if (processing) {
+    return (
+      <Page bottomPadding={40}>
+        <Header
+          kicker="Review · analyzing"
+          title={meal.title || 'Your meal'}
+          subtitle="Still analyzing. This screen refreshes itself; open the draft again when it is ready."
+        />
+        <Card layout={{ gap: 12 }} tone="tint">
+          <Text fontSize={11} fontWeight="bold" color={colors.brandStrong}>
+            STILL ANALYZING
+          </Text>
+          <ProgressBar progress={0.6} />
+          <Text fontSize={13} color={colors.inkSoft} lineHeight={19}>
+            GramLens is matching dishes and calculating ranges. Editing unlocks when the draft is
+            ready, so your corrections cannot be overwritten by the finishing job.
+          </Text>
+        </Card>
+        <View layout={{ marginTop: 18 }}>
+          <Button
+            label="Back to today"
+            variant="secondary"
+            onPress={() => {
+              setMainTab('today')
+              navigation.popTo('Main')
+            }}
+          />
+        </View>
+        <Disclaimer />
       </Page>
     )
   }
@@ -447,15 +536,6 @@ export function ReviewScreen({
       {error ? (
         <View layout={{ marginBottom: 12 }}>
           <Notice tone="danger">{error}</Notice>
-        </View>
-      ) : null}
-
-      {meal.status === 'processing' ? (
-        <View layout={{ marginBottom: 12 }}>
-          <Notice tone="warning">
-            This meal is still processing. The numbers below may be partial; save when the draft is
-            ready.
-          </Notice>
         </View>
       ) : null}
 
@@ -594,13 +674,21 @@ export function ReviewScreen({
         <Button
           label={saving ? 'Saving…' : 'Save corrections'}
           onPress={save}
-          disabled={saving || deleting}
+          disabled={saving || deleting || repeating}
         />
+        {meal.status === 'saved' ? (
+          <Button
+            label={repeating ? 'Logging again…' : 'Log this again'}
+            variant="secondary"
+            disabled={saving || deleting || repeating}
+            onPress={logAgain}
+          />
+        ) : null}
         <Button
           label="Discard changes"
           variant="secondary"
           compact
-          disabled={saving || deleting}
+          disabled={saving || deleting || repeating}
           onPress={() => {
             setMainTab('today')
             navigation.popTo('Main')

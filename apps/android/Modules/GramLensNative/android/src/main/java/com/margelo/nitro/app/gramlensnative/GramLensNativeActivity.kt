@@ -78,8 +78,22 @@ object GramLensNativeActivity : NitroActivityInitializer {
     return promise
   }
 
-  fun promptPassword(title: String, message: String): Promise<String> {
-    val activity = activityRef.get()
+  fun deletePhoto(path: String): Promise<Boolean> = Promise.parallel {
+    if (path.isBlank()) return@parallel false
+    val activity = activityRef.get() ?: return@parallel false
+    val target =
+      try {
+        File(path).canonicalFile
+      } catch (error: Throwable) {
+        return@parallel false
+      }
+    val cacheRoot = activity.cacheDir.canonicalFile
+    // Only files this module wrote to its own cache subdirectory.
+    if (!target.path.startsWith(cacheRoot.path + File.separator)) return@parallel false
+    target.delete()
+  }
+
+  fun promptPassword(title: String, message: String): Promise<String> {    val activity = activityRef.get()
       ?: return Promise.rejected(IllegalStateException("The GramLens activity is not ready."))
     val promise = Promise<String>()
     activity.runOnUiThread {
@@ -205,6 +219,7 @@ object GramLensNativeActivity : NitroActivityInitializer {
   private fun decodeBounded(activity: NitroActivity, uri: Uri): Bitmap {
     val resolver = activity.contentResolver
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      // API 28+: decode once, straight to the bounded size. No BitmapFactory pass.
       val source = ImageDecoder.createSource(resolver, uri)
       return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
         val width = info.size.width
@@ -218,13 +233,27 @@ object GramLensNativeActivity : NitroActivityInitializer {
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
       }
     }
+    // API 26–27: inSampleSize only halves, so scale the decoded bitmap to the
+    // long-edge limit instead of returning up to ~2x MAX_EDGE.
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_EDGE) sample *= 2
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    return resolver.openInputStream(uri)?.use {
+    val sampled = resolver.openInputStream(uri)?.use {
       BitmapFactory.decodeStream(it, null, options)
     } ?: throw IllegalStateException("Could not read the selected photo.")
+    val longest = max(sampled.width, sampled.height).toDouble()
+    if (longest <= MAX_EDGE) return sampled
+    val scale = MAX_EDGE / longest
+    val scaled =
+      Bitmap.createScaledBitmap(
+        sampled,
+        max(1, (sampled.width * scale).roundToInt()),
+        max(1, (sampled.height * scale).roundToInt()),
+        true,
+      )
+    if (scaled !== sampled) sampled.recycle()
+    return scaled
   }
 }

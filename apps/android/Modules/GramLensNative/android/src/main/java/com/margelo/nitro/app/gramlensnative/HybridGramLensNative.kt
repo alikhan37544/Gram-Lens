@@ -5,6 +5,9 @@ import com.margelo.nitro.core.Promise
 class HybridGramLensNative : HybridGramLensNativeSpec() {
   override fun pickPhoto(): Promise<String> = GramLensNativeActivity.pickPhoto()
 
+  override fun deletePhoto(path: String): Promise<Boolean> =
+    GramLensNativeActivity.deletePhoto(path)
+
   override fun promptPassword(title: String, message: String): Promise<String> =
     GramLensNativeActivity.promptPassword(title, message)
 

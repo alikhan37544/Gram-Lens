@@ -26,6 +26,14 @@ final class HybridGramLensNative: HybridGramLensNativeSpec {
     ))
   }
 
+  func deletePhoto(path: String) throws -> Promise<Bool> {
+    Promise.rejected(withError: NSError(
+      domain: "GramLensNative",
+      code: 5,
+      userInfo: [NSLocalizedDescriptionKey: "Photo cache cleanup is implemented for Android in this build."]
+    ))
+  }
+
   func saveToDownloads(fileName: String, mimeType: String, content: String) throws -> Promise<String> {
     Promise.rejected(withError: NSError(
       domain: "GramLensNative",
