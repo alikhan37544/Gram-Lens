@@ -49,12 +49,15 @@ def login(
     settings = request.app.state.settings
     request.app.state.login_limiter.check(client_key(request))
     verify_csrf(request, require_session=False)
-    with database.transaction(settings) as conn:
+    with database.read_connection(settings) as conn:
         user = repo.first_user(conn)
-        if user is None:
-            raise AppError("unauthorized", "No local user exists.", status_code=401)
-        if not verify_password(str(user["password_hash"]), body.password):
-            raise AppError("unauthorized", "Incorrect password.", status_code=401)
+    if user is None:
+        raise AppError("unauthorized", "No local user exists.", status_code=401)
+    # Argon2 is deliberately verified outside the write transaction: a wrong
+    # password must not hold SQLite's single writer lock while hashing.
+    if not verify_password(str(user["password_hash"]), body.password):
+        raise AppError("unauthorized", "Incorrect password.", status_code=401)
+    with database.transaction(settings) as conn:
         repo.ensure_profile(conn, user["id"])
         repo.ensure_kitchenware_defaults(conn, user["id"])
     csrf_token = request.headers.get("X-CSRF-Token") or ""

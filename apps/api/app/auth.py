@@ -272,7 +272,10 @@ class RateLimiter:
 
 
 def client_key(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Use the peer address, not a client-supplied X-Forwarded-For.
+
+    The app is single-user and normally sits behind one proxy; trusting the
+    first XFF value lets an attacker rotate the rate-limit key for free.
+    """
+
     return request.client.host if request.client else "unknown"
