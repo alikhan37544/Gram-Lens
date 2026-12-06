@@ -178,10 +178,13 @@ $ bun run nitro-ui upgrade --json
 status: current, sdkVersion 0.4.0, Android revision 2
 
 $ bun run android --build-only
-BUILD SUCCESSFUL in 3m 16s
-71 actionable tasks: 71 executed
+BUILD SUCCESSFUL
 Built app.gramlens:
   android/app/build/outputs/apk/debug/app-debug.apk   (93 MB, two ABIs)
+
+$ bun run android --build-only --release
+BUILD SUCCESSFUL in 4m 27s
+  android/app/build/outputs/apk/release/app-release-unsigned.apk (55 MB)
 
 $ curl ... /api/auth/csrf → /api/auth/login → /api/auth/me → /api/meals/today
 200/200/200, session + CSRF cookies accepted by the same header set the app sends
