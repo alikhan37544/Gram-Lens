@@ -151,7 +151,7 @@ PRESET_KITCHENWARE: list[dict[str, Any]] = [
     {
         "id": "katori_steel_150",
         "label": "Steel katori (150 ml)",
-        "type": "bowl",
+        "type": "katori",
         "shape": "round",
         "diameter_cm": 9.0,
         "height_cm": 5.0,
@@ -742,9 +742,12 @@ def stale_jobs(conn: sqlite3.Connection, cutoff_iso: str) -> list[dict[str, Any]
     rows = conn.execute(
         """
         SELECT * FROM jobs
-        WHERE status IN ('queued', 'processing')
-          AND (heartbeat_at IS NULL OR heartbeat_at < ?)
-          AND created_at < ?
+        WHERE (status = 'queued' AND heartbeat_at IS NULL)
+           OR (
+             status = 'processing'
+             AND (heartbeat_at IS NULL OR heartbeat_at < ?)
+             AND created_at < ?
+           )
         """,
         (cutoff_iso, cutoff_iso),
     ).fetchall()
