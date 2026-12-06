@@ -10,7 +10,7 @@ import {
 import type { StackNavigationProp } from 'nitro-ui-navigation'
 import { GramLensNative } from 'app-gramlensnative'
 import { ApiError, deleteMeal, getMeal, patchMeal, repeatMeal } from '../api/client'
-import type { Meal, MealItem, OilLevel } from '../api/types'
+import type { Meal, MealItem, MealItemPatch, OilLevel } from '../api/types'
 import { useApp } from '../state/AppContext'
 import {
   Badge,
@@ -155,23 +155,17 @@ function ItemCard({
   item,
   hideCalories,
   grams,
-  oilOverride,
-  mealOil,
   expanded,
   onToggle,
   onGrams,
-  onOil,
   onRemove,
 }: {
   item: MealItem
   hideCalories: boolean
   grams: number
-  oilOverride: OilLevel | undefined
-  mealOil: OilLevel
   expanded: boolean
   onToggle: () => void
   onGrams: (grams: number) => void
-  onOil: (level: OilLevel) => void
   onRemove: () => void
 }) {
   const confidence = itemConfidence(item)
@@ -246,27 +240,6 @@ function ItemCard({
             </Text>
           </View>
           <GramSlider value={grams} onChange={onGrams} min={bounds.min} max={bounds.max} />
-          <View layout={{ gap: 6 }}>
-            <Text fontSize={12} fontWeight="bold" color={colors.inkSoft}>
-              Oil for this item
-            </Text>
-            <View layout={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {oilLevels.map((level) => (
-                <Chip
-                  key={level.value}
-                  label={level.label}
-                  selected={
-                    oilOverride === level.value ||
-                    (oilOverride === undefined && mealOil === level.value)
-                  }
-                  onPress={() => onOil(level.value)}
-                />
-              ))}
-            </View>
-            <Text fontSize={11} color={colors.muted}>
-              Oil is an extra delta, never added twice to a recipe that already includes it.
-            </Text>
-          </View>
           {item.evidence ? (
             <View
               layout={{ borderWidth: 1, padding: 10 }}
@@ -310,7 +283,6 @@ export function ReviewScreen({
   const [error, setError] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [grams, setGrams] = useState<Record<string, number>>({})
-  const [oilOverrides, setOilOverrides] = useState<Record<string, OilLevel>>({})
   const [oil, setOil] = useState<OilLevel>('standard')
   const [noteDraft, setNoteDraft] = useState('')
   const [saving, setSaving] = useState(false)
@@ -329,7 +301,6 @@ export function ReviewScreen({
       const nextGrams: Record<string, number> = {}
       for (const item of next.items) nextGrams[item.id] = item.grams
       setGrams(nextGrams)
-      setOilOverrides({})
       const firstUncertain = next.items.find((item) => itemConfidence(item) < 0.82)
       setExpandedId(firstUncertain?.id ?? null)
     } catch (caught) {
@@ -374,19 +345,11 @@ export function ReviewScreen({
     setSaving(true)
     setError('')
     try {
-      const items = meal.items
-        .map((item) => {
-          const nextGrams = grams[item.id] ?? item.grams
-          const gramsChanged = Math.abs(nextGrams - item.grams) > 0.01
-          const oilOverride = oilOverrides[item.id]
-          if (!gramsChanged && !oilOverride) return null
-          return {
-            id: item.id,
-            ...(gramsChanged ? { grams: nextGrams } : {}),
-            ...(oilOverride ? { oil_level: oilOverride } : {}),
-          }
-        })
-        .filter((item): item is { id: string; grams?: number; oil_level?: OilLevel } => item !== null)
+      const items: MealItemPatch[] = meal.items.flatMap((item) => {
+        const nextGrams = grams[item.id] ?? item.grams
+        const gramsChanged = Math.abs(nextGrams - item.grams) > 0.01
+        return gramsChanged ? [{ id: item.id, grams: nextGrams }] : []
+      })
       const updated = await patchMeal(meal.id, {
         oil_level: oil,
         // An empty string clears the note; undefined would leave it untouched.
@@ -647,14 +610,9 @@ export function ReviewScreen({
             item={item}
             hideCalories={hideCalories}
             grams={grams[item.id] ?? item.grams}
-            oilOverride={oilOverrides[item.id]}
-            mealOil={oil}
             expanded={expandedId === item.id}
             onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
             onGrams={(next) => setGrams((current) => ({ ...current, [item.id]: next }))}
-            onOil={(level) =>
-              setOilOverrides((current) => ({ ...current, [item.id]: level }))
-            }
             onRemove={() => removeItem(item.id)}
           />
         ))}
