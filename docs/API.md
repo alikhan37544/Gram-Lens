@@ -10,6 +10,7 @@ This document is the contract. If code diverges, fix the code.
 
 | Method | Path | Purpose |
 |---|---|---|
+| `GET` | `/api/auth/csrf` | Set the CSRF cookie and return a token |
 | `POST` | `/api/auth/login` | `{password, totp?}` → session cookie |
 | `POST` | `/api/auth/logout` | Clear session |
 | `POST` | `/api/auth/totp/setup` | Generate TOTP secret + otpauth URI (authenticated) |
@@ -60,6 +61,18 @@ Response `202`:
 - If the key is reused with a different payload, return `409 idempotency_conflict`.
 - Save photos before enqueueing; include a thumbnail path.
 - Max 8 photos only for scale mode; otherwise max 4.
+
+### `POST /api/meals/demo`
+
+Non-production convenience: creates a reviewable meal from the canonical fixture without a provider call. Disabled when `APP_ENV=production` or `ALLOW_DEMO=false`. Returns `201` with the meal.
+
+### `GET /api/meals?limit=50`
+
+Recent meals for the authenticated user, newest first. Summaries include id/status/time/title/totals/thumbnail.
+
+### `POST /api/meals/{meal_id}/reanalyze`
+
+Re-runs the pipeline for an existing meal using its stored photos. Returns `202` with a new job; same ownership and cost-cap rules. Used for a failed/partial draft.
 
 ### `GET /api/jobs/{job_id}`
 

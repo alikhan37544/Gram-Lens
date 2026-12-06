@@ -28,6 +28,14 @@
 - Cafe2 has zeroed calorie labels and is not in an official split; do not concatenate it. Two cafe1 dishes have corrupt ingredient sums (`dish_1551567573`, `dish_1551382179`); exclude them from the clean-test variant and publish the exclusion list.
 - The first 100-dish loader: `metadata/dish_metadata_cafe1.csv` + `ingredients_metadata.csv` + `dish_ids/splits/depth_test_ids.txt`; verify metadata SHA-256 `881df31f…a960`.
 
+```bash
+mkdir -p /tmp/n5k && cd /tmp/n5k
+curl -O https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/metadata/dish_metadata_cafe1.csv
+curl -O https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/metadata/ingredients_metadata.csv
+curl -O https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/dish_ids/splits/depth_test_ids.txt
+sha256sum dish_metadata_cafe1.csv   # 881df31f27c2343d0ce219964527e0796f6ddadd60701ce6840fa801e8c2a960
+```
+
 ### Indian Thali WED — weights only
 
 - Genuine ±1 g weights for 41 Indian dishes — the only public Indian weighed set found.
@@ -81,6 +89,24 @@ Do not start with the 194 GB tar. Do not mix NC datasets into commercial redistr
 | **INDB / IFCT public redistribution** | NIN copyright; private/personal use only |
 | **Nutrition5k HF/Kaggle mirrors** | Unofficial; subset/resized/re-derived; use official GCS |
 | **“foodvision-bench”** | Unverified repo claiming South Asian weighed meals; no DOI/authors/peer review |
+
+---
+
+## 2b. Global composition tables
+
+| Table | Coverage | License | Use |
+|---|---|---|---|
+| **USDA FDC / FNDDS 2021–23** | US; 5,432 foods, 22,193 portions | **CC0 1.0** | Default lookup; attribution requested |
+| **Canada CNF 2026** | ~6,000 foods | OGL–Canada | Cross-table check; attribution |
+| **UK CoFID** | ~3,000 foods | OGL v3.0 | Cross-table check; attribution |
+| **France Ciqual 2020** | ~3,000 foods | Licence Ouverte / Etalab | Cross-table check; attribution |
+| **Australia AFCD R3** | 1,588 foods | CC BY 3.0 AU vs CC BY-SA DUA conflict | Treat as share-alike; read DUA |
+| **Japan FCT 2020/2023** | 2,478 foods | Free use with citation; no CC deed | Verify before redistribution |
+| **China FCT** | ~4,700 entries | Copyrighted book | Do not scrape/redistribute |
+| **FAO/INFOODS** | Regional tables | Mostly non-commercial | Check each cover page |
+| **India INDB / IFCT** | Indian foods | Private/personal use only | Never commit |
+
+**Circularity check:** Nutrition5k and SimpleFood45 use USDA-lineage labels (not independent if inference also uses USDA). ACETADA (AUSNUT), DFood-TJ (Mint Health), and NutritionVerse-Real (Canada CNF) give independent-table checks. Do not report a “calorie accuracy” number without saying which table produced the ground truth.
 
 ---
 
