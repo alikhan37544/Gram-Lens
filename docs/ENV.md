@@ -372,14 +372,15 @@ Consent copy must name the provider actually used, and must not claim “zero re
 
 ---
 
-## 9. Local commands (once code exists)
+## 9. Local commands
 
 ```bash
 cp .env.example .env
+chmod 600 .env
 # paste keys into .env; never commit it
-python -m app.config_check
-pytest
-uvicorn app.main:app --reload
+make migrate
+make seed
+make dev
 ```
 
 Provider health checks (do not print keys):

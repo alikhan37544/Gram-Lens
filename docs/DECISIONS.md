@@ -14,7 +14,7 @@
 
 ---
 
-## ADR-002 — FastAPI + SQLite + DuckDB
+## ADR-002 — FastAPI + SQLite
 
 **Context:** The backend needs Python for nutrition math, OCR/CV, data pipelines, and LLM calls. The dataset is read-heavy and single-user.
 

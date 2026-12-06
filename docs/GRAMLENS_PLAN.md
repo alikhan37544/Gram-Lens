@@ -287,14 +287,13 @@ The UI should not average these blindly. Use the highest-priority evidence and s
 Gram-Lens/
 ├── apps/
 │   ├── web/                 # Next.js PWA
-│   └── api/                 # FastAPI + SQLite/DuckDB
+│   └── api/                 # FastAPI + SQLite
 ├── packages/
-│   ├── contracts/           # JSON Schema + generated TS types + fixtures
-│   └── core/                # TS pure helpers: units, formatting, client math
+│   └── contracts/           # Stage 1 JSON Schema + example
 ├── data/
 │   ├── public/              # curated, redistributable data (own recipes/USDA)
 │   ├── private/             # gitignored: INDB/IFCT/OFF/local gold photos
-│   ├── build/               # DuckDB/SQLite build scripts
+│   ├── build/               # optional USDA import output (gitignored)
 │   └── README.md            # licensing + setup
 ├── evals/
 │   ├── gold/                # private weighed meals + manifest
