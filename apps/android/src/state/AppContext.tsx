@@ -56,7 +56,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [hideCalories, setHideCalories] = useState<boolean>(readBool('hide_calories', false))
+  const [hideCalories, setHideCalories] = useState<boolean>(readBool('hide_calories', true))
   const [baseUrl, setBaseUrl] = useState<string>(getApiBase())
   const [bootError, setBootError] = useState('')
   const [mainTab, setMainTab] = useState<MainTab>('today')
