@@ -3,7 +3,7 @@
   "dataset": {
     "name": "usda_core",
     "title": "Common USDA foods for GramLens grounding",
-    "version": "fdc-sr-legacy-2018-04-2026-12-06",
+    "version": "fdc-sr-legacy-2018-04-2026-12-06b",
     "source": "usda",
     "license": "CC0-1.0",
     "created_at": "2026-12-06",
@@ -13,7 +13,8 @@
     "selection": "FDC IDs chosen for common whole foods and foods observed in public meal datasets; curated display names and aliases added by GramLens.",
     "notes": [
       "Per-100 g values are unmodified from the FDC SR Legacy CSV import script.",
-      "Composite US dishes (pizza, salads, mixed recipes) are intentionally excluded."
+      "Rows added for public-dataset method validation (pizza, sausage, fish, berries, grains, condiments) are generic USDA composites, not Indian recipe priors.",
+      "Oil basis is 'none' for these rows so Stage 3 cannot add oil to a food whose fat is already in the USDA value."
     ]
   },
   "foods": [
@@ -1886,7 +1887,10 @@
       "category": "fruit",
       "description": "USDA FoodData Central: Blueberries, raw.",
       "aliases": [
-        "blueberry"
+        "blueberry",
+        "berries",
+        "berry",
+        "mixed berries"
       ],
       "state": "raw",
       "preparation": "raw",
@@ -2434,7 +2438,8 @@
       "description": "USDA FoodData Central: Cheese, cheddar.",
       "aliases": [
         "cheddar",
-        "cheddar cheese slice"
+        "cheddar cheese slice",
+        "cheese"
       ],
       "state": "unknown",
       "preparation": "unknown",
@@ -3102,6 +3107,2150 @@
       "note": "USDA FoodData Central SR Legacy, FDC 174924; per 100 g as published.",
       "kind": "food",
       "serving_grams": 29.0
+    },
+    {
+      "id": "usda:170317",
+      "source_id": "170317",
+      "name": "Cheese pizza",
+      "category": "prepared",
+      "description": "USDA FoodData Central: Pizza, cheese topping, regular crust, frozen, cooked",
+      "aliases": [
+        "pizza",
+        "cheese pizza",
+        "cheese slice"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 81.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 12.28,
+        "protein_g": 10.36,
+        "cholesterol_mg": 14.0,
+        "fiber_g": 2.2,
+        "sodium_mg": 447.0,
+        "sugar_g": 3.57,
+        "carb_g": 29.02,
+        "sat_fat_g": 4.27,
+        "energy_kcal": 268.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "serving 9 servings per 24 oz package",
+          "grams": 81.0,
+          "description": "1 serving 9 servings per 24 oz package"
+        },
+        {
+          "unit": "serving 3 servings per 15.1 oz package",
+          "grams": 151.0,
+          "description": "1 serving 3 servings per 15.1 oz package"
+        },
+        {
+          "unit": "serving 2 servings per 9.8 oz package",
+          "grams": 146.0,
+          "description": "1 serving 2 servings per 9.8 oz package"
+        },
+        {
+          "unit": "serving 1 serving per 8 oz box",
+          "grams": 199.0,
+          "description": "1 serving 1 serving per 8 oz box"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170317/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170317; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:172096",
+      "source_id": "172096",
+      "name": "Pepperoni pizza",
+      "category": "prepared",
+      "description": "USDA FoodData Central: Pizza, pepperoni topping, regular crust, frozen, cooked",
+      "aliases": [
+        "pepperoni pizza"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 127.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 13.13,
+        "carb_g": 24.69,
+        "sugar_g": 3.39,
+        "protein_g": 14.38,
+        "cholesterol_mg": 27.0,
+        "trans_fat_g": 0.21,
+        "sat_fat_g": 4.83,
+        "fiber_g": 2.0,
+        "sodium_mg": 590.0,
+        "energy_kcal": 274.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "pizza 12\" diameter",
+          "grams": 127.0,
+          "description": "0.25 pizza 12\" diameter"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/172096/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 172096; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:174579",
+      "source_id": "174579",
+      "name": "Pork sausage",
+      "category": "protein",
+      "description": "USDA FoodData Central: Sausage, pork and beef, fresh, cooked",
+      "aliases": [
+        "sausage",
+        "breakfast sausage",
+        "pork sausage link"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_size_g": 13.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.0,
+        "sodium_mg": 929.0,
+        "protein_g": 13.8,
+        "fiber_g": 0.0,
+        "cholesterol_mg": 71.0,
+        "sat_fat_g": 12.96,
+        "fat_g": 36.25,
+        "carb_g": 2.7,
+        "energy_kcal": 396.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "link (raw dimensions: 4\" long x 7/8\" dia",
+          "grams": 13.0,
+          "description": "1 link (raw dimensions: 4\" long x 7/8\" dia), cooked"
+        },
+        {
+          "unit": "patty, cooked (raw dimensions: 3-7/8\" di",
+          "grams": 27.0,
+          "description": "1 patty, cooked (raw dimensions: 3-7/8\" dia x 1/4\" thick)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/174579/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 174579; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171956",
+      "source_id": "171956",
+      "name": "Cod",
+      "category": "protein",
+      "description": "USDA FoodData Central: Fish, cod, Atlantic, cooked, dry heat",
+      "aliases": [
+        "fish",
+        "white fish",
+        "fish fillet",
+        "cod fillet"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 85.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.0,
+        "fat_g": 0.86,
+        "carb_g": 0.0,
+        "protein_g": 22.83,
+        "fiber_g": 0.0,
+        "sodium_mg": 78.0,
+        "cholesterol_mg": 55.0,
+        "sat_fat_g": 0.17,
+        "energy_kcal": 105.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "oz",
+          "grams": 85.0,
+          "description": "3 oz"
+        },
+        {
+          "unit": "fillet",
+          "grams": 180.0,
+          "description": "1 fillet"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171956/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171956; per 100 g as published. Preparation/state is search metadata, not a lab claim. Cod is the generic fish proxy; salmon has its own row.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:167755",
+      "source_id": "167755",
+      "name": "Raspberries",
+      "category": "fruit",
+      "description": "USDA FoodData Central: Raspberries, raw",
+      "aliases": [
+        "raspberry"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 123.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sat_fat_g": 0.02,
+        "carb_g": 11.94,
+        "sodium_mg": 1.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0,
+        "fat_g": 0.65,
+        "sugar_g": 4.42,
+        "fiber_g": 6.5,
+        "protein_g": 1.2,
+        "energy_kcal": 52.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 123.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "pint as purchased, yields",
+          "grams": 312.0,
+          "description": "1 pint as purchased, yields"
+        },
+        {
+          "unit": "raspberries",
+          "grams": 19.0,
+          "description": "10 raspberries"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/167755/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 167755; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:170044",
+      "source_id": "170044",
+      "name": "Hash browns",
+      "category": "prepared",
+      "description": "USDA FoodData Central: Potatoes, hash brown, frozen, plain, prepared, pan fried in canola oil",
+      "aliases": [
+        "hash brown",
+        "hashbrowns",
+        "hash browns"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_size_g": 150.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "trans_fat_g": 0.04,
+        "sat_fat_g": 0.93,
+        "fiber_g": 3.2,
+        "sodium_mg": 15.0,
+        "protein_g": 2.65,
+        "sugar_g": 0.27,
+        "fat_g": 11.59,
+        "carb_g": 28.51,
+        "cholesterol_mg": 0.0,
+        "energy_kcal": 219.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup prepared",
+          "grams": 150.0,
+          "description": "1 cup prepared"
+        },
+        {
+          "unit": "patty, oval (approx 3\" x 1-1/2\" x 1/2\")",
+          "grams": 29.0,
+          "description": "1 patty, oval (approx 3\" x 1-1/2\" x 1/2\")"
+        },
+        {
+          "unit": "package yield, 12 oz",
+          "grams": 205.0,
+          "description": "1 package yield, 12 oz"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170044/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170044; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:170072",
+      "source_id": "170072",
+      "name": "Yam",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Yam, cooked, boiled, drained, or baked, without salt",
+      "aliases": [
+        "yams"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 136.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.49,
+        "carb_g": 27.48,
+        "trans_fat_g": 0.0,
+        "protein_g": 1.49,
+        "fiber_g": 3.9,
+        "sodium_mg": 8.0,
+        "cholesterol_mg": 0.0,
+        "sat_fat_g": 0.03,
+        "fat_g": 0.14,
+        "energy_kcal": 116.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, cubes",
+          "grams": 136.0,
+          "description": "1 cup, cubes"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170072/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170072; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169744",
+      "source_id": "169744",
+      "name": "Wheat berries",
+      "category": "grain",
+      "description": "USDA FoodData Central: Wheat, KAMUT khorasan, cooked",
+      "aliases": [
+        "wheat berry",
+        "wheatberries",
+        "khorasan wheat"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 172.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "cholesterol_mg": 0.0,
+        "trans_fat_g": 0.0,
+        "sat_fat_g": 0.08,
+        "fiber_g": 4.3,
+        "sodium_mg": 8.0,
+        "protein_g": 5.71,
+        "fat_g": 0.83,
+        "carb_g": 27.6,
+        "sugar_g": 3.07,
+        "energy_kcal": 132.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 172.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169744/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169744; per 100 g as published. Preparation/state is search metadata, not a lab claim. KAMUT khorasan cooked is used as the wheat-berry proxy; FDC has no generic cooked wheat-berry row.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171247",
+      "source_id": "171247",
+      "name": "Parmesan",
+      "category": "dairy",
+      "description": "USDA FoodData Central: Cheese, parmesan, grated",
+      "aliases": [
+        "parmesan cheese",
+        "parmigiano",
+        "parmesan"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 100.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 27.84,
+        "carb_g": 13.91,
+        "sugar_g": 0.07,
+        "protein_g": 28.42,
+        "sodium_mg": 1804.0,
+        "cholesterol_mg": 86.0,
+        "trans_fat_g": 0.88,
+        "sat_fat_g": 15.37,
+        "fiber_g": 0.0,
+        "energy_kcal": 420.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 100.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 5.0,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171247/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171247; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:170845",
+      "source_id": "170845",
+      "name": "Mozzarella",
+      "category": "dairy",
+      "description": "USDA FoodData Central: Cheese, mozzarella, whole milk",
+      "aliases": [
+        "mozzarella cheese",
+        "mozzarella"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 112.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "cholesterol_mg": 79.0,
+        "protein_g": 22.17,
+        "sodium_mg": 486.0,
+        "sat_fat_g": 13.9,
+        "sugar_g": 0.0,
+        "fat_g": 22.14,
+        "carb_g": 2.4,
+        "fiber_g": 0.0,
+        "energy_kcal": 299.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, shredded",
+          "grams": 112.0,
+          "description": "1 cup, shredded"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        },
+        {
+          "unit": "slices",
+          "grams": 170.0,
+          "description": "6 slices"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170845/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170845; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:172713",
+      "source_id": "172713",
+      "name": "Brownies",
+      "category": "prepared",
+      "description": "USDA FoodData Central: Cookies, brownies, commercially prepared",
+      "aliases": [
+        "brownie"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 28.4,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 36.61,
+        "fat_g": 16.3,
+        "carb_g": 63.9,
+        "fiber_g": 2.1,
+        "protein_g": 4.8,
+        "cholesterol_mg": 17.0,
+        "sodium_mg": 286.0,
+        "sat_fat_g": 4.24,
+        "energy_kcal": 405.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        },
+        {
+          "unit": "square, large (2-3/4\" sq x 7/8\")",
+          "grams": 56.0,
+          "description": "1 square, large (2-3/4\" sq x 7/8\")"
+        },
+        {
+          "unit": "package, Little Debbie (twin wrapped)",
+          "grams": 61.0,
+          "description": "1 package, Little Debbie (twin wrapped)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/172713/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 172713; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:167517",
+      "source_id": "167517",
+      "name": "Waffles",
+      "category": "prepared",
+      "description": "USDA FoodData Central: Waffle, buttermilk, frozen, ready-to-heat, toasted",
+      "aliases": [
+        "waffle",
+        "buttermilk waffle"
+      ],
+      "state": "cooked",
+      "preparation": "toasted",
+      "gravy": "none",
+      "serving_size_g": 28.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sodium_mg": 710.0,
+        "sat_fat_g": 2.27,
+        "fat_g": 9.49,
+        "carb_g": 48.39,
+        "sugar_g": 4.41,
+        "cholesterol_mg": 13.0,
+        "protein_g": 7.42,
+        "fiber_g": 2.6,
+        "energy_kcal": 309.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "oz",
+          "grams": 28.0,
+          "description": "1 oz"
+        },
+        {
+          "unit": "waffle round (4\" dia)",
+          "grams": 33.0,
+          "description": "1 waffle round (4\" dia)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/167517/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 167517; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:175037",
+      "source_id": "175037",
+      "name": "Flour tortilla",
+      "category": "grain",
+      "description": "USDA FoodData Central: Tortillas, ready-to-bake or -fry, flour, refrigerated",
+      "aliases": [
+        "tortilla",
+        "wheat tortilla",
+        "wrap"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 48.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 7.99,
+        "carb_g": 49.38,
+        "sugar_g": 3.71,
+        "protein_g": 8.2,
+        "cholesterol_mg": 0.0,
+        "trans_fat_g": 0.05,
+        "sat_fat_g": 2.92,
+        "fiber_g": 3.5,
+        "sodium_mg": 736.0,
+        "energy_kcal": 306.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tortilla",
+          "grams": 48.0,
+          "description": "1 tortilla"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        },
+        {
+          "unit": "tortilla medium (approx 6\" dia)",
+          "grams": 30.0,
+          "description": "1 tortilla medium (approx 6\" dia)"
+        },
+        {
+          "unit": "package",
+          "grams": 407.0,
+          "description": "1 package"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/175037/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 175037; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169911",
+      "source_id": "169911",
+      "name": "Honeydew melon",
+      "category": "fruit",
+      "description": "USDA FoodData Central: Melons, honeydew, raw",
+      "aliases": [
+        "honeydew",
+        "honeydew melons"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 170.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fiber_g": 0.8,
+        "sodium_mg": 18.0,
+        "protein_g": 0.54,
+        "sugar_g": 8.12,
+        "fat_g": 0.14,
+        "sat_fat_g": 0.04,
+        "carb_g": 9.09,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0,
+        "energy_kcal": 36.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, diced (approx 20 pieces per cup)",
+          "grams": 170.0,
+          "description": "1 cup, diced (approx 20 pieces per cup)"
+        },
+        {
+          "unit": "cup, balls",
+          "grams": 177.0,
+          "description": "1 cup, balls"
+        },
+        {
+          "unit": "melon (5-1/4\" dia)",
+          "grams": 1000.0,
+          "description": "1 melon (5-1/4\" dia)"
+        },
+        {
+          "unit": "melon (6\" - 7\" dia)",
+          "grams": 1280.0,
+          "description": "1 melon (6\" - 7\" dia)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169911/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169911; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:168871",
+      "source_id": "168871",
+      "name": "Millet",
+      "category": "grain",
+      "description": "USDA FoodData Central: Millet, cooked",
+      "aliases": [
+        "cooked millet"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 174.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.13,
+        "fiber_g": 1.3,
+        "sodium_mg": 2.0,
+        "protein_g": 3.51,
+        "cholesterol_mg": 0.0,
+        "sat_fat_g": 0.17,
+        "fat_g": 1.0,
+        "carb_g": 23.67,
+        "energy_kcal": 119.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 174.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/168871/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 168871; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169296",
+      "source_id": "169296",
+      "name": "Butternut squash",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Squash, winter, butternut, cooked, baked, without salt",
+      "aliases": [
+        "squash",
+        "winter squash"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 205.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 1.97,
+        "carb_g": 10.49,
+        "trans_fat_g": 0.0,
+        "protein_g": 0.9,
+        "sodium_mg": 4.0,
+        "sat_fat_g": 0.02,
+        "cholesterol_mg": 0.0,
+        "fat_g": 0.09,
+        "fiber_g": 3.2,
+        "energy_kcal": 40.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, cubes",
+          "grams": 205.0,
+          "description": "1 cup, cubes"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169296/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169296; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169700",
+      "source_id": "169700",
+      "name": "Couscous",
+      "category": "grain",
+      "description": "USDA FoodData Central: Couscous, cooked",
+      "aliases": [
+        "cooked couscous"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 157.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.1,
+        "fat_g": 0.16,
+        "carb_g": 23.22,
+        "fiber_g": 1.4,
+        "sodium_mg": 5.0,
+        "protein_g": 3.79,
+        "cholesterol_mg": 0.0,
+        "sat_fat_g": 0.03,
+        "energy_kcal": 112.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, cooked",
+          "grams": 157.0,
+          "description": "1 cup, cooked"
+        },
+        {
+          "unit": "cup, dry, yields",
+          "grams": 528.0,
+          "description": "1 cup, dry, yields"
+        },
+        {
+          "unit": "oz, dry, yields",
+          "grams": 86.0,
+          "description": "1 oz, dry, yields"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169700/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169700; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169387",
+      "source_id": "169387",
+      "name": "Arugula",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Arugula, raw",
+      "aliases": [
+        "rocket",
+        "arugula leaves"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 2.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sat_fat_g": 0.09,
+        "sugar_g": 2.05,
+        "carb_g": 3.65,
+        "fiber_g": 1.6,
+        "trans_fat_g": 0.0,
+        "protein_g": 2.58,
+        "sodium_mg": 27.0,
+        "cholesterol_mg": 0.0,
+        "fat_g": 0.66,
+        "energy_kcal": 25.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "leaf",
+          "grams": 2.0,
+          "description": "1 leaf"
+        },
+        {
+          "unit": "cup",
+          "grams": 10.0,
+          "description": "0.5 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169387/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169387; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169141",
+      "source_id": "169141",
+      "name": "Green beans",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Beans, snap, green, cooked, boiled, drained, without salt",
+      "aliases": [
+        "green bean",
+        "string beans",
+        "snap beans"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 125.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "carb_g": 7.88,
+        "fiber_g": 3.2,
+        "protein_g": 1.89,
+        "cholesterol_mg": 0.0,
+        "fat_g": 0.28,
+        "sodium_mg": 1.0,
+        "trans_fat_g": 0.0,
+        "sat_fat_g": 0.06,
+        "sugar_g": 3.63,
+        "energy_kcal": 35.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 125.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169141/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169141; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171506",
+      "source_id": "171506",
+      "name": "Ground turkey",
+      "category": "protein",
+      "description": "USDA FoodData Central: Turkey, Ground, cooked",
+      "aliases": [
+        "minced turkey",
+        "turkey mince"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_size_g": 85.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "protein_g": 27.37,
+        "sodium_mg": 78.0,
+        "cholesterol_mg": 93.0,
+        "trans_fat_g": 0.13,
+        "sat_fat_g": 2.67,
+        "fat_g": 10.4,
+        "fiber_g": 0.0,
+        "carb_g": 0.0,
+        "sugar_g": 0.0,
+        "energy_kcal": 203.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "oz",
+          "grams": 85.0,
+          "description": "3 oz"
+        },
+        {
+          "unit": "patty (4 oz, raw) (yield after cooking)",
+          "grams": 82.0,
+          "description": "1 patty (4 oz, raw) (yield after cooking)"
+        },
+        {
+          "unit": "unit, yield from 1 lb raw",
+          "grams": 330.0,
+          "description": "1 unit, yield from 1 lb raw"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171506/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171506; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169230",
+      "source_id": "169230",
+      "name": "Garlic",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Garlic, raw",
+      "aliases": [
+        "garlic clove",
+        "garlic cloves"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 136.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "carb_g": 33.06,
+        "sugar_g": 1.0,
+        "trans_fat_g": 0.0,
+        "sat_fat_g": 0.09,
+        "cholesterol_mg": 0.0,
+        "fiber_g": 2.1,
+        "sodium_mg": 17.0,
+        "protein_g": 6.36,
+        "fat_g": 0.5,
+        "energy_kcal": 149.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 136.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "tsp",
+          "grams": 2.8,
+          "description": "1 tsp"
+        },
+        {
+          "unit": "clove",
+          "grams": 3.0,
+          "description": "1 clove"
+        },
+        {
+          "unit": "cloves",
+          "grams": 9.0,
+          "description": "3 cloves"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169230/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169230; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169238",
+      "source_id": "169238",
+      "name": "Kale",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Kale, cooked, boiled, drained, without salt",
+      "aliases": [
+        "cooked kale"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 118.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "cholesterol_mg": 0.0,
+        "trans_fat_g": 0.0,
+        "sugar_g": 1.21,
+        "fat_g": 1.21,
+        "carb_g": 5.3,
+        "fiber_g": 4.0,
+        "sodium_mg": 16.0,
+        "protein_g": 2.94,
+        "sat_fat_g": 0.17,
+        "energy_kcal": 36.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 118.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169238/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169238; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171646",
+      "source_id": "171646",
+      "name": "Granola",
+      "category": "grain",
+      "description": "USDA FoodData Central: Cereals ready-to-eat, granola, homemade",
+      "aliases": [
+        "granola cereal"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 122.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "cholesterol_mg": 0.0,
+        "fat_g": 24.31,
+        "carb_g": 53.88,
+        "sugar_g": 19.8,
+        "trans_fat_g": 0.02,
+        "sat_fat_g": 3.96,
+        "protein_g": 13.67,
+        "fiber_g": 8.9,
+        "sodium_mg": 26.0,
+        "energy_kcal": 489.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 122.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171646/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171646; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171009",
+      "source_id": "171009",
+      "name": "Mayonnaise",
+      "category": "condiment",
+      "description": "USDA FoodData Central: Salad dressing, mayonnaise, regular",
+      "aliases": [
+        "mayo"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 13.8,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "cholesterol_mg": 42.0,
+        "trans_fat_g": 0.19,
+        "sat_fat_g": 11.7,
+        "sodium_mg": 635.0,
+        "protein_g": 0.96,
+        "fat_g": 74.85,
+        "carb_g": 0.57,
+        "fiber_g": 0.0,
+        "sugar_g": 0.57,
+        "energy_kcal": 680.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tbsp",
+          "grams": 13.8,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "cup",
+          "grams": 220.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "packet",
+          "grams": 10.0,
+          "description": "1 packet"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171009/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171009; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:170287",
+      "source_id": "170287",
+      "name": "Bulgur",
+      "category": "grain",
+      "description": "USDA FoodData Central: Bulgur, cooked",
+      "aliases": [
+        "bulghur",
+        "cooked bulgur"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 182.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.1,
+        "fiber_g": 4.5,
+        "sodium_mg": 5.0,
+        "cholesterol_mg": 0.0,
+        "sat_fat_g": 0.04,
+        "protein_g": 3.08,
+        "fat_g": 0.24,
+        "carb_g": 18.58,
+        "energy_kcal": 83.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 182.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 8.4,
+          "description": "1 tbsp"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170287/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170287; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:168897",
+      "source_id": "168897",
+      "name": "Wild rice",
+      "category": "grain",
+      "description": "USDA FoodData Central: Wild rice, cooked",
+      "aliases": [
+        "cooked wild rice"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 164.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fiber_g": 1.8,
+        "sugar_g": 0.73,
+        "fat_g": 0.34,
+        "carb_g": 21.34,
+        "protein_g": 3.99,
+        "cholesterol_mg": 0.0,
+        "sat_fat_g": 0.05,
+        "sodium_mg": 3.0,
+        "energy_kcal": 101.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 164.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/168897/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 168897; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:172467",
+      "source_id": "172467",
+      "name": "Tempeh",
+      "category": "protein",
+      "description": "USDA FoodData Central: Tempeh, cooked",
+      "aliases": [
+        "cooked tempeh"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_size_g": 100.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sat_fat_g": 3.4,
+        "trans_fat_g": 0.0,
+        "protein_g": 19.91,
+        "carb_g": 7.62,
+        "fat_g": 11.38,
+        "sodium_mg": 14.0,
+        "energy_kcal": 195.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "serving",
+          "grams": 100.0,
+          "description": "Reference 100 g"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/172467/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 172467; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:173418",
+      "source_id": "173418",
+      "name": "Cream cheese",
+      "category": "dairy",
+      "description": "USDA FoodData Central: Cheese, cream",
+      "aliases": [
+        "cream cheese spread"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 14.5,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "trans_fat_g": 1.17,
+        "protein_g": 6.15,
+        "sat_fat_g": 20.21,
+        "cholesterol_mg": 101.0,
+        "fat_g": 34.44,
+        "carb_g": 5.52,
+        "sugar_g": 3.76,
+        "sodium_mg": 314.0,
+        "fiber_g": 0.0,
+        "energy_kcal": 350.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tbsp",
+          "grams": 14.5,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "cup",
+          "grams": 232.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "tbsp, whipped",
+          "grams": 10.0,
+          "description": "1 tbsp, whipped"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/173418/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 173418; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169252",
+      "source_id": "169252",
+      "name": "Mushrooms",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Mushrooms, white, cooked, boiled, drained, without salt",
+      "aliases": [
+        "mushroom",
+        "white mushrooms",
+        "button mushrooms"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 156.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "trans_fat_g": 0.0,
+        "fiber_g": 2.2,
+        "cholesterol_mg": 0.0,
+        "sodium_mg": 2.0,
+        "protein_g": 2.17,
+        "fat_g": 0.47,
+        "carb_g": 5.29,
+        "sugar_g": 2.34,
+        "sat_fat_g": 0.06,
+        "energy_kcal": 28.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup pieces",
+          "grams": 156.0,
+          "description": "1 cup pieces"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 9.8,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "mushroom",
+          "grams": 12.0,
+          "description": "1 mushroom"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169252/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169252; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:173021",
+      "source_id": "173021",
+      "name": "Figs",
+      "category": "fruit",
+      "description": "USDA FoodData Central: Figs, raw",
+      "aliases": [
+        "fig"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 64.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "trans_fat_g": 0.0,
+        "fat_g": 0.3,
+        "carb_g": 19.18,
+        "protein_g": 0.75,
+        "sodium_mg": 1.0,
+        "sat_fat_g": 0.06,
+        "cholesterol_mg": 0.0,
+        "fiber_g": 2.9,
+        "sugar_g": 16.26,
+        "energy_kcal": 74.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "large (2-1/2\" dia)",
+          "grams": 64.0,
+          "description": "1 large (2-1/2\" dia)"
+        },
+        {
+          "unit": "medium (2-1/4\" dia)",
+          "grams": 50.0,
+          "description": "1 medium (2-1/4\" dia)"
+        },
+        {
+          "unit": "small (1-1/2\" dia)",
+          "grams": 40.0,
+          "description": "1 small (1-1/2\" dia)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/173021/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 173021; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:175203",
+      "source_id": "175203",
+      "name": "White beans",
+      "category": "protein",
+      "description": "USDA FoodData Central: Beans, white, mature seeds, cooked, boiled, without salt",
+      "aliases": [
+        "white bean",
+        "navy beans",
+        "cannellini beans"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 179.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sugar_g": 0.34,
+        "carb_g": 25.09,
+        "trans_fat_g": 0.0,
+        "fiber_g": 6.3,
+        "sodium_mg": 6.0,
+        "cholesterol_mg": 0.0,
+        "sat_fat_g": 0.09,
+        "protein_g": 9.73,
+        "fat_g": 0.35,
+        "energy_kcal": 139.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 179.0,
+          "description": "1 cup"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 11.2,
+          "description": "1 tbsp"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/175203/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 175203; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171639",
+      "source_id": "171639",
+      "name": "Turkey bacon",
+      "category": "protein",
+      "description": "USDA FoodData Central: Bacon, turkey, microwaved",
+      "aliases": [
+        "bacon, turkey"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_size_g": 8.1,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 25.87,
+        "carb_g": 4.24,
+        "sugar_g": 4.24,
+        "protein_g": 29.5,
+        "fiber_g": 0.0,
+        "sodium_mg": 2021.0,
+        "cholesterol_mg": 153.0,
+        "trans_fat_g": 0.29,
+        "sat_fat_g": 6.93,
+        "energy_kcal": 368.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "slice",
+          "grams": 8.1,
+          "description": "1 slice"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171639/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171639; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:171019",
+      "source_id": "171019",
+      "name": "Italian dressing",
+      "category": "condiment",
+      "description": "USDA FoodData Central: Salad dressing, italian dressing, commercial, regular",
+      "aliases": [
+        "vinaigrette",
+        "salad dressing",
+        "italian vinaigrette"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 14.7,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fiber_g": 0.0,
+        "protein_g": 0.41,
+        "sodium_mg": 993.0,
+        "cholesterol_mg": 0.0,
+        "trans_fat_g": 0.07,
+        "sat_fat_g": 2.95,
+        "sugar_g": 10.77,
+        "fat_g": 21.12,
+        "carb_g": 12.12,
+        "energy_kcal": 240.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tbsp",
+          "grams": 14.7,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "cup",
+          "grams": 235.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.75,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/171019/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 171019; per 100 g as published. Preparation/state is search metadata, not a lab claim. Commercial Italian dressing is used as the vinaigrette proxy; FDC SR Legacy has no vinaigrette row.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:175160",
+      "source_id": "175160",
+      "name": "Tuna salad",
+      "category": "protein",
+      "description": "USDA FoodData Central: Fish, tuna salad",
+      "aliases": [
+        "tuna mayo"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 85.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "protein_g": 16.04,
+        "fiber_g": 0.0,
+        "sodium_mg": 402.0,
+        "cholesterol_mg": 13.0,
+        "sat_fat_g": 1.54,
+        "fat_g": 9.26,
+        "carb_g": 9.41,
+        "energy_kcal": 187.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "oz",
+          "grams": 85.0,
+          "description": "3 oz"
+        },
+        {
+          "unit": "cup",
+          "grams": 205.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/175160/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 175160; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:172716",
+      "source_id": "172716",
+      "name": "Cookies",
+      "category": "prepared",
+      "description": "USDA FoodData Central: Cookies, chocolate chip, commercially prepared, regular, higher fat, enriched",
+      "aliases": [
+        "cookie",
+        "chocolate chip cookie",
+        "chocolate chip cookies"
+      ],
+      "state": "cooked",
+      "preparation": "baked",
+      "gravy": "none",
+      "serving_size_g": 12.9,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fiber_g": 2.0,
+        "cholesterol_mg": 0.0,
+        "protein_g": 5.1,
+        "sodium_mg": 311.0,
+        "trans_fat_g": 0.68,
+        "sat_fat_g": 8.09,
+        "fat_g": 24.72,
+        "carb_g": 65.36,
+        "sugar_g": 32.9,
+        "energy_kcal": 492.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cookie",
+          "grams": 12.9,
+          "description": "1 cookie"
+        },
+        {
+          "unit": "cookie Pepperidge Farm Chocolate Chunk P",
+          "grams": 12.0,
+          "description": "1 cookie Pepperidge Farm Chocolate Chunk Pecan"
+        },
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        },
+        {
+          "unit": "cookie (average weight of 1 cookie, vari",
+          "grams": 12.2,
+          "description": "1 cookie (average weight of 1 cookie, variety of brands)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/172716/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 172716; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:173433",
+      "source_id": "173433",
+      "name": "Goat cheese",
+      "category": "dairy",
+      "description": "USDA FoodData Central: Cheese, goat, semisoft type",
+      "aliases": [
+        "chevre"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 28.4,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "sodium_mg": 415.0,
+        "carb_g": 0.12,
+        "sugar_g": 0.12,
+        "fiber_g": 0.0,
+        "protein_g": 21.58,
+        "cholesterol_mg": 79.0,
+        "sat_fat_g": 20.64,
+        "fat_g": 29.84,
+        "energy_kcal": 364.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "oz",
+          "grams": 28.4,
+          "description": "1 oz"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/173433/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 173433; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:168105",
+      "source_id": "168105",
+      "name": "Frozen yogurt",
+      "category": "dairy",
+      "description": "USDA FoodData Central: Frozen yogurts, flavors other than chocolate",
+      "aliases": [
+        "froyo",
+        "frozen yoghurt"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 174.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 3.6,
+        "carb_g": 21.6,
+        "sugar_g": 19.92,
+        "protein_g": 3.0,
+        "cholesterol_mg": 13.0,
+        "sat_fat_g": 2.33,
+        "fiber_g": 0.0,
+        "sodium_mg": 63.0,
+        "energy_kcal": 127.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 174.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/168105/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 168105; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:170859",
+      "source_id": "170859",
+      "name": "Heavy cream",
+      "category": "dairy",
+      "description": "USDA FoodData Central: Cream, fluid, heavy whipping",
+      "aliases": [
+        "cream",
+        "whipping cream"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 120.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 36.08,
+        "sugar_g": 2.92,
+        "sodium_mg": 27.0,
+        "cholesterol_mg": 113.0,
+        "trans_fat_g": 1.24,
+        "protein_g": 2.84,
+        "sat_fat_g": 23.03,
+        "fiber_g": 0.0,
+        "carb_g": 2.84,
+        "energy_kcal": 340.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, whipped",
+          "grams": 120.0,
+          "description": "1 cup, whipped"
+        },
+        {
+          "unit": "cup, fluid (yields 2 cups whipped)",
+          "grams": 238.0,
+          "description": "1 cup, fluid (yields 2 cups whipped)"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 15.0,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "fl oz",
+          "grams": 29.8,
+          "description": "1 fl oz"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170859/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170859; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:169105",
+      "source_id": "169105",
+      "name": "Mandarin oranges",
+      "category": "fruit",
+      "description": "USDA FoodData Central: Tangerines, (mandarin oranges), raw",
+      "aliases": [
+        "mandarin orange",
+        "mandarins",
+        "tangerine"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 195.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 0.31,
+        "sodium_mg": 2.0,
+        "carb_g": 13.34,
+        "sat_fat_g": 0.04,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0,
+        "sugar_g": 10.58,
+        "protein_g": 0.81,
+        "fiber_g": 1.8,
+        "energy_kcal": 53.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, sections",
+          "grams": 195.0,
+          "description": "1 cup, sections"
+        },
+        {
+          "unit": "small (2-1/4\" dia)",
+          "grams": 76.0,
+          "description": "1 small (2-1/4\" dia)"
+        },
+        {
+          "unit": "medium (2-1/2\" dia)",
+          "grams": 88.0,
+          "description": "1 medium (2-1/2\" dia)"
+        },
+        {
+          "unit": "large (2-3/4\" dia)",
+          "grams": 120.0,
+          "description": "1 large (2-3/4\" dia)"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/169105/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 169105; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:168556",
+      "source_id": "168556",
+      "name": "Ketchup",
+      "category": "condiment",
+      "description": "USDA FoodData Central: Catsup",
+      "aliases": [
+        "catsup",
+        "tomato ketchup"
+      ],
+      "state": "unknown",
+      "preparation": "unknown",
+      "gravy": "none",
+      "serving_size_g": 17.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "trans_fat_g": 0.0,
+        "sodium_mg": 907.0,
+        "cholesterol_mg": 0.0,
+        "protein_g": 1.04,
+        "fiber_g": 0.3,
+        "sat_fat_g": 0.01,
+        "sugar_g": 21.27,
+        "fat_g": 0.1,
+        "carb_g": 27.4,
+        "energy_kcal": 101.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tbsp",
+          "grams": 17.0,
+          "description": "1 tbsp"
+        },
+        {
+          "unit": "packet",
+          "grams": 9.0,
+          "description": "1 packet"
+        },
+        {
+          "unit": "cup",
+          "grams": 240.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/168556/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 168556; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:170401",
+      "source_id": "170401",
+      "name": "Swiss chard",
+      "category": "vegetable",
+      "description": "USDA FoodData Central: Chard, swiss, cooked, boiled, drained, without salt",
+      "aliases": [
+        "chard"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 175.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "carb_g": 4.13,
+        "sat_fat_g": 0.01,
+        "trans_fat_g": 0.0,
+        "fat_g": 0.08,
+        "fiber_g": 2.1,
+        "sodium_mg": 179.0,
+        "protein_g": 1.88,
+        "cholesterol_mg": 0.0,
+        "sugar_g": 1.1,
+        "energy_kcal": 20.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup, chopped",
+          "grams": 175.0,
+          "description": "1 cup, chopped"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/170401/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 170401; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
+    },
+    {
+      "id": "usda:168952",
+      "source_id": "168952",
+      "name": "Rice pilaf",
+      "category": "grain",
+      "description": "USDA FoodData Central: Rice and vermicelli mix, rice pilaf flavor, prepared with 80% margarine",
+      "aliases": [
+        "pilaf",
+        "rice pilaf"
+      ],
+      "state": "cooked",
+      "preparation": "cooked",
+      "gravy": "none",
+      "serving_size_g": 238.0,
+      "density_g_ml": null,
+      "edible_portion": 1.0,
+      "per_100g": {
+        "fat_g": 3.7,
+        "carb_g": 25.67,
+        "sugar_g": 0.26,
+        "protein_g": 2.94,
+        "fiber_g": 0.6,
+        "sodium_mg": 430.0,
+        "trans_fat_g": 0.52,
+        "sat_fat_g": 0.74,
+        "energy_kcal": 148.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 238.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "source": "usda",
+      "license": "CC0-1.0",
+      "source_url": "https://fdc.nal.usda.gov/food-details/168952/nutrients",
+      "note": "USDA FoodData Central SR Legacy, FDC 168952; per 100 g as published. Preparation/state is search metadata, not a lab claim.",
+      "kind": "food"
     }
   ],
   "recipes": []

@@ -220,3 +220,12 @@ salad could not be seen. A follow-up three-photo owner smoke then exposed missin
 white toast, and baingan sabzi; those rows were added. The omelette + toast plate
 went from 0 kcal to 355.6 kcal (range 230.6–532.1). This is still not weighed
 accuracy. The next gate is still a weighed Indian gold set.
+
+**Follow-up (2026-12-06, Nutrition5k coverage):** the first 100 depth-test
+dishes left 30.7% of label calories unmatched; the full 507-dish test left
+29.4%. That would have measured missing rows, not perception or portion error.
+Added 42 generic USDA rows chosen from the **train** split (pizza, sausage,
+fish, berries, grains, condiments), taking the core to 98 foods. Test-set
+coverage is now 2.8% unmatched calories, median dish coverage 100%, and 94% of
+dishes have >=80% of calories grounded. These rows are method-validation data,
+not Indian recipe priors.
