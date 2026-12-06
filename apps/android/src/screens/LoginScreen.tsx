@@ -122,7 +122,7 @@ export function LoginScreen() {
               <View layout={{ gap: 10 }}>
                 <Field
                   label="API base URL"
-                  help="Android emulator: http://10.0.2.2:8000/api. Physical device: the computer's LAN IP, for example http://192.168.1.20:8000/api. Must end in /api; the app checks /api/health before saving."
+                  help="Android emulator: http://10.0.2.2:8000/api. Debug builds can use a LAN http:// URL; release builds need HTTPS. Must end in /api; the app checks /api/health before saving."
                 >
                   <TextInput
                     defaultValue={serverDraft}
