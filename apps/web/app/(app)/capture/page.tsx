@@ -842,9 +842,8 @@ export default function CapturePage() {
                   : "Analyze photo"}
           </button>
           <p className={styles.submitNote}>
-            Photos are re-encoded and GPS metadata is stripped before storage.
-            Nothing is saved until you review it.{" "}
-            <Link href="/privacy">How photos are processed</Link>
+            Compressed and location-stripped. Nothing is saved until you review it.{" "}
+            <Link href="/privacy">Privacy</Link>
           </p>
         </div>
 
