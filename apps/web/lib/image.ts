@@ -1,4 +1,6 @@
-export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+// Must match the server's MAX_UPLOAD_MB (10 MB). The browser normally
+// re-encodes below this, but a HEIC/unsupported source may pass through.
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 export interface PreparedImage {
   blob: Blob;
