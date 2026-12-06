@@ -84,6 +84,11 @@ export default function TodayPage() {
         }
 
         const base = todayResult.value;
+        if (!cancelled) {
+          setToday(base);
+          setLoading(false);
+        }
+
         // Today's summaries omit per-meal ranges and item counts. Fetch the
         // few full meals in parallel so cards can show the honest range.
         const detailed = await Promise.all(

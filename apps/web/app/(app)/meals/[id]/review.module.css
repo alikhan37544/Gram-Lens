@@ -1,6 +1,5 @@
 .page {
   width: 100%;
-  padding-bottom: 92px;
 }
 
 .header {
@@ -112,6 +111,10 @@
 .approxNote svg {
   flex: none;
   margin-top: 1px;
+}
+
+.summarySave {
+  margin-top: 14px;
 }
 
 .oilCard {

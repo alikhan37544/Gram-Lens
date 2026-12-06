@@ -245,18 +245,6 @@ export function formatLongDate(date: Date = new Date()): string {
   }).format(date);
 }
 
-export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
-
 export function todayInTimeZone(timeZone?: string): string {
   return new Intl.DateTimeFormat("en-CA", {
     year: "numeric",

@@ -30,10 +30,11 @@ import {
   friendlyApiError,
   getJob,
   getKitchenware,
+  getProfile,
 } from "@/lib/api";
 import { clamp } from "@/lib/format";
 import { newId } from "@/lib/ids";
-import { providerLabel } from "@/lib/meal";
+import { oilLevelFrom, providerLabel } from "@/lib/meal";
 import { MAX_PHOTO_BYTES, prepareImage } from "@/lib/image";
 import type {
   Job,
@@ -111,6 +112,7 @@ export default function CapturePage() {
   const mainGalleryRef = useRef<HTMLInputElement>(null);
   const evidenceInputRef = useRef<HTMLInputElement>(null);
   const pendingRoleRef = useRef<PhotoRole>("angle_45");
+  const oilTouchedRef = useRef(false);
   const previewUrls = useRef<Set<string>>(new Set());
   const idempotencyRef = useRef<{
     key: string;
@@ -155,17 +157,27 @@ export default function CapturePage() {
 
   useEffect(() => {
     let cancelled = false;
-    getKitchenware()
-      .then((items) => {
-        if (!cancelled) setKitchenware(items);
-      })
-      .catch((fetchError: unknown) => {
+    Promise.allSettled([getKitchenware(), getProfile()]).then(
+      ([kitchenResult, profileResult]) => {
         if (cancelled) return;
-        if (fetchError instanceof ApiError && fetchError.status === 401) return;
-        setKitchenwareError(
-          "Kitchenware presets aren't available right now. You can still analyze the meal.",
-        );
-      });
+        if (kitchenResult.status === "fulfilled") {
+          setKitchenware(kitchenResult.value);
+        } else {
+          const fetchError = kitchenResult.reason;
+          if (!(fetchError instanceof ApiError && fetchError.status === 401)) {
+            setKitchenwareError(
+              "Kitchenware presets aren't available right now. You can still analyze the meal.",
+            );
+          }
+        }
+        if (
+          profileResult.status === "fulfilled" &&
+          !oilTouchedRef.current
+        ) {
+          setOilLevel(oilLevelFrom(profileResult.value.oil_default));
+        }
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -857,7 +869,10 @@ export default function CapturePage() {
                   role="radio"
                   aria-checked={oilLevel === option.value}
                   className="segment"
-                  onClick={() => setOilLevel(option.value)}
+                  onClick={() => {
+                    oilTouchedRef.current = true;
+                    setOilLevel(option.value);
+                  }}
                 >
                   {option.label}
                   <small>{option.hint}</small>

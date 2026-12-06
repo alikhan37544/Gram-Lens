@@ -33,7 +33,6 @@ import {
   DEFAULT_GOAL_KCAL,
   ED_COPY,
   PAUSED_STORAGE_KEY,
-  UNITS_STORAGE_KEY,
 } from "@/lib/constants";
 import { oilLevelHint } from "@/lib/format";
 import { oilLevelFrom } from "@/lib/meal";
@@ -155,11 +154,6 @@ export default function SettingsPage() {
         hide_calories: hideCalories,
       });
       setProfile(updated);
-      try {
-        window.localStorage.setItem(UNITS_STORAGE_KEY, units);
-      } catch {
-        // ignore
-      }
       setSaveMessage("Settings saved.");
     } catch (saveFailure) {
       setSaveError(
@@ -758,9 +752,9 @@ export default function SettingsPage() {
       >
         <div className={styles.deleteBody}>
           <p className="small muted">
-            Deletion covers the app database, photos, personal cache, and evaluation
-            records according to the backup-expiry policy. Backups are purged on the
-            documented schedule, not instantly.
+            Deletion removes the app database rows, photos, personal cache, and evaluation
+            records immediately. No automated backup exists in Phase 1, so export first if
+            you need a copy.
           </p>
           <div className="field">
             <label className="fieldLabel" htmlFor="delete-password">

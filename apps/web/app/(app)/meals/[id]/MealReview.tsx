@@ -900,6 +900,16 @@ export function MealReview({ mealId }: { mealId: string }) {
             save.
           </p>
         ) : null}
+        {!dirty ? (
+          <button
+            type="button"
+            className={`btn btnPrimary btnBlock ${styles.summarySave}`}
+            onClick={() => void save()}
+            disabled={saving || meal.status === "saved"}
+          >
+            {saving ? "Saving…" : meal.status === "saved" ? "Saved" : "Save meal"}
+          </button>
+        ) : null}
       </section>
 
       <section className={`card ${styles.oilCard}`} aria-labelledby="oil-heading">
@@ -1170,7 +1180,7 @@ export function MealReview({ mealId }: { mealId: string }) {
                               setGrams(item, Number(event.target.value))
                             }
                             className={styles.slider}
-                            aria-label={`Portion grams for ${item.name}`}
+                            aria-label={`Portion for ${item.name}`}
                           />
                           <div className={styles.gramsBox}>
                             <input
@@ -1256,7 +1266,9 @@ export function MealReview({ mealId }: { mealId: string }) {
                           <SearchIcon size={15} />
                           {unresolved ? "Find food" : "Change food"}
                         </button>
-                        {!isLabelLikeSource(item.source) ? (
+                        {unresolved ? (
+                          <span className="tiny muted">Oil is set after matching</span>
+                        ) : !isLabelLikeSource(item.source) ? (
                           <label className={styles.oilSelect}>
                             <span>Oil</span>
                             <select
@@ -1338,26 +1350,24 @@ export function MealReview({ mealId }: { mealId: string }) {
         </div>
       ) : null}
 
-      <div className={styles.stickyActions}>
-        <div className={styles.stickyTotal}>
-          <span className="kicker">Total</span>
-          <strong>
-            {hideCalories ? "Hidden" : formatKcal(displayTotals.kcal)}
-          </strong>
+      {dirty ? (
+        <div className={styles.stickyActions}>
+          <div className={styles.stickyTotal}>
+            <span className="kicker">Total</span>
+            <strong>
+              {hideCalories ? "Hidden" : formatKcal(displayTotals.kcal)}
+            </strong>
+          </div>
+          <button
+            type="button"
+            className="btn btnPrimary"
+            onClick={() => void save()}
+            disabled={saving}
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
         </div>
-        <button
-          type="button"
-          className="btn btnPrimary"
-          onClick={() => void save()}
-          disabled={saving || (!dirty && meal.status === "saved")}
-        >
-          {saving
-            ? "Saving…"
-            : !dirty && meal.status === "saved"
-              ? "Saved"
-              : "Save meal"}
-        </button>
-      </div>
+      ) : null}
 
       <div className={styles.dangerZone}>
         <button
