@@ -2,17 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalorieRing } from "@/components/CalorieRing";
+import { useRouter } from "next/navigation";
+import { EnergyBand } from "@/components/EnergyBand";
 import { Disclaimer } from "@/components/Disclaimer";
-import { CameraIcon, LeafIcon, PauseIcon, PlateIcon, SlidersIcon } from "@/components/Icons";
+import { CameraIcon, LeafIcon, PauseIcon, PlateIcon } from "@/components/Icons";
 import { MacroBars } from "@/components/MacroBars";
 import { MealCard } from "@/components/MealCard";
+import { RepeatSuggestion } from "@/components/RepeatSuggestion";
 import { MealListSkeleton } from "@/components/Skeletons";
 import {
   ApiError,
   friendlyApiError,
+  getMeals,
   getProfile,
   getToday,
+  repeatMeal,
 } from "@/lib/api";
 import {
   DEFAULT_GOAL_KCAL,
@@ -31,8 +35,28 @@ import {
   setLocalStorageFlag,
   useLocalStorageFlag,
 } from "@/lib/useLocalFlag";
-import type { MealTotals, Profile, TodayResponse } from "@/lib/types";
+import type { MealSummary, MealTotals, Profile, TodayResponse } from "@/lib/types";
 import styles from "./today.module.css";
+
+const SUGGESTION_DISMISSED_KEY = "gramlens.repeatSuggestionDismissed";
+
+const SLOTS = [
+  { key: "breakfast", label: "breakfast", before: 11 },
+  { key: "lunch", label: "lunch", before: 16 },
+  { key: "dinner", label: "dinner", before: 21 },
+  { key: "snack", label: "snack", before: 24 },
+] as const;
+
+function slotFor(date: Date) {
+  const hour = date.getHours();
+  return SLOTS.find((slot) => hour < slot.before) ?? SLOTS[SLOTS.length - 1];
+}
+
+function startOfLocalDay(date: Date): Date {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
 
 const EMPTY_TOTALS: MealTotals = {
   kcal: 0,
@@ -44,7 +68,12 @@ const EMPTY_TOTALS: MealTotals = {
 };
 
 export default function TodayPage() {
+  const router = useRouter();
   const [today, setToday] = useState<TodayResponse | null>(null);
+  const [recent, setRecent] = useState<MealSummary[]>([]);
+  const [repeatingId, setRepeatingId] = useState("");
+  const [repeatError, setRepeatError] = useState("");
+  const [dismissedSuggestion, setDismissedSuggestion] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,6 +87,13 @@ export default function TodayPage() {
       setNow(new Date());
       const message = readSessionFlash(FLASH_STORAGE_KEY);
       if (message) setFlash(message);
+      try {
+        setDismissedSuggestion(
+          window.sessionStorage.getItem(SUGGESTION_DISMISSED_KEY) ?? "",
+        );
+      } catch {
+        // Storage may be disabled.
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -68,13 +104,17 @@ export default function TodayPage() {
 
     (async () => {
       try {
-        const [todayResult, profileResult] = await Promise.allSettled([
+        const [todayResult, profileResult, recentResult] = await Promise.allSettled([
           getToday(timeZone),
           getProfile(),
+          getMeals(24),
         ]);
         if (cancelled) return;
 
         if (profileResult.status === "fulfilled") setProfile(profileResult.value);
+        if (recentResult.status === "fulfilled") {
+          setRecent(recentResult.value.meals);
+        }
         if (todayResult.status === "rejected") {
           const reason = todayResult.reason;
           if (reason instanceof ApiError && reason.status === 401) return;
@@ -127,15 +167,75 @@ export default function TodayPage() {
     return bTime - aTime;
   });
 
+  const currentSlot = now ? slotFor(now) : null;
+  const todayStart = now ? startOfLocalDay(now) : null;
+  const loggedThisSlot = currentSlot
+    ? meals.some((meal) => {
+        if (!meal.eaten_at || meal.status === "failed") return false;
+        const eaten = new Date(meal.eaten_at);
+        return eaten >= todayStart! && slotFor(eaten).key === currentSlot.key;
+      })
+    : false;
+  const suggestion = (() => {
+    if (!now || !currentSlot || loggedThisSlot || !todayStart) return null;
+    const candidates = recent.filter(
+      (meal) =>
+        meal.status === "saved" &&
+        meal.eaten_at &&
+        new Date(meal.eaten_at) < todayStart,
+    );
+    const sameSlot = candidates.filter(
+      (meal) => slotFor(new Date(meal.eaten_at!)).key === currentSlot.key,
+    );
+    const pick = sameSlot[0] ?? candidates[0];
+    if (!pick) return null;
+    const pickedAt = new Date(pick.eaten_at!);
+    const daysAgo = Math.round(
+      (todayStart.getTime() - startOfLocalDay(pickedAt).getTime()) / 86_400_000,
+    );
+    if (daysAgo > 14) return null;
+    const key = `${now.toDateString()}:${currentSlot.key}:${pick.id}`;
+    if (dismissedSuggestion === key) return null;
+    const prefix = daysAgo === 1 ? "Yesterday's" : "Your last";
+    return {
+      meal: pick,
+      key,
+      label: `${prefix} ${currentSlot.label}`,
+    };
+  })();
+
+  const logSuggestion = async () => {
+    if (!suggestion || repeatingId) return;
+    setRepeatingId(suggestion.meal.id);
+    setRepeatError("");
+    try {
+      const copy = await repeatMeal(suggestion.meal.id);
+      router.push(`/meals/${copy.id}`);
+    } catch (repeatFailure) {
+      setRepeatError(
+        friendlyApiError(repeatFailure, "Couldn't log that meal again."),
+      );
+    } finally {
+      setRepeatingId("");
+    }
+  };
+
+  const dismissSuggestion = () => {
+    if (!suggestion) return;
+    setDismissedSuggestion(suggestion.key);
+    try {
+      window.sessionStorage.setItem(SUGGESTION_DISMISSED_KEY, suggestion.key);
+    } catch {
+      // Storage may be disabled.
+    }
+  };
+
   const header = (
     <header className={styles.header}>
       <div>
         <p className="pageKicker">{now ? formatLongDate(now) : "Your kitchen log"}</p>
         <h1 className="pageTitle">{now ? greeting(now) : "Welcome"}</h1>
       </div>
-      <Link href="/settings" className={styles.settingsLink} aria-label="Open settings">
-        <SlidersIcon size={21} />
-      </Link>
     </header>
   );
 
@@ -230,7 +330,7 @@ export default function TodayPage() {
               </span>
             </div>
 
-            <CalorieRing
+            <EnergyBand
               kcal={totals.kcal}
               goal={goal}
               range={range}
@@ -276,11 +376,24 @@ export default function TodayPage() {
               <CameraIcon size={20} />
               Log a meal
             </Link>
-            <p className={styles.ctaHint}>
-              One top-down photo is enough. Add 45°, a scale close-up, or a katori preset
-              only when it helps.
-            </p>
           </div>
+
+          {repeatError ? (
+            <div className="inlineError" role="alert" style={{ marginTop: 12 }}>
+              {repeatError}
+            </div>
+          ) : null}
+
+          {suggestion ? (
+            <RepeatSuggestion
+              meal={suggestion.meal}
+              label={suggestion.label}
+              hiddenCalories={hideCalories}
+              busy={repeatingId === suggestion.meal.id}
+              onLog={() => void logSuggestion()}
+              onDismiss={dismissSuggestion}
+            />
+          ) : null}
 
           <section className="section" aria-labelledby="today-meals">
             <div className="sectionHead">

@@ -375,6 +375,13 @@ export async function deleteMeal(mealId: string): Promise<void> {
   });
 }
 
+export function repeatMeal(mealId: string, eatenAt?: string): Promise<Meal> {
+  return apiFetch<Meal>(`/api/meals/${encodeURIComponent(mealId)}/repeat`, {
+    method: "POST",
+    body: JSON.stringify(eatenAt ? { eaten_at: eatenAt } : {}),
+  });
+}
+
 export function getToday(timeZone: string): Promise<TodayResponse> {
   return apiFetch<TodayResponse>(
     `/api/meals/today?tz=${encodeURIComponent(timeZone)}`,

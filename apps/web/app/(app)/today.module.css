@@ -10,23 +10,6 @@
   margin-bottom: 20px;
 }
 
-.settingsLink {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink-soft);
-  box-shadow: var(--shadow);
-}
-
-.settingsLink:hover {
-  background: var(--surface-2);
-}
-
 .todayCard {
   padding: 18px;
   background:
@@ -99,15 +82,6 @@
   display: grid;
   gap: 8px;
   margin-top: 16px;
-}
-
-.ctaHint {
-  max-width: 42ch;
-  margin: 0 auto;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-  text-align: center;
 }
 
 .mealList {
