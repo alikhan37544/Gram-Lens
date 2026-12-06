@@ -148,8 +148,11 @@ def _grams_bounds(grams: float, grams_range: list[float] | None) -> tuple[float,
         low, high = _num(grams_range[0]), _num(grams_range[1])
         if low > high:
             low, high = high, low
-        return max(0.0, low), max(0.0, high)
-    return max(0.0, grams * 0.85), max(0.0, grams * 1.15)
+        low, high = max(0.0, low), max(0.0, high)
+    else:
+        low, high = max(0.0, grams * 0.85), max(0.0, grams * 1.15)
+    # A schema-valid but nonsensical range must never exclude the estimate.
+    return min(low, max(0.0, grams)), max(high, max(0.0, grams))
 
 
 def _ranges(

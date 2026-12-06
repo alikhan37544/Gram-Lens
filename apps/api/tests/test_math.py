@@ -237,3 +237,22 @@ def test_compute_meal_totals_are_sums() -> None:
 def test_display_rounds_to_nearest_five() -> None:
     assert display_kcal(522) == 520
     assert display_kcal(523) == 525
+
+
+@pytest.mark.parametrize(
+    "grams_range",
+    [[0.0, 0.0], [100.0, 100.0], [300.0, 30.0], [None, None]],
+)
+def test_range_always_contains_the_point_estimate(grams_range) -> None:
+    computed = compute_item(
+        item(
+            "cooked rice",
+            150,
+            per100(130, 2.7, 28, 0.4),
+            baseline_oil_g_per_100g=0,
+            gravy="none",
+            grams_range=grams_range,
+        )
+    )
+    low, high = computed["kcal_range"]
+    assert low <= computed["kcal"] <= high
