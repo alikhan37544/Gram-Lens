@@ -1,0 +1,199 @@
+# GramLens Android (NitroUI)
+
+Native Android client for the personal GramLens server, built with **NitroUI 0.4.0** by Margelo
+(`nitro-ui-renderer`, `nitro-ui-navigation`, `nitro-ui-cli`). React and TypeScript, real Android
+views. No React Native, Expo, Capacitor, or WebView.
+
+The app is a standalone Bun project. It is intentionally **not** part of the root pnpm workspace.
+
+## What works
+
+- Password login against `POST /api/auth/login`, CSRF bootstrap from `GET /api/auth/csrf`, session
+  persisted across launches.
+- **Today**: calories/range, macro bars, goal remaining, meal cards, empty state, demo meal.
+- **Capture**: Android system photo picker (top-down + optional 45°), note, oil level, scale mode
+  with manual grams, multipart upload to `POST /api/meals/analyze`.
+- **Processing**: polls `GET /api/jobs/{id}` every second, stage labels, background-safe exit.
+- **Review**: totals and range, confidence, warnings/ambiguities, uncertainty-first item cards,
+  gram slider, per-item oil override, meal-level oil, note, save via `PATCH /api/meals/{id}`,
+  delete via `DELETE /api/meals/{id}`.
+- **Settings**: goals, units, hide calories, API base URL, JSON export to Downloads, account
+  deletion, privacy/terms, sign out.
+- Medical/allergen disclaimer and eating-disorder guardrails on every relevant screen.
+
+## Requirements
+
+| Tool | Version |
+|---|---|
+| Bun | 1.4.x |
+| JDK | 17 |
+| Android SDK | 36 |
+| Android NDK | 29.0.14206865 |
+| CMake | 3.22.1 |
+| Device | API 26+ emulator or phone |
+
+The local build used:
+
+```text
+Bun      ~/.bun/bin/bun (1.4.5)
+JDK      ~/.local/jdk17 (Temurin 17.0.21.1)
+SDK      ~/.local/android-sdk
+export JAVA_HOME="$HOME/.local/jdk17"
+export ANDROID_HOME="$HOME/.local/android-sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$HOME/.bun/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+```
+
+`android/local.properties` (gitignored) can point at the SDK:
+
+```properties
+sdk.dir=/home/<you>/.local/android-sdk
+```
+
+## Install and run
+
+```bash
+cd apps/android
+bun install                     # also runs `nitro-ui prepare`
+bun run typecheck
+bun run start                   # press `a` for Android
+# or, with a connected device/emulator:
+adb devices
+bun run android --device <serial>
+```
+
+Build an APK without a device:
+
+```bash
+bun run android --build-only
+# debug APK: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Release (requires a real keystore; the release build is unsigned otherwise):
+
+```bash
+export GRAMLENS_KEYSTORE=/absolute/path/release.jks
+export GRAMLENS_KEYSTORE_PASSWORD=...
+export GRAMLENS_KEY_ALIAS=...
+export GRAMLENS_KEY_PASSWORD=...
+bun run android --build-only --release
+```
+
+Never ship a release APK signed with the debug key.
+
+Run `bun run nitro-ui upgrade --json` before changing the SDK. `.nitro/` is generated and ignored;
+`ios/` and `android/` are app-owned.
+
+## API base URL
+
+- Default: `http://10.0.2.2:8000/api` (Android emulator → host loopback).
+- In-app override: **Settings → Server → API base URL**, or the **Change server** link on the
+  login screen.
+- Physical device: run the API on the LAN and enter the computer's IP, for example
+  `http://192.168.1.20:8000/api`. The debug build allows cleartext HTTP
+  (`android/app/src/debug/AndroidManifest.xml`); a release build should use HTTPS.
+- The app holds **no provider keys** and calls only the GramLens API.
+
+The base URL is stored in MMKV. Changing servers signs the app out; cookies are kept per base URL.
+
+## Auth design and limitations
+
+The API is unchanged. The client does:
+
+1. `GET /api/auth/csrf` → token + `Set-Cookie: gramlens_csrf=…`
+2. `POST /api/auth/login` with `X-CSRF-Token` and the CSRF cookie → session cookie
+3. `GET /api/auth/me` → canonical user + CSRF token
+
+**No native cookie jar.** NitroUI's global `fetch` is Cronet-backed, and the engine is built without
+a cookie store:
+
+- `nitro-networking/android/src/main/java/com/margelo/nitro/networking/CronetTransport.kt:18-35`
+  (`CronetEngine.Builder` with storage/cache only; no `CookieStore`).
+- `nitro-networking/android/src/main/java/com/margelo/nitro/networking/FetchRequest.kt:100-114`
+  sends only caller-supplied headers.
+
+So `src/api/client.ts` implements a small explicit cookie jar: it reads `Set-Cookie` lines via
+`Headers.getSetCookie()`, stores `name=value` pairs in app-private MMKV, and sends a `Cookie`
+header. CSRF is mirrored as both the cookie and `X-CSRF-Token` (double submit). This is a
+client-side implementation of the existing contract, not an auth bypass and not an API change.
+
+**Storage is not encrypted.** MMKV is app-private but unencrypted. Use a device lock; avoid shared
+or rooted devices until a Keystore-backed store or short-lived bearer token exists.
+
+**Secure password entry.** NitroUI 0.4.0 `TextInput` exposes no `secureTextEntry` (or keyboard type)
+prop: `nitro-ui-renderer/src/components/TextInput/TextInputProps.ts:8-25`. The password and
+account-deletion flow therefore use a native masked `AlertDialog` in `Modules/GramLensNative`.
+Grams and base URL use the normal `TextInput` for now.
+
+## Camera / photos
+
+There is no camera or image-picker package in NitroUI 0.4.0, and the runtime manifest only requests
+`INTERNET`. The app-local Nitro module `Modules/GramLensNative` registers
+`ActivityResultContracts.PickVisualMedia` on the host `NitroActivity`, so no storage/camera
+permission is needed.
+
+- The chosen image is decoded, oriented, downscaled to a 1600 px long edge, re-encoded as JPEG
+  quality 88, and written to the app cache. GPS/EXIF is dropped by the re-encode.
+- Upload uses Nitro networking multipart with a `fileUri`; the content resolver reads the cache file.
+- **Limitation:** this is the system photo picker, not a live in-app camera with a plate outline or
+  auto-capture. CameraX and the guide overlay are follow-up work. Nothing fakes a camera preview.
+
+## Other NitroUI 0.4.0 limitations found
+
+| Gap | Evidence | Handling |
+|---|---|---|
+| No remote/file image rendering through `Image` | `nitro-ui-renderer/src/components/Image/Image.tsx` accepts bundled assets or an `ImageLoader`; `ImageFactory` is not exported by `src/index.ts` (only `./components/Image/Image`) | No meal thumbnails or picked-photo preview; capture shows an explicit "photo ready" card instead of a fake preview |
+| No accessibility props (`accessibilityLabel`, roles) | Not present in `SharedViewProps` / `Text` / `Pressable` equivalents | All interactive rows are ≥44 dp and use plain-language labels; TalkBack completeness is not claimed |
+| No slider component | No slider in the component list | `ReviewScreen` uses a `PanGestureRecognizer` gram slider plus ±10 g buttons |
+| No clipboard/filesystem module | No public FS API; `nitro-mmkv` is key-value only | Export is written to `Downloads/GramLens/*.json` by the native module |
+| No JS `Intl` guarantee | Nitro runtime docs list `URL`, timers, etc. — not `Intl` | Dates/times are formatted manually from the API ISO string |
+
+Meal history rows are text-first and image-light for the MVP. The API remains the source of truth.
+
+## Project layout
+
+```text
+apps/android/
+  src/
+    App.tsx                  auth gate + native stack
+    api/client.ts            fetch, cookie jar, CSRF, endpoints
+    api/types.ts             API shapes mirrored from apps/web/lib/types.ts
+    components/              ui, bottom nav, meal card
+    lib/storage.ts           MMKV keys, API base URL
+    screens/                 Login, Main (Today/Capture/Settings), Processing, Review, Legal
+    state/AppContext.tsx     session, profile, tab, data refresh
+  Modules/GramLensNative/    photo picker, masked password dialog, confirm, Downloads export
+  android/                   app-owned Gradle project
+  ios/                       starter project (Android is the target here)
+```
+
+## Verification
+
+```text
+$ bun run typecheck
+$ tsc --noEmit
+(clean)
+
+$ bun run nitro-ui upgrade --json
+status: current, sdkVersion 0.4.0, Android revision 2
+
+$ bun run android --build-only
+BUILD SUCCESSFUL in 3m 16s
+71 actionable tasks: 71 executed
+Built app.gramlens:
+  android/app/build/outputs/apk/debug/app-debug.apk   (93 MB, two ABIs)
+
+$ curl ... /api/auth/csrf → /api/auth/login → /api/auth/me → /api/meals/today
+200/200/200, session + CSRF cookies accepted by the same header set the app sends
+```
+
+The **debug** APK loads JavaScript from the NitroUI dev server (`bun run start`, then press
+`a`). It is not a standalone bundle. Use `bun run android --build-only --release` for a release APK
+that embeds Hermes bytecode.
+
+## Constraints
+
+- No secrets, no provider calls, no analytics SDK.
+- No offline queue, barcode, health sync, restaurant DB, payments, multi-user, or geometry volume.
+- API changes are not required for the current client. If a future cookie/Keystore design needs a
+  bearer token, that is a separate API decision.
