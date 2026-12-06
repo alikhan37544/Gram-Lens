@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from app.stages.stage3_math import compute_item, compute_meal, compute_oil_delta
+from app.stages.stage3_math import (
+    compute_item,
+    compute_meal,
+    compute_oil_delta,
+    oil_target_per_100g,
+)
 
 
 def macros(kcal: float, protein: float, carb: float, fat: float) -> dict[str, float]:
@@ -83,6 +88,14 @@ def test_none_basis_adds_full_target() -> None:
         oil_basis="none",
     )
     assert delta == pytest.approx(10.0)
+
+
+def test_restaurant_name_adds_oil_even_without_context() -> None:
+    home = oil_target_per_100g(name="dal tadka", gravy="semi_gravy", level="standard")
+    restaurant = oil_target_per_100g(
+        name="restaurant dal tadka", gravy="semi_gravy", level="standard"
+    )
+    assert restaurant == pytest.approx(home + 4.0)
 
 
 def test_one_dish_has_one_oil_record() -> None:

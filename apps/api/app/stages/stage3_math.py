@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 from app.utils import clamp
@@ -53,7 +52,8 @@ def oil_target_per_100g(
     category = oil_category(name, gravy)
     by_level = OIL_TARGETS_PER_100G[category]
     target = by_level.get(level, by_level["standard"])
-    if eating_context == "restaurant" or any(tok in _RESTAURANT_TOKENS for tok in name.lower()):
+    name_tokens_set = set(name.lower().replace("-", " ").split())
+    if eating_context == "restaurant" or name_tokens_set & _RESTAURANT_TOKENS:
         target += RESTAURANT_OIL_ADD_PER_100G
     return target
 
@@ -460,5 +460,3 @@ def grams_ratio_flag(scale_grams: float, visual_grams: float) -> str | None:
     return None
 
 
-def isfinite(value: float) -> bool:
-    return math.isfinite(value)
