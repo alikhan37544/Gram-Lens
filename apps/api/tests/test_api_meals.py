@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db import database
@@ -192,6 +193,7 @@ def test_profile_and_kitchenware_roundtrip(client: TestClient) -> None:
 
     kitchenware = client.get("/api/profile/kitchenware").json()
     assert kitchenware["items"]
+    assert kitchenware["defaults"]["katori_id"] != kitchenware["defaults"]["bowl_id"]
     items = kitchenware["items"]
     items[0]["label"] = "My plate"
     items[0]["diameter_cm"] = 27.0
@@ -266,3 +268,52 @@ def test_list_pagination_reports_has_more(client: TestClient) -> None:
     assert {meal["id"] for meal in first["meals"]}.isdisjoint(
         {meal["id"] for meal in second["meals"]}
     )
+
+
+def test_repeat_then_note_patch_preserves_rich_oil_delta(client: TestClient) -> None:
+    csrf = login(client)
+    analyzed = analyze_meal(client, csrf, oil_level="rich")
+    source_id = analyzed["response"].json()["meal_id"]
+    source = meal_for(client, source_id)
+    repeated = client.post(
+        f"/api/meals/{source_id}/repeat",
+        json={},
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    patched = client.patch(
+        f"/api/meals/{repeated['id']}",
+        json={"note": "edited after repeat"},
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    before_oil = sum(item["oil_delta_g"] for item in repeated["items"])
+    after_oil = sum(item["oil_delta_g"] for item in patched["items"])
+    assert after_oil == pytest.approx(before_oil, abs=0.05)
+    assert patched["totals"]["kcal"] == pytest.approx(
+        repeated["totals"]["kcal"], abs=0.2
+    )
+
+
+def test_reanalyze_rejects_saved_and_processing_meals(client: TestClient) -> None:
+    csrf = login(client)
+    analyzed = analyze_meal(client, csrf)
+    meal_id = analyzed["response"].json()["meal_id"]
+    client.patch(
+        f"/api/meals/{meal_id}",
+        json={"items": []},
+        headers={"X-CSRF-Token": csrf},
+    )
+    saved = client.post(
+        f"/api/meals/{meal_id}/reanalyze",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert saved.status_code == 409
+
+    other = analyze_meal(client, csrf)["response"].json()["meal_id"]
+    settings = client.app.state.settings
+    with database.transaction(settings) as conn:
+        conn.execute("UPDATE meals SET status = 'processing' WHERE id = ?", (other,))
+    processing = client.post(
+        f"/api/meals/{other}/reanalyze",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert processing.status_code == 409

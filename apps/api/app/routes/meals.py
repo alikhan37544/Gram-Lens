@@ -103,6 +103,10 @@ def _payload_hash(
 ) -> str:
     digest = hashlib.sha256()
     payload = metadata.model_dump(mode="json", exclude={"idempotency_key"})
+    # photo_id is a client-side label that the server does not use; retrying
+    # with the same bytes must not become a different payload.
+    for photo in payload.get("photos") or []:
+        photo.pop("photo_id", None)
     digest.update(json_dumps(payload).encode("utf-8"))
     for data, role in uploads:
         digest.update(role.encode("utf-8"))
@@ -808,6 +812,7 @@ def patch_meal(
             source = row.get("source") or "none"
             oil_basis = row.get("oil_basis") or "unknown"
             grounded = grounding_map.get(str(row.get("temp_id")), {})
+            gravy = per_100g.get("_gravy") or grounded.get("gravy")
             baseline = float(
                 per_100g.get("_baseline_oil_g_per_100g")
                 or grounded.get("baseline_oil_g_per_100g")
@@ -821,7 +826,7 @@ def patch_meal(
             else:
                 target = oil_target_per_100g(
                     name=str(row.get("name") or ""),
-                    gravy=grounded.get("gravy"),
+                    gravy=gravy,
                     level=overrides.get(row["id"], oil_level),
                     eating_context=eating_context,
                 )
@@ -832,7 +837,7 @@ def patch_meal(
                     oil_basis=oil_basis,
                     level=overrides.get(row["id"], oil_level),
                     name=str(row.get("name") or ""),
-                    gravy=grounded.get("gravy"),
+                    gravy=gravy,
                 )
             repo.update_meal_item(
                 conn, row["id"], meal_id, {"oil_delta_g": round(oil_delta, 3)}
@@ -884,6 +889,7 @@ def patch_meal(
         for row in rows:
             per_100g = json_loads(row.get("per_100g_json"), {}) or {}
             per_100g.pop("_baseline_oil_g_per_100g", None)
+            per_100g.pop("_gravy", None)
             low = row.get("grams_low")
             high = row.get("grams_high")
             item = compute_from_stored(
@@ -1061,6 +1067,28 @@ async def reanalyze(
             raise AppError("not_found", "Meal not found.", status_code=404)
         if not repo.list_meal_photos(conn, meal_id):
             raise AppError("bad_request", "This meal has no photos to reanalyze.", status_code=400)
+        if meal["status"] == "processing":
+            raise AppError(
+                "conflict",
+                "This meal is already being analyzed.",
+                status_code=409,
+            )
+        active = conn.execute(
+            "SELECT 1 FROM jobs WHERE meal_id = ? AND status IN ('queued', 'processing')",
+            (meal_id,),
+        ).fetchone()
+        if active is not None:
+            raise AppError(
+                "conflict",
+                "This meal already has an analysis in progress.",
+                status_code=409,
+            )
+        if meal["status"] == "saved":
+            raise AppError(
+                "conflict",
+                "Saved meals cannot be reanalyzed; start a new capture instead.",
+                status_code=409,
+            )
         _check_cost_caps(settings, conn)
         repo.update_meal(conn, meal_id, user["id"], {"status": "processing"})
         repo.create_job(

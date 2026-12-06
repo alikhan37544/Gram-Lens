@@ -112,10 +112,17 @@ def _save_results(
     if not title:
         names = [item.get("name") for item in math_result["items"][:3]]
         title = ", ".join(name for name in names if name) or "Meal"
-    note = (stage1.data.get("meal") or {}).get("note_used")
+    note_used = (stage1.data.get("meal") or {}).get("note_used")
+    note = meal.get("note") or note_used
     with database.transaction(settings) as conn:
         repo.delete_meal_items(conn, meal_id)
         for grounded, computed in zip(grounding["items"], math_result["items"], strict=False):
+            stored_per_100g = dict(computed.get("per_100g") or {})
+            if stored_per_100g:
+                stored_per_100g["_baseline_oil_g_per_100g"] = float(
+                    grounded.get("baseline_oil_g_per_100g") or 0.0
+                )
+                stored_per_100g["_gravy"] = grounded.get("gravy")
             repo.insert_meal_item(
                 conn,
                 {
@@ -128,7 +135,7 @@ def _save_results(
                     "grams_low": computed["grams_range"][0],
                     "grams_high": computed["grams_range"][1],
                     "unit": grounded.get("unit"),
-                    "per_100g": computed.get("per_100g") or {},
+                    "per_100g": stored_per_100g,
                     "source": grounded.get("source") or "none",
                     "source_id": grounded.get("source_id"),
                     "photo_ids": [],

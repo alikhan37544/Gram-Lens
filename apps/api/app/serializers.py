@@ -25,6 +25,9 @@ _STATUS_MAP = {
 def _item_row_to_computed(row: dict[str, Any]) -> dict[str, Any]:
     source = row.get("source") or "none"
     per_100g = json_loads(row.get("per_100g_json"), {}) or {}
+    per_100g = {
+        key: value for key, value in per_100g.items() if not key.startswith("_")
+    }
     if source == "none" or not per_100g:
         per_100g = None
     grams = float(row.get("grams") or 0)
