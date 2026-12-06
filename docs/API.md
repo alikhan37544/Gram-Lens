@@ -66,9 +66,9 @@ Response `202`:
 
 Non-production convenience: creates a reviewable meal from the canonical fixture without a provider call. Disabled when `APP_ENV=production` or `ALLOW_DEMO=false`. Returns `201` with the meal.
 
-### `GET /api/meals?limit=50`
+### `GET /api/meals?limit=50&offset=0`
 
-Recent meals for the authenticated user, newest first. Summaries include id/status/time/title/totals, `item_count`, `totals_range`, and thumbnail.
+Recent meals for the authenticated user, newest first. Summaries include id/status/time/title/totals, `item_count`, `totals_range`, and thumbnail. `has_more` is true when another page exists; pass `offset` to load older meals.
 
 ### `POST /api/meals/{meal_id}/repeat`
 

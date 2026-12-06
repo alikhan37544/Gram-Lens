@@ -508,14 +508,20 @@ def list_meals(
     request: Request,
     response: Response,
     limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     user: dict = Depends(require_user),  # noqa: B008
 ) -> MealsResponse:
     del response
     settings = request.app.state.settings
     with database.read_connection(settings) as conn:
-        meals = repo.list_meals(conn, user["id"], limit=limit)
-        summaries = [serialize_summary(conn, meal, settings) for meal in meals]
-    return MealsResponse(meals=summaries)
+        meals = repo.list_meals(
+            conn, user["id"], limit=limit + 1, offset=offset
+        )
+        has_more = len(meals) > limit
+        summaries = [
+            serialize_summary(conn, meal, settings) for meal in meals[:limit]
+        ]
+    return MealsResponse(meals=summaries, has_more=has_more)
 
 
 @router.get("/today", response_model=TodayResponse)

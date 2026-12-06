@@ -170,6 +170,7 @@ class MealSummary(BaseModel):
 
 class MealsResponse(BaseModel):
     meals: list[MealSummary]
+    has_more: bool = False
 
 
 class TodayResponse(BaseModel):

@@ -251,3 +251,18 @@ def test_patch_is_rejected_while_processing(client: TestClient) -> None:
     )
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "conflict"
+
+
+def test_list_pagination_reports_has_more(client: TestClient) -> None:
+    csrf = login(client)
+    for _ in range(3):
+        analyze_meal(client, csrf)
+    first = client.get("/api/meals", params={"limit": 2, "offset": 0}).json()
+    assert len(first["meals"]) == 2
+    assert first["has_more"] is True
+    second = client.get("/api/meals", params={"limit": 2, "offset": 2}).json()
+    assert len(second["meals"]) == 1
+    assert second["has_more"] is False
+    assert {meal["id"] for meal in first["meals"]}.isdisjoint(
+        {meal["id"] for meal in second["meals"]}
+    )
