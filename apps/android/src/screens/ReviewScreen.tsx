@@ -663,7 +663,7 @@ export function ReviewScreen({
             Analysis details
           </Text>
           <Text fontSize={11} color={colors.muted} lineHeight={17}>
-            {meal.provider ? `Provider ${meal.provider}` : 'Provider unavailable'}
+            {meal.provider ? `Provider ${meal.provider}` : 'No new analysis'}
             {meal.model ? ` · ${meal.model}` : ''}
             {meal.fallback_used ? ' · fallback provider used' : ''}
             {typeof meal.latency_ms === 'number' ? ` · ${(meal.latency_ms / 1000).toFixed(1)} s` : ''}

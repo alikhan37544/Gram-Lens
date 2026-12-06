@@ -2,17 +2,25 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Disclaimer } from "@/components/Disclaimer";
-import { CameraIcon, PlateIcon } from "@/components/Icons";
+import { CameraIcon, PlateIcon, RefreshIcon } from "@/components/Icons";
 import { MealCard } from "@/components/MealCard";
 import { MealListSkeleton } from "@/components/Skeletons";
-import { ApiError, friendlyApiError, getMeals, getProfile } from "@/lib/api";
+import {
+  ApiError,
+  friendlyApiError,
+  getMeals,
+  getProfile,
+  repeatMeal,
+} from "@/lib/api";
 import { clientTimeZone, formatDateHeading, todayInTimeZone } from "@/lib/format";
 import type { MealSummary, Profile } from "@/lib/types";
 import { useHideCalories } from "@/lib/useLocalFlag";
 import styles from "./meals.module.css";
 
 export default function MealsPage() {
+  const router = useRouter();
   const [meals, setMeals] = useState<MealSummary[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,6 +29,8 @@ export default function MealsPage() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
+  const [repeatingId, setRepeatingId] = useState("");
+  const [repeatError, setRepeatError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +59,37 @@ export default function MealsPage() {
 
   const hideCalories = useHideCalories(Boolean(profile), profile?.hide_calories);
   const today = todayInTimeZone(clientTimeZone());
+
+  const usuals = useMemo(() => {
+    const counts = new Map<string, { meal: MealSummary; count: number }>();
+    for (const meal of meals) {
+      if (meal.status !== "saved" || !meal.title?.trim()) continue;
+      const key = meal.title.trim().toLowerCase();
+      const existing = counts.get(key);
+      if (existing) existing.count += 1;
+      else counts.set(key, { meal, count: 1 });
+    }
+    return [...counts.values()]
+      .filter((entry) => entry.count >= 2)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+  }, [meals]);
+
+  const logAgain = async (meal: MealSummary) => {
+    if (repeatingId) return;
+    setRepeatingId(meal.id);
+    setRepeatError("");
+    try {
+      const copy = await repeatMeal(meal.id);
+      router.push(`/meals/${copy.id}`);
+    } catch (repeatFailure) {
+      setRepeatError(
+        friendlyApiError(repeatFailure, "Couldn't log that meal again."),
+      );
+    } finally {
+      setRepeatingId("");
+    }
+  };
 
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
@@ -137,6 +178,36 @@ export default function MealsPage() {
         </div>
       ) : (
         <div className={styles.groups}>
+          {usuals.length > 0 ? (
+            <section className={styles.usuals} aria-labelledby="usuals-heading">
+              <div className={styles.usualHead}>
+                <h2 id="usuals-heading" className={styles.dayTitle}>
+                  Your usuals
+                </h2>
+                <span className="tiny muted">one tap to log again</span>
+              </div>
+              <div className="chipRow">
+                {usuals.map(({ meal, count }) => (
+                  <button
+                    key={meal.id}
+                    type="button"
+                    className="chip"
+                    onClick={() => void logAgain(meal)}
+                    disabled={repeatingId !== ""}
+                  >
+                    <RefreshIcon size={14} />
+                    {meal.title}
+                    <span className={styles.usualCount}>{count}×</span>
+                  </button>
+                ))}
+              </div>
+              {repeatError ? (
+                <p className="errorText" role="alert">
+                  {repeatError}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
           {groups.map(([date, groupMeals]) => (
             <section key={date} aria-labelledby={`day-${date}`}>
               <div className={styles.dayHead}>

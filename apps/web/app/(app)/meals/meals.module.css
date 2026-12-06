@@ -33,3 +33,21 @@
   gap: 10px;
 }
 
+
+.usuals {
+  margin-bottom: 22px;
+}
+
+.usualHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+.usualCount {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

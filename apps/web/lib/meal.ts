@@ -103,7 +103,7 @@ export function providerLabel(provider: string | null | undefined): string {
     case "demo":
       return "Demo data";
     default:
-      return provider ? provider.replace(/_/g, " ") : "Provider not recorded";
+      return provider ? provider.replace(/_/g, " ") : "No new analysis";
   }
 }
 
