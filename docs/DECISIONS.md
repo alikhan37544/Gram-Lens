@@ -1,0 +1,173 @@
+# Decisions (ADRs)
+
+**Status:** living document. Any change to these requires an explicit owner decision + a note in `docs/HANDOFF.md`.
+
+---
+
+## ADR-001 — PWA first, native later
+
+**Context:** The daily device is Android Chrome; the app needs camera, upload, review, and quick iteration. App-store distribution is not required for a personal MVP.
+
+**Decision:** Build a Next.js PWA first. Use `getUserMedia` with a file-input fallback. Keep an Expo/native shell as a later escape hatch if camera reliability or distribution demands it.
+
+**Consequences:** Fast deploy; no store review; desktop review works. iOS Safari is a secondary test target, not a gate.
+
+---
+
+## ADR-002 — FastAPI + SQLite + DuckDB
+
+**Context:** The backend needs Python for nutrition math, OCR/CV, data pipelines, and LLM calls. The dataset is read-heavy and single-user.
+
+**Decision:** FastAPI for the API; SQLite (WAL) for the app DB and read-only nutrition DB; DuckDB for offline data builds/QA. No Postgres/Redis for the MVP.
+
+**Consequences:** Simple deploy and backup (Litestream); excellent local performance. Revisit if multi-user/concurrent writes become real.
+
+---
+
+## ADR-003 — DeepInfra is the primary VLM
+
+**Context:** DeepInfra hosts the same DeepSeek V4.1 Flash weights at promo $0.098/$0.294 per 1M, with OpenAI-compatible Chat Completions, vision, JSON Schema, `reasoning_effort`, prompt caching, and ZDR by default for directly hosted inference.
+
+**Decision:** Use `deepseek-ai/DeepSeek-V4.1-Flash-1017` via `https://api.deepinfra.com/v1/openai` as the primary. No official DeepSeek key is required.
+
+**Consequences:** Low cost; different privacy/retention terms from official DeepSeek (verify before relying); no `detail` parameter; plan at list price because promo may expire; monitor usage.
+
+---
+
+## ADR-004 — MiMo Token Plan is fallback 1
+
+**Context:** The owner has a Xiaomi MiMo Token Plan SG key and wants MiMo as an alternate.
+
+**Decision:** Use `mimo-v2.6-flash` at `https://token-plan-sgp.xiaomimimo.com/v1` as fallback 1 and for controlled A/B. The model ID is `mimo-v2.6-flash`; `mimo-2.6-flash` is invalid.
+
+**Consequences:** Candidate fallback/A-B; benchmark before relying on it. Token Plan is credit-based and intended for coding tools, so it is personal fallback/A-B only, not a public backend. Vision + JSON Schema + `reasoning_effort="none"` verified.
+
+---
+
+## ADR-005 — OpenCode Go is fallback 2, DeepSeek only
+
+**Context:** The owner has an OpenCode Go key and wants a third fallback, restricted to DeepSeek.
+
+**Decision:** Use `deepseek-v4.1-flash` at `https://opencode.ai/inference/go/openai/v1` as fallback 2 only. Reject every other Go model. Send `x-opencode-session` and a `gramlens/<version>` UA.
+
+**Consequences:** Extra resilience; Go is a coding-agent subscription with abuse monitoring and allowance limits, so it is personal low-volume fallback only, never a public backend. Its DeepSeek listing reports ZDR/no-training; verify terms.
+
+---
+
+## ADR-006 — Web search is off for the MVP
+
+**Context:** The product is home-cooked Indian meals; local recipes/USDA/INDB + label OCR cover the MVP. None of the three VLM providers is a search provider.
+
+**Decision:** `SEARCH_PROVIDER=none`. Do not add a hidden search call. Add a separate search provider later only for branded/restaurant items, with a cap and privacy disclosure.
+
+**Consequences:** Simpler, cheaper, more deterministic. Branded items without labels fall back to local estimates and user correction.
+
+---
+
+## ADR-007 — Indian data is private/personal-use only
+
+**Context:** INDB/IFCT are licensing-sensitive; the INDB README says IFCT must be requested from NIN. Recipe books are copyrighted.
+
+**Decision:** Keep INDB/IFCT in `data/private/` (gitignored). The public repo ships code, schemas, USDA-derived data, and curated public Indian staples. Do not commit/redistribute private data.
+
+**Consequences:** Personal accuracy is high; public sharing requires replacing private data or obtaining a license.
+
+---
+
+## ADR-008 — Two photos as evidence roles, not “more angles”
+
+**Context:** 2026 evidence shows generic multi-angle VLM prompting does not improve calorie accuracy, while human portion estimation benefits from combined angles.
+
+**Decision:** Default to one top-down photo. Add 45° only on occlusion/ambiguity or in accuracy mode; use top-down for area/count and 45° for height/layers. Add optional scale/label close-ups. Treat multi-view geometry as a separate accuracy track, not an MVP promise.
+
+**Consequences:** Minimal user effort; honest accuracy claims; geometry track can be evaluated later without blocking the MVP.
+
+---
+
+## ADR-009 — Scale is optional, manual entry is first-class
+
+**Context:** The owner’s scale is small and often covered by a plate. Scale improves accuracy but cannot be a hard dependency.
+
+**Decision:** Support scale OCR (seven-segment + VLM consensus), manual weight entry, kitchenware tare subtraction, and sanity checks. Never block a meal because the scale is missing/unreadable. Warn when scale and visual/label estimates conflict.
+
+**Consequences:** Lower friction; less precise when unweighed; partial drafts always save.
+
+---
+
+## ADR-010 — Deterministic math, no VLM calorie math
+
+**Context:** VLM calorie estimates plateau at 25–40% error; hidden fat dominates; debugging is impossible if the model does the math.
+
+**Decision:** Stage 1 outputs perception/OCR only. Stage 2 grounds per-100g records. Stage 3 does all math in pure Python, with explicit oil delta, energy validation, and ranges.
+
+**Consequences:** Auditable, testable, cheaper; VLM is used where it is strong (perception/OCR).
+
+---
+
+## ADR-011 — Single-user MVP, but `user_id` from day one
+
+**Context:** Launch is personal; multi-user is not in MVP.
+
+**Decision:** Build single-user auth (password + optional TOTP), but put `user_id` on every row and scope queries from day one.
+
+**Consequences:** No migration pain later; minimal auth complexity now.
+
+---
+
+## ADR-012 — No extras in MVP
+
+**Context:** The owner explicitly chose a minimal MVP.
+
+**Decision:** No barcode, offline sync, health-platform sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native app, or geometry volume in the MVP. Each is post-MVP and evidence-gated.
+
+**Consequences:** Smaller surface, faster trustworthy core. Add extras only after real usage justifies them.
+
+---
+
+## ADR-013 — Fallback chain semantics
+
+**Context:** We have three providers with different terms, keys, and failure modes.
+
+**Decision:** template `VLM_FALLBACK_CHAIN=none`; personal opt-in `mimo,opencode_go` with `ALLOW_FALLBACKS=true` / `ALLOW_OPENCODE_GO=true`. Retry DeepInfra once on retryable failures; then one attempt each enabled fallback in order. Do not fall back on content refusal or user-correctable schema errors. Log provider/model/attempt/cost/allowance.
+
+**Consequences:** Predictable behavior; no cross-provider loops; partial drafts on total failure.
+
+---
+
+## ADR-014 — Eval store is part of the product
+
+**Context:** Personal corrections are the only scalable ground truth; model/prompt changes need regression testing.
+
+**Decision:** Every meal stores raw photos, raw VLM JSON, grounding trace, initial prediction, final correction, versions, tokens/cost/latency. Gold-set metrics gate releases.
+
+**Consequences:** Privacy/retention controls are mandatory; debugging and model improvement become possible.
+
+---
+
+## ADR-015 — NitroUI is not used for the PWA
+
+**Context:** NitroUI (Callstack + Margelo, launched 2026-12-01) renders React into native iOS/Android views synchronously. Callstack's launch documentation says web support is planned but gives no date. The MVP must run on Android Chrome as a PWA.
+
+**Decision:** Do not use NitroUI in the MVP. Build the PWA with Next.js. Revisit NitroUI only if a native shell becomes justified, or if a web target ships and is proven.
+
+**Consequences:** No native dependency; the PWA remains installable and instantly deployable. If a native shell is added later, the React/TypeScript components and API client can inform a port, but the renderer cannot be shared directly.
+
+---
+
+## ADR-016 — Lightweight runtime DB access, Alembic for migrations
+
+**Context:** The app is single-user SQLite; the schema is explicit SQL with FTS5, JSON columns, and partial indexes. An ORM adds indirection without solving a real problem.
+
+**Decision:** Use `sqlite3` with parameterized SQL for runtime queries, and Alembic only for versioned schema migrations. The canonical DDL lives in `apps/api/app/db/ddl.py` and is executed by the initial migration and by idempotent dev/test startup.
+
+**Consequences:** Transparent SQL, easy JSON/upsert handling, no ORM session lifecycle. Schema changes require a migration file; startup must not silently drift in production.
+
+---
+
+## ADR-017 — Golden dataset strategy: public method benchmark + private weighed Indian set
+
+**Context:** No public dataset combines Indian home-cooked mixed meals, weighed portions, and independent calorie truth. Nutrition5k is the strongest end-to-end benchmark but is US cafeteria food. The Indian Thali WED has ±1g weights but circular calorie labels and an unresolved license.
+
+**Decision:** Use Nutrition5k (CC BY 4.0) only for pipeline accuracy/regression, WED only for Indian **weight** sanity after written permission, and a private 30–50 meal weighed Indian gold set for any Indian calorie claim. Compute ground truth twice (USDA FDC and IFCT 2017) and evaluate against the table not used at inference. Treat owner photos as a private visual set, never as weighed gold.
+
+**Consequences:** No public Indian calorie-accuracy claim is possible today. The app shows ranges and confidence, and the eval report must name the ground-truth table and sample size. Public repo ships only USDA-derived/curated data; INDB/IFCT/WED stay private.

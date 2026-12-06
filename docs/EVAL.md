@@ -1,0 +1,99 @@
+# Evaluation Protocol
+
+**Goal:** make accuracy claims falsifiable and prevent regressions. The gold set is the gate; public benchmarks are sanity checks.
+
+---
+
+## 1. Gold set
+
+- **Size:** 30–50 meals minimum for Phase 2; 20 can start Phase 0 but cannot support 20% vs 25% claims.
+- **Split:** 10 meals held out before any prompt/model tuning. Never tune on the held-out set.
+- **Composition:** home-cooked Indian breakfast/lunch/dinner, thali, dal/rice/roti, sabzi, paneer/chicken curry, poha/idli/dosa, chai, packaged label, restaurant item, leftover meal.
+- **Weighing:** weigh each component on a 1g scale where practical; record oil/ghee in grams or teaspoons. Unweighed meals are allowed but marked `weighed=false` and excluded from gram-accuracy claims.
+- **Truth:** per-100g values × weighed grams. Compute ground truth twice — USDA FDC and IFCT 2017 (private) — and evaluate primarily against the table **not** used by the inference path, or use a stated averaging rule. Report the table-to-table spread as composition uncertainty. Validate energy identity (`4P+4C+9F` within 20%).
+- **Manifest:** `evals/gold/manifest.csv` plus a recipe file per home-cooked dish (raw ingredients, cooked yield, oil, table source). Minimum row fields: `meal_id, date, dish, component, served_g, leftover_g, consumed_g, weighed, source, oil_g, notes`; add `fdc_id`/`ifct_code`, per-100g values, `uncertainty_pct`, `photo_top`, `photo_45`, `protocol_version`. Photos stay private/gitignored.
+- **No circular calorie labels:** never score a prediction against the same lookup table used to generate the prediction. A calorie MAPE is agreement with a composition table, not a calorimeter. State the table and version in every result.
+- **Unweighed photos are not gold.** They may test identification, UI, and plausibility only; exclude them from calorie MAPE/MAE.
+
+---
+
+## 2. Runs
+
+- **Temperature:** 0 for eval (not 0.2). 3 seeds only if the provider is nondeterministic; report variance.
+- **Images:** 1 vs 2 (top-down vs +45°); scale/label arms separate.
+- **Providers:** DeepInfra primary; MiMo and OpenCode Go on the same held-out meals as fallback arms. Do not mix fallback outputs into the primary score.
+- **Prompts:** baseline vs evidence-role; do not over-engineer (2026 evidence says prompt complexity is not the lever).
+- **Caching:** warm the static prefix before measuring latency/tokens.
+- **Cost:** record `prompt_tokens`, `cached_tokens`, `output_tokens`, `cost_usd` or `allowance_usd`, `provider`, `model`, `attempt`.
+
+---
+
+## 3. Metrics
+
+**Primary:** meal calorie **MAPE** on held-out weighed meals. Report mean and 95% bootstrap CI.
+
+**Secondary:**
+
+- Calorie MAE (kcal), median error, within ±10/20/25%, bias.
+- Mass MAPE per item and meal.
+- Protein/carb/fat/fiber MAE; **fat MAE and oil-delta error** (hidden-fat diagnostic).
+- Item top-1/top-3 identification; wrong-match rate; preparation mismatch rate.
+- Scale OCR exact match; label cell exact match; character/table accuracy.
+- Calibration: predicted confidence vs actual error (ECE or reliability bins).
+- Latency p50/p95 on primary-only successful runs; report fallback latency separately. Overall deadline is 30s; fallback rate should stay <5%.
+- User effort: edits per meal, time-to-save, abandonment (from logs).
+
+**Do not** use a single “accuracy %” without naming the metric and denominator.
+
+---
+
+## 4. Acceptance gates
+
+| Gate | Target |
+|---|---|
+| Calorie MAPE, scale + label | ≤20% |
+| Calorie MAPE, kitchenware presets | ≤25% |
+| Calorie MAPE, VLM only | ≤35% |
+| Scale OCR exact, close-up | ≥95% |
+| Label kcal/protein/carb/fat exact | ≥90% |
+| Item top-1, common Indian dishes | ≥85% |
+| Item top-3 | ≥95% |
+| Wrong-match rate | <5% |
+| p95 latency | <15s |
+| Cost/meal, list price | <$0.0015 |
+
+Regression gate: block deploy if held-out calorie MAPE worsens by **>3 absolute points**, scale OCR drops below 95%, or wrong-match rate rises above 5%. Compare against the checked-in baseline JSON, not memory.
+
+---
+
+## 5. Ablations (Phase 0)
+
+1. 1 vs 2 images (does the 45° view help at all?).
+2. With vs without kitchenware anchor context.
+3. With vs without scale/label evidence.
+4. DeepInfra vs MiMo vs OpenCode Go (accuracy, latency, cost/allowance).
+5. Oil toggle off/standard/light/heavy vs measured oil.
+6. Cropped vs full-frame scale/label OCR.
+7. `reasoning_effort=none` vs `low` (cost/accuracy).
+8. Prompt baseline vs evidence-role (keep the simpler one unless clearly better).
+
+---
+
+## 6. Public benchmarks (sanity only)
+
+Use a public weighed dataset (e.g. Nutrition5k, CC BY 4.0) to confirm the mass/portion method and energy math generalize; it has no Indian coverage and must not be presented as Indian accuracy. If a public Indian weighed set is used (e.g. IIIT-H WED), use its **weights** only, with written permission, and attach an independent composition table — do not use its derived calorie labels for a calorie-MAPE claim. Report public-benchmark results separately from the private Indian gold set.
+
+---
+
+## 7. Benchmark report
+
+`docs/BENCHMARK.md` must include:
+
+- Dataset description, split, weighing method, exclusions.
+- Per-provider/model/prompt table with the metrics above.
+- 95% CIs and sample sizes.
+- Failure gallery (wrong match, hidden fat, scale misread, label misparse).
+- Cost/latency table.
+- Decision: primary model, image strategy, prompt version, fallback chain.
+- Limitations: n, selection bias, label accuracy, composition-table bias, contamination risk.
+- Claim format: “Calorie MAPE vs weighed components × [USDA FDC / IFCT 2017], n=40 held-out meals” — never a bare “accuracy %”.

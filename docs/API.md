@@ -1,0 +1,170 @@
+# API Contract (MVP)
+
+Base path: `/api`. Same-origin through the web app; authenticated with an HTTP-only session cookie. All state-changing requests require a CSRF token.
+
+This document is the contract. If code diverges, fix the code.
+
+---
+
+## 1. Auth
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/login` | `{password, totp?}` → session cookie |
+| `POST` | `/api/auth/logout` | Clear session |
+| `POST` | `/api/auth/totp/setup` | Generate TOTP secret + otpauth URI (authenticated) |
+| `POST` | `/api/auth/totp/verify` | Confirm TOTP code and enable |
+| `GET` | `/api/auth/me` | Current user/session metadata |
+
+- Argon2id password hash; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`.
+- Session idle timeout 7 days; absolute timeout 30 days; rotate on login.
+- Login rate limit 5/min/IP; lockout after repeated failures.
+- Reject `APP_PASSWORD`/`SESSION_SECRET` placeholders in every environment.
+- TOTP secret encrypted at rest; recovery procedure documented in `docs/RUNBOOK.md`.
+
+---
+
+## 2. Meals and jobs
+
+### `POST /api/meals/analyze`
+
+`multipart/form-data`:
+
+- `photos[]`: 1–8 images (JPEG/PNG/WebP; ≤10MB each; server re-encodes).
+- `metadata`: JSON string with:
+
+```json
+{
+  "note": "Maa's dal, 1 katori; 2 rotis",
+  "eaten_at": "2026-12-06T13:20:00+05:30",
+  "photos": [
+    {"photo_id": "p1", "role": "top_down"},
+    {"photo_id": "p2", "role": "angle_45"},
+    {"photo_id": "p3", "role": "scale"},
+    {"photo_id": "p4", "role": "label"}
+  ],
+  "scale_mode": "auto|cumulative|direct|manual|none",
+  "manual_weights": [{"temp_id_or_hint": "dal", "grams": 180}],
+  "kitchenware_ids": ["plate_white_26", "katori_steel_150"],
+  "idempotency_key": "uuid"
+}
+```
+
+Response `202`:
+
+```json
+{"job_id":"job_...","meal_id":"meal_...","status":"queued"}
+```
+
+- `idempotency_key` is unique per user. A repeat returns the same job/meal (HTTP 200) rather than creating a second meal.
+- If the key is reused with a different payload, return `409 idempotency_conflict`.
+- Save photos before enqueueing; include a thumbnail path.
+- Max 8 photos only for scale mode; otherwise max 4.
+
+### `GET /api/jobs/{job_id}`
+
+```json
+{
+  "job_id":"job_...",
+  "meal_id":"meal_...",
+  "status":"processing|done|failed",
+  "stage":"uploaded|perceiving|grounding|calculating|done",
+  "progress":0.6,
+  "provider":"deepinfra|mimo|opencode_go|null",
+  "attempt":1,
+  "message":"Matching 3 items…",
+  "error":null
+}
+```
+
+- Poll every 1s; stop on `done`/`failed`.
+- Job fields in DB: `idempotency_key`, `attempts`, `heartbeat_at`, `provider`, `cost_usd`, `allowance_usd`, `error`.
+- One Uvicorn worker or an external queue; Fly `min_machines_running=1`, `auto_stop_machines=false`.
+- Stale threshold: 60s without heartbeat → `failed` with a retryable error; do not mark a running job failed at 5 minutes.
+- Overall deadline 30s; per-provider timeouts 12s/8s/8s.
+
+### `GET /api/meals/{meal_id}`
+
+Returns the saved/draft meal, item cards, totals, ranges, confidence, and provider used. Raw VLM JSON and grounding traces are **admin-only** via `?debug=1` and redacted.
+
+### `PATCH /api/meals/{meal_id}`
+
+Body: final `items[]`, `oil_level`, `note`, `kitchenware_overrides`, `eaten_at`. Stores `user_corrected_items_json`, computes the diff, updates personal cache, and returns the saved meal.
+
+### `GET /api/meals/today?tz=Asia/Kolkata`
+
+Returns meals for the user’s local day plus totals/ranges.
+
+### `DELETE /api/meals/{meal_id}`
+
+Soft delete + purge according to `docs/RUNBOOK.md`. Cascades/scrubs: `meal_photos`, `meal_items`, `llm_calls`, `grounding_traces`, `corrections`, `jobs`; removes the meal from personal-cache learning unless the user opts to keep the learned food. Photos are deleted from the volume and marked for backup expiry.
+
+---
+
+## 3. Foods, kitchenware, profile
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/foods/search?q=` | Local DB + personal foods; top 10 with source/confidence |
+| `POST` | `/api/foods/personal` | Save a minimal personal food (name, per-100g, portion presets). **Not a recipe builder.** |
+| `GET` | `/api/profile/kitchenware` | Read kitchenware profile |
+| `PUT` | `/api/profile/kitchenware` | Replace/version kitchenware profile |
+| `GET` | `/api/profile` | Goals, units, oil default, privacy |
+| `PATCH` | `/api/profile` | Update profile |
+
+Recipe builder is post-MVP. A personal food may store a free-text recipe note, but no ingredient-level builder in the MVP.
+
+---
+
+## 4. Export, deletion, health
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/export` | JSON manifest + CSV totals; optional ZIP with photos |
+| `DELETE` | `/api/me` | Delete account/data; requires password + confirmation |
+| `GET` | `/api/health` | Public: `{"status":"ok"}` only |
+| `GET` | `/api/admin/health` | Auth admin: DB, nutrition DB, disk, provider config (redacted) |
+
+Export must include: profile, kitchenware, meals, items, corrections, personal foods, and (optionally) photos. Deletion must cover app DB, photos, personal cache, and backup expiry policy.
+
+---
+
+## 5. Error model
+
+```json
+{"error":{"code":"provider_timeout","message":"Primary timed out.","retryable":true,"provider":"deepinfra","request_id":"..."}}
+```
+
+| HTTP | Code | Retryable | Meaning |
+|---:|---|---|---|
+| 400 | `bad_request` | no | Malformed input |
+| 401 | `unauthorized` | no | Missing/expired session |
+| 403 | `forbidden` | no | CSRF/TOTP/admin |
+| 404 | `not_found` | no | Meal/job/food |
+| 409 | `idempotency_conflict` | no | Same key, different payload |
+| 413 | `payload_too_large` | no | Photo/body limit |
+| 422 | `schema_invalid` | no | Model output failed validation after repair |
+| 429 | `rate_limited` | yes | Backoff + retry |
+| 500 | `internal_error` | maybe | Log request_id |
+| 502 | `provider_error` | yes | Provider 5xx/bad response |
+| 504 | `provider_timeout` | yes | Per-provider/overall deadline |
+
+Never expose raw provider errors, keys, prompts, or stack traces to the client.
+
+---
+
+## 6. Rate limits and cost caps
+
+- Analyze: 10/hour/user; login 5/min/IP.
+- `DAILY_COST_CAP_USD=0.50`; `MONTHLY_COST_CAP_USD=10.00`; `MAX_COST_PER_MEAL_USD=0.005`.
+- If the monthly cap is hit, switch to local-only (no web; no fallback) and tell the user; do not silently fail.
+- Log `cost_usd`, `allowance_usd`, `provider`, `model`, `attempt` on every call.
+
+---
+
+## 7. Privacy surfaces
+
+- `/api/health` is minimal; detailed health is admin-only.
+- `/api/meals/{id}?debug=1` is admin-only and redacts notes/OCR unless explicitly requested.
+- Sentry: `send_default_pii=False`, request bodies disabled, `before_send` scrub for notes/OCR/keys.
+- Do not log raw prompts or photos by default.

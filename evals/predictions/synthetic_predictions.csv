@@ -1,0 +1,5 @@
+meal_id,date,predicted_kcal,actual_kcal,predicted_protein_g,actual_protein_g,predicted_carb_g,actual_carb_g,predicted_fat_g,actual_fat_g,notes
+syn-01,2026-12-06,540,508.45,20.0,17.625,90.0,83.25,14.0,11.02,synthetic prediction; no personal data
+syn-02,2026-12-06,400,442.5,8.0,9.25,65.0,68.0,13.0,14.7,synthetic prediction; no personal data
+syn-03,2026-12-06,560,522.5,16.0,17.9,82.0,85.95,11.0,10.1,synthetic prediction; no personal data
+syn-04,2026-12-06,250,209.0,9.0,8.1,38.0,34.3,5.0,4.23,synthetic prediction; no personal data

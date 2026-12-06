@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "meal": {
+    "title": "Dal and rice",
+    "cuisine_guess": "Indian",
+    "eating_context": "home",
+    "note_used": "1 katori dal, 1 katori rice"
+  },
+  "photos": [
+    {
+      "photo_id": "p1",
+      "role": "top_down",
+      "quality": {"blur": "low", "glare": "none", "framing": "ok"},
+      "observations": "Bowl of dal and bowl of rice on a white plate."
+    }
+  ],
+  "scale_readings": [],
+  "sequence": [],
+  "reference_anchor": {
+    "type": "kitchenware",
+    "kitchenware_id": "katori_steel_150",
+    "known_dimension_cm": 9.0,
+    "known_volume_ml": 150.0,
+    "confidence": 0.8,
+    "notes": "Standard steel katori."
+  },
+  "label_ocr": [],
+  "items": [
+    {
+      "temp_id": "i1",
+      "canonical_name": "dal tadka",
+      "local_names": ["dal", "dhal"],
+      "brand": null,
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "semi_gravy",
+      "count": 1,
+      "unit_hint": "katori",
+      "grams": 170.0,
+      "grams_range": [140.0, 200.0],
+      "visible_fraction": 1.0,
+      "eaten_fraction": 1.0,
+      "label_id": null,
+      "scale_reading_id": null,
+      "photo_ids": ["p1"],
+      "hidden_ingredients": ["oil", "ghee"],
+      "lookup_strategy": "recipe",
+      "confidence": 0.8,
+      "evidence": "One katori, steel katori preset, 0.8 fill fraction.",
+      "box_norm": [0.1, 0.2, 0.5, 0.6]
+    },
+    {
+      "temp_id": "i2",
+      "canonical_name": "cooked rice",
+      "local_names": ["rice", "chawal"],
+      "brand": null,
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "dry",
+      "count": 1,
+      "unit_hint": "katori",
+      "grams": 140.0,
+      "grams_range": [110.0, 170.0],
+      "visible_fraction": 1.0,
+      "eaten_fraction": 1.0,
+      "label_id": null,
+      "scale_reading_id": null,
+      "photo_ids": ["p1"],
+      "hidden_ingredients": [],
+      "lookup_strategy": "recipe",
+      "confidence": 0.8,
+      "evidence": "One katori, steel katori preset, 0.8 fill fraction.",
+      "box_norm": [0.55, 0.2, 0.9, 0.6]
+    }
+  ],
+  "leftovers": {"present": false, "fraction_eaten": null, "notes": ""},
+  "ambiguities": [],
+  "warnings": ["Synthetic fixture; not a real meal."]
+}

@@ -1,0 +1,66 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+
+# Local data / gold set / databases
+data/private/
+data/photos/
+data/eval/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/.dev-login
+*.db
+*.db-wal
+*.db-shm
+
+# Gold set: keep docs/schema/example only
+evals/gold/**
+!evals/gold/README.md
+!evals/gold/manifest.schema.json
+!evals/gold/example.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+.turbo/
+*.tsbuildinfo
+apps/web/.env.local
+apps/api/.env
+.vercel/
+
+# Logs / coverage
+*.log
+coverage/
+.coverage
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+
+# Build artifacts / temp
+tmp/
+*.zip
+
+# Owner-provided private meal photos (never commit)
+Photo-Samples/
+
+# Browser automation artifacts
+.playwright-mcp/

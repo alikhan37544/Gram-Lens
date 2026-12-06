@@ -1,0 +1,118 @@
+# Runbook
+
+**Status:** intended commands. App code does not exist yet; create the Makefile/scripts before relying on this.
+
+---
+
+## 1. Local bootstrap (after scaffold)
+
+```bash
+cp .env.example .env
+chmod 600 .env
+# set DEEPINFRA_API_KEY, SESSION_SECRET, APP_PASSWORD_HASH
+# leave VLM_FALLBACK_CHAIN=none, ALLOW_FALLBACKS=false, ALLOW_OPENCODE_GO=false
+# optional: MIMO_API_KEY / OPENCODE_GO_API_KEY
+# optional: enable fallbacks only after consent
+python -m app.config_check
+make migrate
+make seed
+make dev
+```
+
+Never commit `.env`. `.env` must be mode `600`. Run `gitleaks detect`/`trufflehog` before the initial commit and in CI.
+
+---
+
+## 2. Database migrations
+
+- Use Alembic (or equivalent) with `schema_migrations`.
+- `make migrate` applies migrations; `make migrate-check` fails if models and migrations drift.
+- Back up `app.db` before destructive migrations.
+- Test migrations on a copy of production; never run ad hoc SQL on the volume.
+
+---
+
+## 3. Data seed
+
+```bash
+make seed-usda       # Foundation + SR Legacy + FNDDS
+make seed-curated    # public Indian staples
+make seed-private    # optional INDB/IFCT from data/private/ (never commit)
+make data-qa         # energy/serving/plausibility/duplicate report
+```
+
+Build output: `data/nutrition.db` + `manifest.json` with source snapshots/checksums. The build is deterministic.
+
+---
+
+## 4. Deploy
+
+- Web: Vercel; rewrite `/api/*` to the Fly API.
+- API: Fly.io, one Uvicorn worker, `min_machines_running=1`, `auto_stop_machines=false`.
+- Volume `/data` for `app.db` and photos; `nutrition.db` baked or downloaded from R2.
+- Secrets: `fly secrets set ...`; never commit.
+- Health check: `/api/health` returns `{"status":"ok"}` only.
+- Smoke: `make smoke-providers` (tiny requests; no secrets printed).
+
+---
+
+## 5. Backup and restore
+
+- Litestream streams `app.db` to R2 continuously.
+- Nightly snapshot for `nutrition.db` and the photo volume.
+- **Weekly restore drill:** restore to a scratch machine, run `PRAGMA integrity_check`, compare row counts, open a photo.
+- Deletion: mark rows deleted, purge photos, then let backups expire per policy. Document the maximum backup retention (e.g., 30 days).
+- Export before destructive maintenance.
+
+---
+
+## 6. Key rotation
+
+1. Create a new key in the provider dashboard.
+2. Update `.env`/Fly secret.
+3. Run `make smoke-providers`.
+4. Revoke the old key.
+5. Confirm logs do not contain either key.
+
+Rotate immediately if a key appears in a transcript, screenshot, commit, or Sentry event.
+
+---
+
+## 7. Provider outage / fallback
+
+1. Check provider status and `/api/admin/health`.
+2. If DeepInfra is down: retry once; if `ALLOW_FALLBACKS=true`, MiMo → OpenCode Go.
+3. If all fail: return a partial draft with photos and manual entry; do not lose the upload.
+4. If fallback rate >5% for a day, open an incident and re-check primary.
+5. OpenCode Go: stop using it if the ZDR agreement/terms change or allowance is exhausted.
+6. Never silently route public traffic to coding-agent subscriptions.
+
+---
+
+## 8. Cost cap / unexpected bill
+
+1. Check `llm_calls` by provider/day; look for missing `max_tokens`, image blowups, retry loops, or fallback storms.
+2. Lower `DAILY_COST_CAP_USD`/`MONTHLY_COST_CAP_USD`; disable fallbacks; disable web.
+3. Verify `max_tokens` is set on every call.
+4. Add a regression test for the offending path.
+
+---
+
+## 9. Delete/export incident
+
+- `DELETE /api/meals/{id}` must cascade: photos, items, llm_calls, grounding_traces, corrections, jobs; personal cache learned only if opted in.
+- `DELETE /api/me` must delete profile, kitchenware, meals, items, traces, personal foods, sessions, and photos.
+- Export must include a manifest, meals/items/corrections, and optional photos.
+- Test deletion across app DB, photo volume, and backup expiry; document residual backup retention.
+
+---
+
+## 10. Incident checklist
+
+- [ ] Request ID / meal ID captured.
+- [ ] Provider/model/attempt known.
+- [ ] No secrets in logs/tickets.
+- [ ] User data minimized in screenshots.
+- [ ] Mitigation applied (fallback off, cost cap, rollback).
+- [ ] Regression test added.
+- [ ] HANDOFF/open questions updated.

@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gramlens.local/contracts/stage1.schema.json",
+  "title": "GramLens Stage 1 Perception",
+  "description": "Canonical Stage 1 output. Perception/OCR only; never calories or macros except transcribed label values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "meal",
+    "photos",
+    "scale_readings",
+    "sequence",
+    "reference_anchor",
+    "label_ocr",
+    "items",
+    "leftovers",
+    "ambiguities",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "meal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "cuisine_guess", "eating_context", "note_used"],
+      "properties": {
+        "title": { "type": ["string", "null"] },
+        "cuisine_guess": { "type": ["string", "null"] },
+        "eating_context": { "enum": ["home", "restaurant", "packaged", "unknown"] },
+        "note_used": { "type": ["string", "null"] }
+      }
+    },
+    "photos": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["photo_id", "role", "quality", "observations"],
+        "properties": {
+          "photo_id": { "type": "string" },
+          "role": { "enum": ["top_down", "angle_45", "scale", "label", "leftover", "other"] },
+          "quality": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["blur", "glare", "framing"],
+            "properties": {
+              "blur": { "enum": ["low", "medium", "high"] },
+              "glare": { "enum": ["none", "some", "severe"] },
+              "framing": { "enum": ["ok", "partial", "bad"] }
+            }
+          },
+          "observations": { "type": "string" }
+        }
+      }
+    },
+    "scale_readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reading_id", "photo_id", "item_temp_id", "raw_text", "value", "unit",
+          "grams", "confidence", "stable", "tare", "tare_reset", "evidence"
+        ],
+        "properties": {
+          "reading_id": { "type": "string" },
+          "photo_id": { "type": "string" },
+          "item_temp_id": { "type": ["string", "null"] },
+          "raw_text": { "type": "string" },
+          "value": { "type": ["number", "null"] },
+          "unit": { "enum": ["g", "kg", "oz", "lb", "ml", "unknown"] },
+          "grams": { "type": ["number", "null"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "stable": { "type": "boolean" },
+          "tare": { "type": "boolean" },
+          "tare_reset": { "type": "boolean" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "sequence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "item_temp_id", "delta_grams", "cumulative_grams", "evidence"],
+        "properties": {
+          "step": { "type": "integer", "minimum": 1 },
+          "item_temp_id": { "type": "string" },
+          "delta_grams": { "type": "number" },
+          "cumulative_grams": { "type": "number" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "reference_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "kitchenware_id", "known_dimension_cm", "known_volume_ml", "confidence", "notes"],
+      "properties": {
+        "type": { "enum": ["scale", "label", "kitchenware", "multi_view", "none"] },
+        "kitchenware_id": { "type": ["string", "null"] },
+        "known_dimension_cm": { "type": ["number", "null"] },
+        "known_volume_ml": { "type": ["number", "null"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "label_ocr": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label_id", "item_temp_id", "photo_id", "present", "product_name", "brand",
+          "net_weight_g", "serving_size_g", "servings_per_pack", "per_100g",
+          "per_serving", "energy_basis", "fraction_eaten", "confidence", "raw_text"
+        ],
+        "properties": {
+          "label_id": { "type": "string" },
+          "item_temp_id": { "type": ["string", "null"] },
+          "photo_id": { "type": "string" },
+          "present": { "type": "boolean" },
+          "product_name": { "type": ["string", "null"] },
+          "brand": { "type": ["string", "null"] },
+          "net_weight_g": { "type": ["number", "null"] },
+          "serving_size_g": { "type": ["number", "null"] },
+          "servings_per_pack": { "type": ["number", "null"] },
+          "per_100g": { "$ref": "#/$defs/macros" },
+          "per_serving": { "$ref": "#/$defs/macros" },
+          "energy_basis": { "enum": ["kcal", "kJ"] },
+          "fraction_eaten": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "raw_text": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "temp_id", "canonical_name", "local_names", "brand", "state", "preparation",
+          "gravy", "count", "unit_hint", "grams", "grams_range", "visible_fraction",
+          "eaten_fraction", "label_id", "scale_reading_id", "photo_ids",
+          "hidden_ingredients", "lookup_strategy", "confidence", "evidence", "box_norm"
+        ],
+        "properties": {
+          "temp_id": { "type": "string" },
+          "canonical_name": { "type": "string" },
+          "local_names": { "type": "array", "items": { "type": "string" } },
+          "brand": { "type": ["string", "null"] },
+          "state": { "enum": ["cooked", "raw", "packaged", "unknown"] },
+          "preparation": { "enum": ["boiled", "steamed", "sauteed", "fried", "grilled", "baked", "raw", "unknown"] },
+          "gravy": { "enum": ["dry", "semi_gravy", "gravy", "unknown"] },
+          "count": { "type": ["number", "null"] },
+          "unit_hint": { "enum": ["katori", "bowl", "plate", "piece", "roti", "cup", "tbsp", "tsp", "g", "ml", "unknown"] },
+          "grams": { "type": "number", "minimum": 0 },
+          "grams_range": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number", "minimum": 0 }
+          },
+          "visible_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+          "eaten_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+          "label_id": { "type": ["string", "null"] },
+          "scale_reading_id": { "type": ["string", "null"] },
+          "photo_ids": { "type": "array", "items": { "type": "string" } },
+          "hidden_ingredients": { "type": "array", "items": { "type": "string" } },
+          "lookup_strategy": { "enum": ["local_db", "brand", "recipe", "web", "user"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "evidence": { "type": "string" },
+          "box_norm": {
+            "type": ["array", "null"],
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "leftovers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["present", "fraction_eaten", "notes"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "fraction_eaten": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "ambiguities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "options", "item_temp_id", "impact"],
+        "properties": {
+          "question": { "type": "string" },
+          "options": { "type": "array", "items": { "type": "string" } },
+          "item_temp_id": { "type": ["string", "null"] },
+          "impact": { "enum": ["low", "medium", "high"] }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "macros": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "energy_kcal", "protein_g", "carb_g", "fat_g", "fiber_g",
+        "sugar_g", "sodium_mg", "sat_fat_g", "trans_fat_g"
+      ],
+      "properties": {
+        "energy_kcal": { "type": ["number", "null"] },
+        "protein_g": { "type": ["number", "null"] },
+        "carb_g": { "type": ["number", "null"] },
+        "fat_g": { "type": ["number", "null"] },
+        "fiber_g": { "type": ["number", "null"] },
+        "sugar_g": { "type": ["number", "null"] },
+        "sodium_mg": { "type": ["number", "null"] },
+        "sat_fat_g": { "type": ["number", "null"] },
+        "trans_fat_g": { "type": ["number", "null"] }
+      }
+    }
+  }
+}

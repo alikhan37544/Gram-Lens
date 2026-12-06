@@ -1,0 +1,376 @@
+.page {
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.headerIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.section {
+  margin-top: 16px;
+  padding: 18px;
+}
+
+.form .section {
+  margin-top: 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.sectionTitle {
+  font-size: 23px;
+}
+
+.goalGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.unitInput {
+  position: relative;
+}
+
+.unitInput .input {
+  padding-right: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unitInput > span {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fieldset .helpText {
+  margin-top: 7px;
+}
+
+.switchRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.switchRow > div {
+  min-width: 0;
+}
+
+.switchTitle {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.switchRow .helpText {
+  margin-top: 3px;
+}
+
+.wellbeingHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.wellbeingIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.wellbeingHead .helpText {
+  margin-top: 2px;
+}
+
+.edBox {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
+  border-radius: 15px;
+  background: var(--brand-soft);
+}
+
+.edBox p {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.edBox p + p {
+  margin-top: 5px;
+}
+
+.edBox .crisis {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--brand) 20%, transparent);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.kitchenEmpty {
+  padding: 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+.kitchenList {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kitchenItem {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface-2);
+}
+
+.kitchenTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kitchenName {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.kitchenName strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.kitchenName span {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-transform: capitalize;
+}
+
+.fillValue {
+  flex: none;
+  color: var(--brand-text);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.fillLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fillSlider {
+  flex: 1;
+  height: 40px;
+  margin: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.providerHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 12px;
+}
+
+.providerIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--brand-text);
+}
+
+.providerHead .helpText {
+  margin-top: 2px;
+}
+
+.providerCopy {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.providerCopy p {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.providerCopy p + p {
+  margin-top: 9px;
+}
+
+.providerCopy strong {
+  color: var(--ink);
+}
+
+.accountRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.accountRow strong {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountRow .helpText {
+  margin-top: 1px;
+}
+
+.accountLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.accountLinks a {
+  color: var(--brand-text);
+  text-decoration: none;
+}
+
+.accountLinks a:hover {
+  text-decoration: underline;
+}
+
+.danger {
+  margin-top: 16px;
+  padding: 18px;
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+  background: color-mix(in srgb, var(--danger-soft) 48%, var(--surface));
+}
+
+.dangerHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 13px;
+}
+
+.dangerIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.dangerHead .helpText {
+  margin-top: 2px;
+}
+
+.legalRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.deleteBody {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 360px) {
+  .goalGrid {
+    grid-template-columns: 1fr;
+  }
+}

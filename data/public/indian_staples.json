@@ -1,0 +1,1802 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": {
+    "name": "gramlens_indian_staples",
+    "title": "GramLens curated Indian staples baseline",
+    "version": "2026.12.0",
+    "source": "gramlens_curated",
+    "license": "CC0-1.0",
+    "created_at": "2026-12-06",
+    "description": "A small, honest baseline of common home-cooked Indian foods and composite dishes, curated by GramLens for scaffold/demo use. It is not USDA, INDB or IFCT data.",
+    "disclaimer": "All values are approximate per-100g curations for software development and demo meals. They are not clinical or dietary advice. Replace them with USDA FoodData Central values for generic ingredients and with measured household recipes before making accuracy claims.",
+    "provenance": "Independently rounded estimates informed by common public food-composition knowledge and typical Indian home recipes. No INDB, IFCT, recipe-book, or USDA rows are copied here.",
+    "notes": [
+      "Energy is checked against 4P + 4C + 9F within 20% by scripts/build_nutrition_db.py.",
+      "Recipe baseline_oil_g_per_100g is already included in the recipe macros; the cooking-oil toggle adds a delta only.",
+      "oil_basis values: included = oil already in the record; none = no oil; unknown = unknown/imported.",
+      "Serving and portion weights are typical household estimates, not measured standards."
+    ]
+  },
+  "foods": [
+    {
+      "id": "food:cooked_rice",
+      "source_id": "cooked_rice",
+      "name": "Cooked rice",
+      "category": "grain",
+      "description": "Plain steamed white rice, cooked in water without added fat.",
+      "aliases": [
+        "rice",
+        "chawal",
+        "steamed rice",
+        "plain rice",
+        "white rice"
+      ],
+      "state": "cooked",
+      "preparation": "steamed",
+      "gravy": "none",
+      "serving_size_g": 150.0,
+      "density_g_ml": 0.88,
+      "per_100g": {
+        "energy_kcal": 130.0,
+        "protein_g": 2.7,
+        "carb_g": 28.2,
+        "fat_g": 0.3,
+        "fiber_g": 0.4,
+        "sugar_g": 0.1,
+        "sodium_mg": 1.0,
+        "sat_fat_g": 0.1,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 170.0,
+          "description": "Standard steel katori, cooked rice"
+        },
+        {
+          "unit": "bowl",
+          "grams": 250.0,
+          "ml": 285.0,
+          "description": "Medium serving bowl"
+        },
+        {
+          "unit": "cup",
+          "grams": 180.0,
+          "ml": 205.0,
+          "description": "Level 240 ml cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Cooked rice weight varies with water; 130 kcal/100 g assumes drained, fluffy rice.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 150.0
+    },
+    {
+      "id": "food:atta",
+      "source_id": "atta",
+      "name": "Whole wheat atta",
+      "category": "flour",
+      "description": "Whole wheat flour used for roti and chapati.",
+      "aliases": [
+        "atta",
+        "whole wheat flour",
+        "gehun ka atta",
+        "wheat flour"
+      ],
+      "state": "raw",
+      "preparation": "ground",
+      "gravy": "none",
+      "serving_size_g": 30.0,
+      "density_g_ml": 0.55,
+      "per_100g": {
+        "energy_kcal": 340.0,
+        "protein_g": 13.2,
+        "carb_g": 71.2,
+        "fat_g": 2.5,
+        "fiber_g": 10.7,
+        "sugar_g": 0.4,
+        "sodium_mg": 2.0,
+        "sat_fat_g": 0.5,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 120.0,
+          "ml": 220.0,
+          "description": "Level 240 ml cup, loosely packed"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 8.0,
+          "ml": 15.0,
+          "description": "Level tablespoon"
+        }
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Dry flour; not edible as-is. Used for dough and roti math.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 30.0
+    },
+    {
+      "id": "food:besan",
+      "source_id": "besan",
+      "name": "Besan (gram flour)",
+      "category": "flour",
+      "description": "Milled chickpea flour used for pakora, besan chilla and curries.",
+      "aliases": [
+        "besan",
+        "gram flour",
+        "chickpea flour",
+        "chana flour"
+      ],
+      "state": "raw",
+      "preparation": "ground",
+      "gravy": "none",
+      "serving_size_g": 30.0,
+      "density_g_ml": 0.6,
+      "per_100g": {
+        "energy_kcal": 387.0,
+        "protein_g": 22.4,
+        "carb_g": 57.8,
+        "fat_g": 6.7,
+        "fiber_g": 10.8,
+        "sugar_g": 1.0,
+        "sodium_mg": 64.0,
+        "sat_fat_g": 0.7,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 92.0,
+          "ml": 155.0,
+          "description": "Level 240 ml cup"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 6.0,
+          "ml": 10.0,
+          "description": "Level tablespoon"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Dry flour; values are for uncooked besan.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 30.0
+    },
+    {
+      "id": "food:paneer",
+      "source_id": "paneer",
+      "name": "Paneer",
+      "category": "dairy",
+      "description": "Fresh Indian cottage cheese, firm block.",
+      "aliases": [
+        "paneer",
+        "cottage cheese",
+        "indian cheese"
+      ],
+      "state": "fresh",
+      "preparation": "pressed",
+      "gravy": "none",
+      "serving_size_g": 50.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 274.0,
+        "protein_g": 18.3,
+        "carb_g": 3.4,
+        "fat_g": 20.8,
+        "fiber_g": 0.0,
+        "sugar_g": 2.6,
+        "sodium_mg": 18.0,
+        "sat_fat_g": 12.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 50.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 100.0,
+          "ml": 100.0,
+          "description": "Small katori, cubed paneer"
+        },
+        {
+          "unit": "piece",
+          "grams": 15.0,
+          "ml": 15.0,
+          "description": "One 2 cm paneer cube"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.8,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Fat varies by brand and milk; 20.8 g/100 g is a typical full-fat paneer.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 50.0
+    },
+    {
+      "id": "food:curd",
+      "source_id": "curd",
+      "name": "Curd (dahi)",
+      "category": "dairy",
+      "description": "Plain fermented whole-milk curd, unsweetened.",
+      "aliases": [
+        "curd",
+        "dahi",
+        "yogurt",
+        "yoghurt",
+        "plain curd"
+      ],
+      "state": "fresh",
+      "preparation": "fermented",
+      "gravy": "none",
+      "serving_size_g": 100.0,
+      "density_g_ml": 1.03,
+      "per_100g": {
+        "energy_kcal": 72.0,
+        "protein_g": 3.5,
+        "carb_g": 4.8,
+        "fat_g": 3.5,
+        "fiber_g": 0.0,
+        "sugar_g": 4.8,
+        "sodium_mg": 40.0,
+        "sat_fat_g": 2.2,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 12.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 100.0,
+          "ml": 97.0,
+          "description": "Small steel katori"
+        },
+        {
+          "unit": "bowl",
+          "grams": 200.0,
+          "ml": 194.0,
+          "description": "Medium bowl"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.7,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Assumes toned/full-fat homemade curd; commercial yogurt can be leaner or sweeter.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 100.0
+    },
+    {
+      "id": "food:milk",
+      "source_id": "milk",
+      "name": "Whole milk",
+      "category": "dairy",
+      "description": "Fluid whole cow/buffalo milk, without added sugar.",
+      "aliases": [
+        "milk",
+        "doodh",
+        "whole milk",
+        "full fat milk"
+      ],
+      "state": "liquid",
+      "preparation": "fluid",
+      "gravy": "none",
+      "serving_size_g": 200.0,
+      "density_g_ml": 1.03,
+      "per_100g": {
+        "energy_kcal": 62.0,
+        "protein_g": 3.2,
+        "carb_g": 4.8,
+        "fat_g": 3.3,
+        "fiber_g": 0.0,
+        "sugar_g": 5.1,
+        "sodium_mg": 44.0,
+        "sat_fat_g": 2.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 10.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 200.0,
+          "ml": 194.0,
+          "description": "200 ml cup"
+        },
+        {
+          "unit": "glass",
+          "grams": 250.0,
+          "ml": 243.0,
+          "description": "250 ml glass"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Buffalo milk is richer; use a label or measured value when available.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 200.0
+    },
+    {
+      "id": "food:egg_boiled",
+      "source_id": "egg_boiled",
+      "name": "Boiled egg",
+      "category": "egg",
+      "description": "Whole hen egg, hard-boiled, edible portion including yolk.",
+      "aliases": [
+        "egg",
+        "anda",
+        "boiled egg",
+        "whole egg"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 50.0,
+      "density_g_ml": 1.03,
+      "per_100g": {
+        "energy_kcal": 155.0,
+        "protein_g": 12.6,
+        "carb_g": 1.1,
+        "fat_g": 10.6,
+        "fiber_g": 0.0,
+        "sugar_g": 1.1,
+        "sodium_mg": 124.0,
+        "sat_fat_g": 3.3,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 373.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 50.0,
+          "ml": 49.0,
+          "description": "One medium egg, shelled"
+        }
+      ],
+      "allergens": [
+        "egg"
+      ],
+      "confidence": 0.9,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. One medium egg is about 50 g edible portion.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 50.0
+    },
+    {
+      "id": "food:ghee",
+      "source_id": "ghee",
+      "name": "Ghee",
+      "category": "fat",
+      "description": "Clarified butter used for tempering and cooking.",
+      "aliases": [
+        "ghee",
+        "clarified butter",
+        "desi ghee"
+      ],
+      "state": "rendered",
+      "preparation": "clarified",
+      "gravy": "none",
+      "serving_size_g": 5.0,
+      "density_g_ml": 0.92,
+      "per_100g": {
+        "energy_kcal": 900.0,
+        "protein_g": 0.0,
+        "carb_g": 0.0,
+        "fat_g": 100.0,
+        "fiber_g": 0.0,
+        "sugar_g": 0.0,
+        "sodium_mg": 0.0,
+        "sat_fat_g": 62.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 250.0
+      },
+      "baseline_oil_g_per_100g": 100.0,
+      "oil_basis": "included",
+      "portions": [
+        {
+          "unit": "tsp",
+          "grams": 4.6,
+          "ml": 5.0,
+          "description": "One level teaspoon"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 13.8,
+          "ml": 15.0,
+          "description": "One level tablespoon"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.9,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Pure fat; 1 tsp is about 4.6 g and 41 kcal.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 5.0
+    },
+    {
+      "id": "food:mustard_oil",
+      "source_id": "mustard_oil",
+      "name": "Mustard oil",
+      "category": "fat",
+      "description": "Cold-pressed mustard oil used in Indian cooking and pickles.",
+      "aliases": [
+        "mustard oil",
+        "sarson ka tel",
+        "kachi ghani mustard oil"
+      ],
+      "state": "raw",
+      "preparation": "cold-pressed",
+      "gravy": "none",
+      "serving_size_g": 5.0,
+      "density_g_ml": 0.92,
+      "per_100g": {
+        "energy_kcal": 884.0,
+        "protein_g": 0.0,
+        "carb_g": 0.0,
+        "fat_g": 100.0,
+        "fiber_g": 0.0,
+        "sugar_g": 0.0,
+        "sodium_mg": 0.0,
+        "sat_fat_g": 12.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 100.0,
+      "oil_basis": "included",
+      "portions": [
+        {
+          "unit": "tsp",
+          "grams": 4.6,
+          "ml": 5.0,
+          "description": "One level teaspoon"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 13.8,
+          "ml": 15.0,
+          "description": "One level tablespoon"
+        }
+      ],
+      "allergens": [
+        "mustard"
+      ],
+      "confidence": 0.9,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Pure fat; use measured grams where possible.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 5.0
+    },
+    {
+      "id": "food:sugar",
+      "source_id": "sugar",
+      "name": "White sugar",
+      "category": "sweetener",
+      "description": "Refined granulated white sugar.",
+      "aliases": [
+        "sugar",
+        "cheeni",
+        "white sugar",
+        "granulated sugar"
+      ],
+      "state": "dry",
+      "preparation": "refined",
+      "gravy": "none",
+      "serving_size_g": 5.0,
+      "density_g_ml": 0.85,
+      "per_100g": {
+        "energy_kcal": 387.0,
+        "protein_g": 0.0,
+        "carb_g": 100.0,
+        "fat_g": 0.0,
+        "fiber_g": 0.0,
+        "sugar_g": 100.0,
+        "sodium_mg": 1.0,
+        "sat_fat_g": 0.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "tsp",
+          "grams": 4.0,
+          "ml": 5.0,
+          "description": "One level teaspoon"
+        },
+        {
+          "unit": "tbsp",
+          "grams": 12.0,
+          "ml": 15.0,
+          "description": "One level tablespoon"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.95,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Pure sucrose; 1 tsp is about 4 g and 16 kcal.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 5.0
+    },
+    {
+      "id": "food:boiled_potato",
+      "source_id": "boiled_potato",
+      "name": "Boiled potato",
+      "category": "vegetable",
+      "description": "Potato boiled in water, no added fat.",
+      "aliases": [
+        "boiled potato",
+        "aloo",
+        "potato",
+        "boiled aloo"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 100.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 87.0,
+        "protein_g": 1.9,
+        "carb_g": 20.1,
+        "fat_g": 0.1,
+        "fiber_g": 1.8,
+        "sugar_g": 0.9,
+        "sodium_mg": 4.0,
+        "sat_fat_g": 0.03,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 100.0,
+          "ml": 111.0,
+          "description": "Small katori, cubed"
+        },
+        {
+          "unit": "piece",
+          "grams": 100.0,
+          "ml": 111.0,
+          "description": "One medium potato"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Plain boiled potato; does not include ghee or tempering.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 100.0
+    },
+    {
+      "id": "food:onion",
+      "source_id": "onion",
+      "name": "Onion",
+      "category": "vegetable",
+      "description": "Raw onion, edible portion.",
+      "aliases": [
+        "onion",
+        "pyaz",
+        "pyaaz",
+        "raw onion"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 50.0,
+      "density_g_ml": 0.7,
+      "per_100g": {
+        "energy_kcal": 40.0,
+        "protein_g": 1.1,
+        "carb_g": 9.3,
+        "fat_g": 0.1,
+        "fiber_g": 1.7,
+        "sugar_g": 4.2,
+        "sodium_mg": 4.0,
+        "sat_fat_g": 0.02,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 50.0,
+          "ml": 71.0,
+          "description": "Small katori, chopped"
+        },
+        {
+          "unit": "piece",
+          "grams": 110.0,
+          "ml": 157.0,
+          "description": "One medium onion"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Raw onion; cooked onion loses water and concentrates per 100 g.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 50.0
+    },
+    {
+      "id": "food:tomato",
+      "source_id": "tomato",
+      "name": "Tomato",
+      "category": "vegetable",
+      "description": "Raw tomato, edible portion.",
+      "aliases": [
+        "tomato",
+        "tamatar",
+        "raw tomato"
+      ],
+      "state": "raw",
+      "preparation": "raw",
+      "gravy": "none",
+      "serving_size_g": 50.0,
+      "density_g_ml": 0.95,
+      "per_100g": {
+        "energy_kcal": 21.0,
+        "protein_g": 0.9,
+        "carb_g": 3.9,
+        "fat_g": 0.2,
+        "fiber_g": 1.2,
+        "sugar_g": 2.6,
+        "sodium_mg": 5.0,
+        "sat_fat_g": 0.03,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 50.0,
+          "ml": 53.0,
+          "description": "Small katori, chopped"
+        },
+        {
+          "unit": "piece",
+          "grams": 90.0,
+          "ml": 95.0,
+          "description": "One medium tomato"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.85,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Raw tomato; cooking changes water content.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "food",
+      "serving_grams": 50.0
+    }
+  ],
+  "recipes": [
+    {
+      "id": "recipe:roti_chapati",
+      "source_id": "roti_chapati",
+      "name": "Roti (chapati)",
+      "category": "bread",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Whole-wheat roti cooked on a tawa; baseline assumes a lightly oiled dough/tawa.",
+      "aliases": [
+        "roti",
+        "chapati",
+        "chapatti",
+        "phulka",
+        "wheat roti"
+      ],
+      "state": "cooked",
+      "preparation": "griddled",
+      "gravy": "none",
+      "serving_unit": "piece",
+      "serving_grams": 35.0,
+      "density_g_ml": 0.8,
+      "per_100g": {
+        "energy_kcal": 299.0,
+        "protein_g": 10.5,
+        "carb_g": 45.0,
+        "fat_g": 8.6,
+        "fiber_g": 6.0,
+        "sugar_g": 1.2,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 1.3,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 3.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "whole wheat atta",
+        "water",
+        "salt",
+        "small amount of oil or ghee"
+      ],
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 35.0,
+          "ml": 44.0,
+          "description": "One medium roti"
+        },
+        {
+          "unit": "piece",
+          "grams": 70.0,
+          "ml": 88.0,
+          "description": "Two medium rotis"
+        }
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "confidence": 0.75,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Oil/ghee brushed on roti varies; baseline 3 g/100 g is included, so the oil toggle adds only extra.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:dal_tadka",
+      "source_id": "dal_tadka",
+      "name": "Dal tadka",
+      "category": "dal",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Yellow lentil dal with a ghee/oil tempering of cumin, onion and tomato.",
+      "aliases": [
+        "dal",
+        "daal",
+        "dal fry",
+        "tadka dal",
+        "yellow dal"
+      ],
+      "state": "cooked",
+      "preparation": "boiled and tempered",
+      "gravy": "semi",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.05,
+      "per_100g": {
+        "energy_kcal": 116.0,
+        "protein_g": 5.5,
+        "carb_g": 14.0,
+        "fat_g": 4.2,
+        "fiber_g": 3.5,
+        "sugar_g": 1.2,
+        "sodium_mg": 250.0,
+        "sat_fat_g": 1.8,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "toor dal",
+        "onion",
+        "tomato",
+        "ghee or oil",
+        "cumin",
+        "turmeric",
+        "salt"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 143.0,
+          "description": "Standard steel katori"
+        },
+        {
+          "unit": "bowl",
+          "grams": 250.0,
+          "ml": 238.0,
+          "description": "Medium serving bowl"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.7,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Home dal thickness and ghee vary widely; baseline oil 4 g/100 g is included.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:plain_dal",
+      "source_id": "plain_dal",
+      "name": "Plain dal",
+      "category": "dal",
+      "cuisine": "Indian",
+      "region": "Pan-Indian",
+      "description": "Boiled toor/moong dal with salt and turmeric, no tempering or added oil.",
+      "aliases": [
+        "plain dal",
+        "dal",
+        "daal",
+        "boiled dal",
+        "toor dal"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "semi",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.05,
+      "per_100g": {
+        "energy_kcal": 90.0,
+        "protein_g": 5.8,
+        "carb_g": 13.5,
+        "fat_g": 1.5,
+        "fiber_g": 4.0,
+        "sugar_g": 0.5,
+        "sodium_mg": 200.0,
+        "sat_fat_g": 0.2,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "ingredients": [
+        "toor or moong dal",
+        "water",
+        "turmeric",
+        "salt"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 143.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.75,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. No oil/ghee in the baseline; if a tadka is added, switch to Dal tadka or log the oil.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:rajma",
+      "source_id": "rajma",
+      "name": "Rajma",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Kidney-bean curry simmered with onion, tomato and spices.",
+      "aliases": [
+        "rajma",
+        "kidney bean curry",
+        "rajma masala"
+      ],
+      "state": "cooked",
+      "preparation": "pressure-cooked and simmered",
+      "gravy": "semi",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.05,
+      "per_100g": {
+        "energy_kcal": 127.0,
+        "protein_g": 6.0,
+        "carb_g": 16.5,
+        "fat_g": 4.0,
+        "fiber_g": 5.5,
+        "sugar_g": 1.5,
+        "sodium_mg": 250.0,
+        "sat_fat_g": 0.6,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 3.5,
+      "oil_basis": "included",
+      "ingredients": [
+        "kidney beans",
+        "onion",
+        "tomato",
+        "ginger",
+        "garlic",
+        "oil or ghee",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 143.0,
+          "description": "Standard steel katori"
+        },
+        {
+          "unit": "bowl",
+          "grams": 250.0,
+          "ml": 238.0,
+          "description": "Medium serving bowl"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.7,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Baseline oil 3.5 g/100 g included; restaurant rajma is usually richer.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:chole",
+      "source_id": "chole",
+      "name": "Chole",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Chickpea curry with onion-tomato masala and spices.",
+      "aliases": [
+        "chole",
+        "chhole",
+        "chana masala",
+        "chickpea curry"
+      ],
+      "state": "cooked",
+      "preparation": "pressure-cooked and simmered",
+      "gravy": "semi",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.05,
+      "per_100g": {
+        "energy_kcal": 150.0,
+        "protein_g": 6.5,
+        "carb_g": 19.0,
+        "fat_g": 5.2,
+        "fiber_g": 5.0,
+        "sugar_g": 2.0,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 0.7,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "chickpeas",
+        "onion",
+        "tomato",
+        "ginger",
+        "garlic",
+        "oil",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 143.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.7,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Baseline oil 4 g/100 g included; chole served with fried bread adds separate oil.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:paneer_butter_masala",
+      "source_id": "paneer_butter_masala",
+      "name": "Paneer butter masala",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Rich tomato-cream paneer curry with butter and cashew-style body.",
+      "aliases": [
+        "paneer butter masala",
+        "paneer makhani",
+        "butter paneer",
+        "paneer butter"
+      ],
+      "state": "cooked",
+      "preparation": "simmered",
+      "gravy": "gravy",
+      "serving_unit": "katori",
+      "serving_grams": 120.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 230.0,
+        "protein_g": 9.0,
+        "carb_g": 8.5,
+        "fat_g": 18.0,
+        "fiber_g": 1.2,
+        "sugar_g": 4.5,
+        "sodium_mg": 350.0,
+        "sat_fat_g": 10.5,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 45.0
+      },
+      "baseline_oil_g_per_100g": 7.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "paneer",
+        "tomato",
+        "cream",
+        "butter",
+        "cashew",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 120.0,
+          "ml": 120.0,
+          "description": "Small katori, rich gravy"
+        },
+        {
+          "unit": "bowl",
+          "grams": 200.0,
+          "ml": 200.0,
+          "description": "Medium bowl"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Very rich and variable; baseline 7 g/100 g fat-based ingredients included. Cream/cashew add more.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:palak_paneer",
+      "source_id": "palak_paneer",
+      "name": "Palak paneer",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Spinach gravy with paneer cubes, onion, ginger and spices.",
+      "aliases": [
+        "palak paneer",
+        "spinach paneer",
+        "saag paneer"
+      ],
+      "state": "cooked",
+      "preparation": "simmered",
+      "gravy": "gravy",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 180.0,
+        "protein_g": 10.0,
+        "carb_g": 6.0,
+        "fat_g": 13.0,
+        "fiber_g": 2.5,
+        "sugar_g": 2.0,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 7.5,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 35.0
+      },
+      "baseline_oil_g_per_100g": 6.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "spinach",
+        "paneer",
+        "onion",
+        "tomato",
+        "cream or malai",
+        "oil or ghee",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 150.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Cream and paneer fat vary; baseline oil 6 g/100 g included.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:aloo_sabzi",
+      "source_id": "aloo_sabzi",
+      "name": "Aloo sabzi",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Dry potato sabzi tempered with cumin, green chilli and spices.",
+      "aliases": [
+        "aloo sabzi",
+        "aloo ki sabzi",
+        "potato curry",
+        "dry potato curry",
+        "jeera aloo"
+      ],
+      "state": "cooked",
+      "preparation": "sauteed",
+      "gravy": "dry",
+      "serving_unit": "katori",
+      "serving_grams": 120.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 140.0,
+        "protein_g": 2.5,
+        "carb_g": 18.0,
+        "fat_g": 6.0,
+        "fiber_g": 2.0,
+        "sugar_g": 1.5,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 1.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 5.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "potato",
+        "onion",
+        "cumin",
+        "green chilli",
+        "oil",
+        "turmeric",
+        "salt"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 120.0,
+          "ml": 133.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Dry sabzi; oil can range from 3 to 8 g/100 g. Baseline 5 g/100 g included.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:mixed_veg",
+      "source_id": "mixed_veg",
+      "name": "Mixed vegetable sabzi",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "Pan-Indian",
+      "description": "Dry mixed-vegetable sabzi with seasonal vegetables and spices.",
+      "aliases": [
+        "mixed veg",
+        "mixed vegetable",
+        "mix veg",
+        "vegetable curry",
+        "mixed veg sabzi"
+      ],
+      "state": "cooked",
+      "preparation": "sauteed",
+      "gravy": "dry",
+      "serving_unit": "katori",
+      "serving_grams": 120.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 110.0,
+        "protein_g": 2.8,
+        "carb_g": 10.5,
+        "fat_g": 6.5,
+        "fiber_g": 3.2,
+        "sugar_g": 3.0,
+        "sodium_mg": 280.0,
+        "sat_fat_g": 1.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 5.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "mixed vegetables",
+        "onion",
+        "tomato",
+        "oil",
+        "cumin",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 120.0,
+          "ml": 133.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Composition varies by season and household; baseline oil 5 g/100 g included.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:poha",
+      "source_id": "poha",
+      "name": "Poha",
+      "category": "breakfast",
+      "cuisine": "Indian",
+      "region": "West Indian",
+      "description": "Flattened rice tempered with mustard, onion, peanuts and turmeric.",
+      "aliases": [
+        "poha",
+        "pohe",
+        "flattened rice",
+        "avalakki"
+      ],
+      "state": "cooked",
+      "preparation": "tempered",
+      "gravy": "dry",
+      "serving_unit": "plate",
+      "serving_grams": 200.0,
+      "density_g_ml": 0.8,
+      "per_100g": {
+        "energy_kcal": 180.0,
+        "protein_g": 3.5,
+        "carb_g": 28.0,
+        "fat_g": 6.0,
+        "fiber_g": 2.0,
+        "sugar_g": 1.5,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 1.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "flattened rice",
+        "onion",
+        "peanuts",
+        "mustard seeds",
+        "oil",
+        "turmeric",
+        "salt",
+        "lemon"
+      ],
+      "portions": [
+        {
+          "unit": "plate",
+          "grams": 200.0,
+          "ml": 250.0,
+          "description": "Breakfast plate"
+        },
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 188.0,
+          "description": "Large katori"
+        }
+      ],
+      "allergens": [
+        "mustard"
+      ],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Peanuts and oil vary; baseline oil 4 g/100 g included. Some poha recipes are sweeter and denser.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:upma",
+      "source_id": "upma",
+      "name": "Upma",
+      "category": "breakfast",
+      "cuisine": "Indian",
+      "region": "South Indian",
+      "description": "Semolina upma tempered with mustard, curry leaves, onion and vegetables.",
+      "aliases": [
+        "upma",
+        "uppuma",
+        "rava upma",
+        "semolina upma"
+      ],
+      "state": "cooked",
+      "preparation": "tempered",
+      "gravy": "dry",
+      "serving_unit": "katori",
+      "serving_grams": 180.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 160.0,
+        "protein_g": 4.0,
+        "carb_g": 23.0,
+        "fat_g": 5.5,
+        "fiber_g": 2.5,
+        "sugar_g": 1.5,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 1.2,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "semolina",
+        "onion",
+        "green chilli",
+        "mustard seeds",
+        "curry leaves",
+        "oil",
+        "salt"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 180.0,
+          "ml": 200.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [
+        "gluten",
+        "mustard"
+      ],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Semolina is wheat-based; ghee/oil topping adds extra fat. Baseline 4 g/100 g included.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:idli",
+      "source_id": "idli",
+      "name": "Idli",
+      "category": "breakfast",
+      "cuisine": "Indian",
+      "region": "South Indian",
+      "description": "Steamed fermented rice-and-urad-dal cake.",
+      "aliases": [
+        "idli",
+        "idly",
+        "steamed rice cake"
+      ],
+      "state": "cooked",
+      "preparation": "steamed",
+      "gravy": "none",
+      "serving_unit": "piece",
+      "serving_grams": 40.0,
+      "density_g_ml": 0.85,
+      "per_100g": {
+        "energy_kcal": 130.0,
+        "protein_g": 4.5,
+        "carb_g": 26.0,
+        "fat_g": 0.6,
+        "fiber_g": 1.5,
+        "sugar_g": 0.5,
+        "sodium_mg": 200.0,
+        "sat_fat_g": 0.1,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "ingredients": [
+        "rice",
+        "urad dal",
+        "salt",
+        "water"
+      ],
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 40.0,
+          "ml": 47.0,
+          "description": "One medium idli"
+        },
+        {
+          "unit": "piece",
+          "grams": 80.0,
+          "ml": 94.0,
+          "description": "Two medium idlis"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.75,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Steamed, no oil in the idli itself; sambar/chutney oil is separate.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:dosa",
+      "source_id": "dosa",
+      "name": "Plain dosa",
+      "category": "breakfast",
+      "cuisine": "Indian",
+      "region": "South Indian",
+      "description": "Thin fermented rice-and-urad-dal crepe cooked on a griddle with oil.",
+      "aliases": [
+        "dosa",
+        "dose",
+        "plain dosa"
+      ],
+      "state": "cooked",
+      "preparation": "pan-fried",
+      "gravy": "none",
+      "serving_unit": "piece",
+      "serving_grams": 100.0,
+      "density_g_ml": 0.75,
+      "per_100g": {
+        "energy_kcal": 180.0,
+        "protein_g": 4.0,
+        "carb_g": 26.0,
+        "fat_g": 7.0,
+        "fiber_g": 1.5,
+        "sugar_g": 0.8,
+        "sodium_mg": 250.0,
+        "sat_fat_g": 1.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "rice",
+        "urad dal",
+        "oil",
+        "salt",
+        "water"
+      ],
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 100.0,
+          "ml": 133.0,
+          "description": "One large plain dosa"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Griddle oil varies; baseline 4 g/100 g included. Masala dosa adds potato filling.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:sambar",
+      "source_id": "sambar",
+      "name": "Sambar",
+      "category": "dal",
+      "cuisine": "Indian",
+      "region": "South Indian",
+      "description": "Lentil and vegetable stew with tamarind and sambar spices.",
+      "aliases": [
+        "sambar",
+        "sambhar",
+        "lentil vegetable stew"
+      ],
+      "state": "cooked",
+      "preparation": "simmered",
+      "gravy": "gravy",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 70.0,
+        "protein_g": 3.0,
+        "carb_g": 9.0,
+        "fat_g": 2.5,
+        "fiber_g": 2.5,
+        "sugar_g": 1.5,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 0.4,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 2.5,
+      "oil_basis": "included",
+      "ingredients": [
+        "toor dal",
+        "tamarind",
+        "mixed vegetables",
+        "sambar powder",
+        "oil",
+        "mustard seeds"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 150.0,
+          "description": "Standard steel katori"
+        }
+      ],
+      "allergens": [
+        "mustard"
+      ],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Thin home sambar; baseline oil 2.5 g/100 g included. Restaurant sambar is often richer.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:chicken_curry",
+      "source_id": "chicken_curry",
+      "name": "Chicken curry",
+      "category": "curry",
+      "cuisine": "Indian",
+      "region": "Pan-Indian",
+      "description": "Home-style bone-in or boneless chicken curry with onion-tomato masala.",
+      "aliases": [
+        "chicken curry",
+        "murgh curry",
+        "chicken masala",
+        "chicken gravy"
+      ],
+      "state": "cooked",
+      "preparation": "simmered",
+      "gravy": "gravy",
+      "serving_unit": "katori",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 160.0,
+        "protein_g": 14.0,
+        "carb_g": 4.5,
+        "fat_g": 9.5,
+        "fiber_g": 1.0,
+        "sugar_g": 1.5,
+        "sodium_mg": 350.0,
+        "sat_fat_g": 2.5,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 55.0
+      },
+      "baseline_oil_g_per_100g": 6.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "chicken",
+        "onion",
+        "tomato",
+        "ginger",
+        "garlic",
+        "oil",
+        "yogurt",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "katori",
+          "grams": 150.0,
+          "ml": 150.0,
+          "description": "Standard steel katori, with gravy"
+        },
+        {
+          "unit": "bowl",
+          "grams": 250.0,
+          "ml": 250.0,
+          "description": "Medium serving bowl"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.65,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Bone-in servings have less edible meat per 100 g; values assume edible portion. Baseline oil 6 g/100 g included.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:chicken_biryani",
+      "source_id": "chicken_biryani",
+      "name": "Chicken biryani",
+      "category": "rice",
+      "cuisine": "Indian",
+      "region": "Hyderabadi/Lucknowi",
+      "description": "Layered basmati rice and chicken cooked with spices, yogurt and ghee/oil.",
+      "aliases": [
+        "biryani",
+        "biriyani",
+        "chicken biryani",
+        "dum biryani"
+      ],
+      "state": "cooked",
+      "preparation": "dum-cooked",
+      "gravy": "semi",
+      "serving_unit": "plate",
+      "serving_grams": 250.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 190.0,
+        "protein_g": 8.0,
+        "carb_g": 25.0,
+        "fat_g": 6.5,
+        "fiber_g": 1.5,
+        "sugar_g": 1.0,
+        "sodium_mg": 350.0,
+        "sat_fat_g": 2.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 25.0
+      },
+      "baseline_oil_g_per_100g": 5.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "basmati rice",
+        "chicken",
+        "yogurt",
+        "onion",
+        "ghee or oil",
+        "whole spices",
+        "saffron/milk"
+      ],
+      "portions": [
+        {
+          "unit": "plate",
+          "grams": 250.0,
+          "ml": 278.0,
+          "description": "Dinner plate"
+        },
+        {
+          "unit": "katori",
+          "grams": 200.0,
+          "ml": 222.0,
+          "description": "Large katori"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.6,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Biryani is highly variable; baseline 5 g/100 g ghee/oil included. Restaurant biryani is often richer.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:chai",
+      "source_id": "chai",
+      "name": "Chai (milk tea with sugar)",
+      "category": "beverage",
+      "cuisine": "Indian",
+      "region": "Pan-Indian",
+      "description": "Tea brewed with milk and sugar; baseline assumes about 2 tsp sugar per 150 ml cup.",
+      "aliases": [
+        "chai",
+        "tea",
+        "masala chai",
+        "dudh chai",
+        "milk tea"
+      ],
+      "state": "liquid",
+      "preparation": "brewed",
+      "gravy": "none",
+      "serving_unit": "cup",
+      "serving_grams": 150.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 55.0,
+        "protein_g": 1.5,
+        "carb_g": 8.0,
+        "fat_g": 1.8,
+        "fiber_g": 0.0,
+        "sugar_g": 7.5,
+        "sodium_mg": 20.0,
+        "sat_fat_g": 1.1,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 5.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "ingredients": [
+        "water",
+        "tea leaves",
+        "milk",
+        "sugar"
+      ],
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 150.0,
+          "ml": 150.0,
+          "description": "One 150 ml cup"
+        },
+        {
+          "unit": "glass",
+          "grams": 200.0,
+          "ml": 200.0,
+          "description": "One 200 ml glass"
+        }
+      ],
+      "allergens": [
+        "milk"
+      ],
+      "confidence": 0.7,
+      "note": "Approximate GramLens curation for scaffold/demo use, not a USDA or INDB record. Values are rounded home-style estimates; replace with measured recipes or USDA data. Sugar and milk vary widely; adjust the serving or log sugar separately for a precise count.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "",
+      "kind": "recipe"
+    }
+  ]
+}
