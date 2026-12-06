@@ -123,6 +123,22 @@ def test_repeat_meal_copies_items_without_photos_or_provider_call(
     assert len(meal_for(client, source_id)["items"]) == len(source["items"])
     assert len(meal_for(client, source_id)["photos"]) == len(source["photos"])
 
+    # Repeating a saved meal is a one-tap log, not another review draft.
+    client.patch(
+        f"/api/meals/{source_id}",
+        json={"items": []},
+        headers={"X-CSRF-Token": csrf},
+    )
+    saved_source = meal_for(client, source_id)
+    assert saved_source["status"] == "saved"
+    saved_repeat = client.post(
+        f"/api/meals/{source_id}/repeat",
+        json={},
+        headers={"X-CSRF-Token": csrf},
+    ).json()
+    assert saved_repeat["status"] == "saved"
+    assert saved_repeat["totals"]["kcal"] == saved_source["totals"]["kcal"]
+
 
 def test_repeat_meal_needs_csrf_and_rejects_unknown_meal(
     client: TestClient,

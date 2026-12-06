@@ -957,7 +957,7 @@ def repeat_meal(
                 "eaten_at": eaten_at.isoformat(timespec="seconds"),
                 "local_date": local_date_for(eaten_at, tz_name),
                 "title": source.get("title"),
-                "status": "review",
+                "status": "saved" if source["status"] == "saved" else "review",
                 "scale_mode": source.get("scale_mode") or "auto",
                 "oil_level": source.get("oil_level") or "standard",
                 "capture_meta": {"repeat_of": meal_id},

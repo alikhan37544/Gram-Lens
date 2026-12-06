@@ -70,7 +70,7 @@ Recent meals for the authenticated user, newest first. Summaries include id/stat
 
 ### `POST /api/meals/{meal_id}/repeat`
 
-Copies a reviewed meal’s items into a new review draft, stamped now (or an optional ISO-8601 `eaten_at`). Photos stay with the original meal; no provider call or eval record is created. Returns `201` with the new meal. Rejects processing/failed/empty meals with `400`.
+Copies a meal’s items into a new meal, stamped now (or an optional ISO-8601 `eaten_at`). A saved source produces a saved copy (one-tap re-log); a draft source produces a review draft. Photos stay with the original meal; no provider call or eval record is created. Returns `201` with the new meal. Rejects processing/failed/empty meals with `400`.
 
 ### `POST /api/meals/{meal_id}/reanalyze`
 
