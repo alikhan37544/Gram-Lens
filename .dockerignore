@@ -16,11 +16,15 @@ coverage
 data/private
 data/photos
 data/eval
+data/build
 data/*.db
 data/*.db-wal
 data/*.db-shm
 *.db
 evals/gold
+Photo-Samples
+.playwright-mcp
+apps/android
 apps/web/.next
 *.tsbuildinfo
 *.log

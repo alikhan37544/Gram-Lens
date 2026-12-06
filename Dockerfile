@@ -20,7 +20,7 @@ COPY data/public ./data/public
 COPY alembic.ini ./
 
 # Build the read-only nutrition DB into the image.
-RUN python scripts/build_nutrition_db.py --output /app/data/nutrition.db
+RUN python scripts/build_nutrition_db.py --out /app/data/nutrition.db
 
 ENV APP_ENV=production \
     DATA_DIR=/data \
