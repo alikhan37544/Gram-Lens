@@ -85,7 +85,7 @@ export function ServerUnreachableScreen() {
             >
               <TextInput
                 defaultValue={serverDraft}
-                placeholder="http://10.0.2.2:8000/api"
+                placeholder="https://gramlens.fly.dev/api"
                 onTextChanged={(change) => setServerDraft(change.text)}
                 layout={{ height: 50, paddingHorizontal: 14, borderWidth: 1 }}
                 style={{

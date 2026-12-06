@@ -6,7 +6,7 @@ import { MMKV } from 'nitro-mmkv'
  */
 const store = new MMKV({ id: 'gramlens' })
 
-export const DEFAULT_API_BASE = 'http://10.0.2.2:8000/api'
+export const DEFAULT_API_BASE = 'https://gramlens.fly.dev/api'
 
 export type ApiBaseResult = { ok: true; value: string } | { ok: false; error: string }
 
@@ -17,7 +17,7 @@ export type ApiBaseResult = { ok: true; value: string } | { ok: false; error: st
 export function normalizeApiBase(value: string): ApiBaseResult {
   const trimmed = value.trim()
   if (!trimmed) {
-    return { ok: false, error: 'Enter the server address, for example http://10.0.2.2:8000/api.' }
+    return { ok: false, error: 'Enter the server address, for example https://gramlens.fly.dev/api.' }
   }
   const withoutSlash = trimmed.replace(/\/+$/, '')
   const match = /^(https?):\/\/([^/?#\s]+)(\/[^?#\s]*)?$/i.exec(withoutSlash)
@@ -29,7 +29,7 @@ export function normalizeApiBase(value: string): ApiBaseResult {
   if (path.toLowerCase() === '/api') return { ok: true, value: `${match[1].toLowerCase()}://${match[2]}/api` }
   return {
     ok: false,
-    error: 'The address must end in /api (for example http://192.168.1.20:8000/api).',
+    error: 'The address must end in /api (for example https://gramlens.fly.dev/api).',
   }
 }
 

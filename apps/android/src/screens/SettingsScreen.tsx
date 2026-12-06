@@ -269,7 +269,7 @@ export function SettingsScreen({ navigation }: { navigation: Navigation }) {
       <Card layout={{ gap: 10 }}>
         <Field
           label="API base URL"
-          help="Emulator default http://10.0.2.2:8000/api. Debug builds allow a LAN http:// URL; release builds need HTTPS. Must end in /api; the app checks /api/health before saving. Changing servers signs this app out."
+          help="Hosted default https://gramlens.fly.dev/api. Local emulator: http://10.0.2.2:8000/api. Release builds need HTTPS. Must end in /api; the app checks /api/health before saving. Changing servers signs this app out."
         >
           <TextInput
             defaultValue={serverDraft}

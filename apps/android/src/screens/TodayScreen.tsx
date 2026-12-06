@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'nitro-ui-renderer'
 import type { StackNavigationProp } from 'nitro-ui-navigation'
-import { demoMeal, getToday, ApiError } from '../api/client'
+import { getToday, ApiError } from '../api/client'
 import type { TodayResponse } from '../api/types'
 import { useApp } from '../state/AppContext'
 import { MealCard } from '../components/MealCard'
@@ -54,11 +54,10 @@ function greeting(): string {
 }
 
 export function TodayScreen({ navigation }: { navigation: Navigation }) {
-  const { user, profile, hideCalories, dataVersion, bumpData, setMainTab } = useApp()
+  const { user, profile, hideCalories, dataVersion, setMainTab } = useApp()
   const [data, setData] = useState<TodayResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [demoBusy, setDemoBusy] = useState(false)
 
   const load = useCallback(async () => {
     setError('')
@@ -77,19 +76,6 @@ export function TodayScreen({ navigation }: { navigation: Navigation }) {
   useEffect(() => {
     void load()
   }, [load, dataVersion])
-
-  async function addDemo() {
-    setDemoBusy(true)
-    setError('')
-    try {
-      await demoMeal()
-      bumpData()
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not add the demo meal.')
-    } finally {
-      setDemoBusy(false)
-    }
-  }
 
   const goals = profile?.goals
   const goalKcal = goals?.kcal ?? goals?.energy_kcal ?? 0
@@ -231,16 +217,7 @@ export function TodayScreen({ navigation }: { navigation: Navigation }) {
               title="Log your first meal"
               body="One top-down photo is enough. Add a note or scale reading if you have them; GramLens shows a range, not false precision."
               action={
-                <View layout={{ gap: 8 }}>
-                  <Button label="Log a meal" onPress={() => setMainTab('capture')} />
-                  <Button
-                    label={demoBusy ? 'Adding demo…' : 'Try a demo meal'}
-                    variant="secondary"
-                    compact
-                    disabled={demoBusy}
-                    onPress={addDemo}
-                  />
-                </View>
+                <Button label="Log a meal" onPress={() => setMainTab('capture')} />
               }
             />
           ) : (

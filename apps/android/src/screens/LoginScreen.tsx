@@ -122,11 +122,11 @@ export function LoginScreen() {
               <View layout={{ gap: 10 }}>
                 <Field
                   label="API base URL"
-                  help="Android emulator: http://10.0.2.2:8000/api. Debug builds can use a LAN http:// URL; release builds need HTTPS. Must end in /api; the app checks /api/health before saving."
+                  help="Hosted default https://gramlens.fly.dev/api. Local emulator: http://10.0.2.2:8000/api. Release builds need HTTPS. Must end in /api; the app checks /api/health before saving."
                 >
                   <TextInput
                     defaultValue={serverDraft}
-                    placeholder="http://10.0.2.2:8000/api"
+                    placeholder="https://gramlens.fly.dev/api"
                     onTextChanged={(change) => setServerDraft(change.text)}
                     layout={{ height: 52, paddingHorizontal: 14, borderWidth: 1 }}
                     style={{
