@@ -1,0 +1,494 @@
+.page {
+  width: 100%;
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.sectionTitle {
+  font-size: 23px;
+}
+
+.captureEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 28px 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 0%, var(--brand-soft), transparent 68%),
+    color-mix(in srgb, var(--surface-2) 45%, transparent);
+  text-align: center;
+}
+
+.captureIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 14px 28px -18px var(--brand);
+}
+
+.captureTitle {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+}
+
+.captureEmpty .helpText {
+  max-width: 34ch;
+}
+
+.mainPreview {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.mainPreview img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.previewBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.previewActions {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+}
+
+.previewButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  backdrop-filter: blur(8px);
+}
+
+.previewButton:hover {
+  background: var(--surface);
+}
+
+.evidenceBlock {
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+
+.evidenceHead {
+  margin-bottom: 10px;
+}
+
+.evidenceTitle {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.evidenceAddRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.evidenceAddRow .chip {
+  font-size: 12.5px;
+  padding: 0 12px;
+}
+
+.evidenceList {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidenceItem {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.evidenceItem img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+
+.evidenceMeta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.evidenceMeta .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evidenceRole {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.detailsCard {
+  display: block;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 22px 0 0;
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.fieldset .helpText {
+  margin-top: 8px;
+}
+
+.weights {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.weightRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 106px auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.weightInputWrap {
+  position: relative;
+}
+
+.weightInput {
+  padding-right: 28px;
+}
+
+.weightUnit {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.demoCard {
+  display: grid;
+  gap: 13px;
+  padding: 17px;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.demoHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.demoIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.demoTitle {
+  font-family: var(--font-display);
+  font-size: 21px;
+}
+
+.demoHead .helpText {
+  margin-top: 3px;
+}
+
+.submitBlock {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.uploadTrack {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.uploadFill {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand), var(--accent));
+  animation: uploadSlide 1.1s ease-in-out infinite;
+}
+
+@keyframes uploadSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(290%);
+  }
+}
+
+.submitNote {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.submitNote a {
+  font-weight: 650;
+}
+
+/* Processing */
+
+.progressCard {
+  padding: 20px;
+}
+
+.progressHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-transform: capitalize;
+}
+
+.progressTrack {
+  height: 8px;
+  margin: 14px 0 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand), var(--accent));
+  transition: width 0.45s ease;
+}
+
+.stageList {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+  color: var(--muted);
+  opacity: 0.62;
+  transition: opacity 0.2s ease;
+}
+
+.stageActive {
+  opacity: 1;
+  color: var(--ink);
+}
+
+.stageComplete {
+  opacity: 0.82;
+  color: var(--ink-soft);
+}
+
+.stageMark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--brand-text);
+}
+
+.stageActive .stageMark {
+  background: var(--brand-soft);
+}
+
+.stageComplete .stageMark {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.stageDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.stageLabel {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.stageDetail {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.jobMessage {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.progressHint {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.cancelNote {
+  max-width: 40ch;
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.failureCard {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 30px 22px;
+  text-align: center;
+}
+
+.failureCard h2 {
+  font-size: 26px;
+}
+
+.failureCard p {
+  max-width: 38ch;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.failureIcon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.failureCard .btn {
+  width: 100%;
+  max-width: 320px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 360px) {
+  .weightRow {
+    grid-template-columns: minmax(0, 1fr) 92px auto;
+  }
+}

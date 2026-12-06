@@ -1,0 +1,149 @@
+.page {
+  min-height: 100dvh;
+  padding: 26px 20px calc(36px + env(safe-area-inset-bottom));
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.privateBadge {
+  gap: 5px;
+}
+
+.hero {
+  margin: 38px 0 24px;
+}
+
+.title {
+  margin-top: 6px;
+  font-size: clamp(38px, 11vw, 52px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.lede {
+  max-width: 38ch;
+  margin-top: 16px;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.formCard {
+  padding: 20px;
+}
+
+.formHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.formTitle {
+  font-size: 27px;
+}
+
+.formSub {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.lockBadge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.passwordWrap {
+  position: relative;
+}
+
+.passwordInput {
+  padding-right: 64px;
+}
+
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  min-width: 52px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--brand-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+
+.reveal:hover {
+  background: var(--surface-2);
+}
+
+.noSignup {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.guardrails {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.edCopy {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.links a {
+  color: var(--brand-text);
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}

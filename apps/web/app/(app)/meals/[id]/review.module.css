@@ -1,0 +1,657 @@
+.page {
+  width: 100%;
+  padding-bottom: 92px;
+}
+
+.header {
+  margin-bottom: 18px;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.provenance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.summaryCard {
+  padding: 18px;
+  background:
+    radial-gradient(circle at 92% 0%, var(--brand-soft), transparent 44%),
+    var(--surface);
+}
+
+.summaryTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.totalLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.totalNumber {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 650;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalUnit {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.hiddenIcon {
+  align-self: center;
+  color: var(--brand-text);
+}
+
+.hiddenTotal {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 650;
+}
+
+.totalRange {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.hiddenHint {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.macroPanel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.macroRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.macroRow > div {
+  display: grid;
+  gap: 2px;
+}
+
+.macroRow strong {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.approxNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.approxNote svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.oilCard {
+  margin-top: 16px;
+  padding: 18px;
+}
+
+.oilHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.sectionTitle {
+  font-size: 23px;
+}
+
+.oilImpact {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface-2);
+}
+
+.oilValue {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.oilKcal {
+  display: grid;
+  justify-items: end;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.oilLabel {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.oilCard .helpText {
+  margin-top: 10px;
+}
+
+.notices {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.itemsSection {
+  margin-top: 26px;
+}
+
+.itemList {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.itemCard {
+  padding: 15px;
+  transition:
+    opacity 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.itemUnresolved {
+  border-color: color-mix(in srgb, var(--amber) 34%, var(--line));
+}
+
+.itemRemoved {
+  opacity: 0.66;
+}
+
+.itemTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.itemTitleWrap {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.itemName {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.itemBadges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.removeButton {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.removeButton:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.removedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.itemNumbers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.itemKcal {
+  display: grid;
+  gap: 1px;
+}
+
+.itemKcal strong {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.itemKcalHidden {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.itemRange {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.itemMacros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 9px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.evidence {
+  margin-top: 9px;
+  padding-left: 9px;
+  border-left: 2px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.flagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.portion {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.portionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.portionLabel {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.portionValue {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.sliderRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.slider {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.gramsBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gramsInput {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 23px 7px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gramsInput::-webkit-outer-spin-button,
+.gramsInput::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.gramsInput {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.gramsBox span {
+  position: absolute;
+  right: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.rangeHint {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.fractionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.fractionLabel {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fractionChips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fractionChip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.fractionChip[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.customFraction {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.itemActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.oilSelect {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.oilSelect select {
+  min-height: 44px;
+  max-width: 150px;
+  padding: 6px 26px 6px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.noteCard {
+  margin-top: 20px;
+  padding: 15px;
+}
+
+.noteCard summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.noteCard summary::-webkit-details-marker {
+  display: none;
+}
+
+.noteCard summary::after {
+  content: "+";
+  margin-left: 6px;
+  color: var(--brand-text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.noteCard[open] summary::after {
+  content: "–";
+}
+
+.noteHint {
+  margin-left: auto;
+  color: var(--brand-text);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.noteCard .textarea {
+  margin-top: 10px;
+}
+
+.stickyActions {
+  position: fixed;
+  bottom: calc(12px + var(--safe-bottom));
+  left: 50%;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% - 24px);
+  max-width: calc(var(--max-width) - 24px);
+  padding: 10px 11px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 12px 40px -14px rgba(40, 28, 14, 0.42);
+  transform: translateX(-50%);
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .stickyActions {
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(16px);
+  }
+}
+
+.stickyTotal {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.stickyTotal strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stickyActions .btn {
+  min-width: 132px;
+  min-height: 50px;
+}
+
+.dangerZone {
+  display: grid;
+  gap: 6px;
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.dangerZone .helpText {
+  text-align: center;
+}
+
+.processingCard {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 34px 24px;
+  text-align: center;
+}
+
+.processingIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.processingCard h2 {
+  max-width: 22ch;
+  font-size: 24px;
+}
+
+.processingCard p {
+  max-width: 36ch;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.processingCard .btn {
+  width: 100%;
+  max-width: 320px;
+}
+
+@media (max-width: 360px) {
+  .totalNumber {
+    font-size: 44px;
+  }
+
+  .fractionChip {
+    min-width: 40px;
+    padding: 0 7px;
+  }
+
+  .stickyActions .btn {
+    min-width: 112px;
+  }
+}
