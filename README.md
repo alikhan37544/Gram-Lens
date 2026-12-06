@@ -2,7 +2,7 @@
 
 Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA plus a **NitroUI** native Android client.
 
-**Status:** Phase 1 vertical slice implemented and hardened. FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band, saved meals can be logged again in one tap, and pause/hidden-calorie settings cover the whole dashboard. The API (113 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+**Status:** Phase 1 vertical slice implemented and hardened. FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band, saved meals can be logged again in one tap, and pause/hidden-calorie settings cover the whole dashboard. The API (120 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
 
 ## Quick start
 

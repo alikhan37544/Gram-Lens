@@ -39,7 +39,7 @@ Read in this order:
 
 **Verified:** `uv run pytest` (113), web vitest (24), web lint/build, Android `tsc`, debug + release APK builds, and an Android 36 emulator run of the release build: login, Today, saved-meal review, and one-tap repeat. No paid provider call.
 
-**Still open:** server-side session revocation on logout; gold-set eval; live provider benchmark; production signing; cost ledger independent of deleted meals.
+**Still open:** gold-set eval; live provider benchmark; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
 
 ---
 
