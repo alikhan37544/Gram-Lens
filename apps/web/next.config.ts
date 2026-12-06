@@ -1,4 +1,9 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import type { NextConfig } from "next";
+
+const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const API_PROXY_TARGET =
   process.env.API_PROXY_TARGET?.replace(/\/+$/, "") ?? "http://127.0.0.1:8000";
@@ -19,6 +24,8 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+  outputFileTracingRoot: repoRoot,
   poweredByHeader: false,
   async rewrites() {
     return [

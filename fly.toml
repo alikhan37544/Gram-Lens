@@ -1,4 +1,6 @@
-app = "gramlens-api"
+# One app, one Machine, one volume: Next.js PWA + FastAPI behind it.
+# Scale-to-zero keeps a personal log far inside the Free plan allowance.
+app = "gramlens"
 primary_region = "sin"
 
 [build]
@@ -6,7 +8,8 @@ primary_region = "sin"
 
 [env]
   APP_ENV = "production"
-  APP_BASE_URL = "https://gramlens.vercel.app"
+  APP_BASE_URL = "https://gramlens.fly.dev"
+  API_BASE_URL = "https://gramlens.fly.dev"
   DATA_DIR = "/data"
   DATABASE_URL = "sqlite:////data/app.db"
   NUTRITION_DB_PATH = "/app/data/nutrition.db"
@@ -18,16 +21,20 @@ primary_region = "sin"
   SEARCH_PROVIDER = "none"
   RUN_JOBS_INLINE = "false"
   ALLOW_DEMO = "false"
+  DAILY_COST_CAP_USD = "0.10"
+  MONTHLY_COST_CAP_USD = "1.00"
+  MAX_COST_PER_MEAL_USD = "0.01"
 
 [[mounts]]
   source = "gramlens_data"
   destination = "/data"
 
 [http_service]
-  internal_port = 8000
+  internal_port = 3000
   force_https = true
-  auto_stop_machines = false
-  min_machines_running = 1
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
   processes = ["app"]
 
 [[vm]]

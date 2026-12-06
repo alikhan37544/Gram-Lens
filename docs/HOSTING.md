@@ -2,6 +2,77 @@
 
 **Checked:** 2026-12-06. Prices and free-tier terms change; verify before paying.
 
+## Implemented deployment (2026-12-06)
+
+The app is live at **https://gramlens.fly.dev** in the personal org
+("Ali Khan (Akz)", canonical Fly CLI slug `personal`), region `sin`.
+
+| Item | Value |
+|---|---|
+| App | `gramlens` |
+| Machine | one `shared-cpu-1x`, 512 MB, always available, **suspends on idle** |
+| Disk | `gramlens_data`, 1 GB, encrypted, mounted at `/data` |
+| Image | one container: Next.js 16 standalone on `:3000`, Uvicorn on `127.0.0.1:8000` |
+| TLS | Fly-managed `gramlens.fly.dev` certificate, force HTTPS |
+| Secrets | `APP_PASSWORD_HASH`, `SESSION_SECRET`, `DEEPINFRA_API_KEY` |
+| Backups | Fly daily volume snapshots, 5-day retention (no off-box copy yet) |
+
+Why one app instead of the Vercel split below: one origin means the session
+cookie and `/api/*` proxy cannot drift, there is only one machine to pay for,
+and the PWA and API deploy together. Next rewrites `/api/*` to loopback; Fly only
+exposes port 3000. `GET /api/health` is the external check.
+
+### Cost guardrails
+
+- `auto_stop_machines = "suspend"`, `auto_start_machines = true`,
+  `min_machines_running = 0`: an idle machine is billed only for rootfs.
+- One machine, one 1 GB volume, no Managed Postgres, no dedicated IPv4, no
+  static egress IP, no extra certificates.
+- Worst case if suspend never triggers: 512 MB in `sin` ≈ $4.68/mo + $0.15
+  volume ≈ **$4.83/mo**, under the $5 monthly Free allowance before egress.
+  With suspend working, usage is typically well under $1/mo.
+- Set a billing alert at <https://fly.io/dashboard/personal/billing> and check
+  the Upcoming Invoice after the first week. Fly has no hard spend cap.
+- The account is on the Free plan; `fly orgs list` shows the only org as
+  `PERSONAL`. Do not create a second org or a second machine.
+
+### Operating commands
+
+```bash
+export FLY_API_TOKEN="$(cat secrets/fly.token)"   # local, gitignored
+fly status -a gramlens
+fly logs -a gramlens
+fly ssh console -a gramlens -C "ls -lh /data"
+fly volumes snapshots list vol_4m3qxnzkoqw2jg6v -a gramlens
+fly secrets list -a gramlens
+fly deploy -a gramlens --ha=false
+```
+
+Rotate the exposed DeepInfra key and update the deployed secret:
+
+```bash
+fly secrets set DEEPINFRA_API_KEY='<new-key>' -a gramlens
+```
+
+That restarts the machine. Do not put the key in `fly.toml` or the repo.
+
+### Backup/restore
+
+Fly keeps five daily volume snapshots. That protects against a bad write, not
+against losing the app/volume/account. Before relying on the log, add an
+off-box copy (Litestream to R2, or a nightly `sqlite3 .backup` + `restic` for
+`/data/photos`). Restore procedure: create a volume from the snapshot or copy
+`app.db` and `photos/` into a fresh `/data`, deploy, then verify Today and one
+meal before pointing the phone at it.
+
+### What is still not verified
+
+- Provider key rotation: the deployed `DEEPINFRA_API_KEY` is the earlier exposed
+  key. Rotate it.
+- A restore from snapshot has not been rehearsed.
+- The 5-plate Nutrition5k smoke is in `docs/EVAL.md`; it is not an Indian
+  accuracy claim.
+
 ## The constraint
 
 GramLens is a one-machine workload, not a serverless app:
