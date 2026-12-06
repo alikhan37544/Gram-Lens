@@ -89,7 +89,10 @@ describe("friendlyApiError", () => {
     expect(friendlyApiError(error)).toContain("draft is safe");
   });
 
-  it("falls back for unknown values", () => {
+  it("falls back for unknown values and network errors", () => {
     expect(friendlyApiError("nope", "Try later")).toBe("Try later");
+    expect(friendlyApiError(new TypeError("Failed to fetch"), "Check connection")).toBe(
+      "Check connection",
+    );
   });
 });

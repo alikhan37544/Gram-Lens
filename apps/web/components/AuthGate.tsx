@@ -40,7 +40,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (state === "error") {
     return (
       <div className="appShell">
-        <div className="appMain">
+        <main id="main" className="appMain">
           <Brand subtitle="Personal nutrition log" />
           <div className="errorPanel" style={{ marginTop: 32 }}>
             <h2>Can&apos;t reach GramLens</h2>
@@ -60,14 +60,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
               Go to sign in
             </a>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   return (
     <div className="appShell" aria-busy="true" aria-label="Checking your session">
-      <div
+      <main
+        id="main"
         className="appMain"
         style={{ display: "grid", placeItems: "center", minHeight: "80dvh" }}
       >
@@ -79,7 +80,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           />
           <p className="small muted">Opening your kitchen log…</p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

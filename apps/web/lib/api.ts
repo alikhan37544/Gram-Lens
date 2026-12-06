@@ -182,6 +182,8 @@ export function friendlyApiError(error: unknown, fallback = "Something went wron
   if (error instanceof ApiError) {
     return FRIENDLY_MESSAGES[error.code] ?? error.message ?? fallback;
   }
+  // A failed fetch is a connection problem, not useful copy for the user.
+  if (error instanceof TypeError) return fallback;
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }

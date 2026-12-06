@@ -227,6 +227,8 @@ export default function LoginPage() {
             <span aria-hidden="true">·</span>
             <Link href="/terms">Terms</Link>
             <span aria-hidden="true">·</span>
+            <Link href="/privacy#medical-disclaimer">Medical disclaimer</Link>
+            <span aria-hidden="true">·</span>
             <a href="https://findahelpline.com" target="_blank" rel="noreferrer">
               Find a helpline
             </a>
