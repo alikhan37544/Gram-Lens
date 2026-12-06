@@ -81,7 +81,15 @@ Regression gate: block deploy if held-out calorie MAPE worsens by **>3 absolute 
 
 ## 6. Public benchmarks (sanity only)
 
-Use a public weighed dataset (e.g. Nutrition5k, CC BY 4.0) to confirm the mass/portion method and energy math generalize; it has no Indian coverage and must not be presented as Indian accuracy. If a public Indian weighed set is used (e.g. IIIT-H WED), use its **weights** only, with written permission, and attach an independent composition table — do not use its derived calorie labels for a calorie-MAPE claim. Report public-benchmark results separately from the private Indian gold set.
+Use public weighed data to confirm the mass/portion method and energy math generalize; it has no Indian coverage and must not be presented as Indian accuracy.
+
+- **Nutrition5k** (CC BY 4.0): start with the first 100 depth-test dishes (89 MB); use the 3.18 GB overhead set, not the 194 GB tar. Official split only. Exclude the known corrupt dishes and report a cleaned-test variant.
+- **ACETADA** (CC BY-NC 4.0): 806 phone meals, 0.1 g weights, AUSNUT labels; report served and consumed separately. This is the independent-table check.
+- **VLM Food Benchmark** (CC BY 4.0): 200 images / 870 weighed items; weight-only smoke.
+- **DFood-TJ** (CC0): cross-cuisine mixed meals; patient-disjoint split.
+- **Indian Thali WED**: **weights** only, with written permission; never use its consumer-app calorie labels for MAPE.
+
+Report public-benchmark results separately from the private Indian gold set; name the dataset, split, and ground-truth table in every result.
 
 ---
 
