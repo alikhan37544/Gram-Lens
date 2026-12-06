@@ -11,6 +11,20 @@ from pydantic import ValidationError
 from tests.conftest import TEST_HASH, write_env
 
 
+@pytest.fixture(autouse=True)
+def _hermetic_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in (
+        "VLM_PROVIDER",
+        "VLM_FALLBACK_CHAIN",
+        "ALLOW_FALLBACKS",
+        "ALLOW_OPENCODE_GO",
+        "DEEPINFRA_API_KEY",
+        "MIMO_API_KEY",
+        "OPENCODE_GO_API_KEY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+
 def _settings(tmp_path: Path, **extra: str) -> Settings:
     return Settings(_env_file=write_env(tmp_path, extra=extra))
 
