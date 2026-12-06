@@ -1,8 +1,8 @@
 # GramLens
 
-Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA today; a **NitroUI** Android client is in progress.
+Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA plus a **NitroUI** native Android client.
 
-**Status:** Phase 1 vertical slice implemented. FastAPI + SQLite API, Next.js PWA, deterministic nutrition math, and mock/real provider adapters; the API and web test suites pass. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+**Status:** Phase 1 vertical slice implemented. FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters; the API and web test suites pass. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
 
 ## Quick start
 

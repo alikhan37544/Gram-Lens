@@ -1,7 +1,7 @@
 # GramLens — Handoff
 
 **Updated:** 2026-12-06  
-**Status:** Phase 1 vertical slice implemented. The API and PWA run locally; the Android NitroUI client is in progress. No weighed Indian gold set and no live provider benchmark yet.  
+**Status:** Phase 1 vertical slice implemented. The API and PWA run locally; the NitroUI Android client builds debug and unsigned release APKs. No weighed Indian gold set and no live provider benchmark yet.  
 **Owner:** single user; personal-first MVP.
 
 Read in this order:
@@ -155,7 +155,7 @@ Do not build the PWA until this slice runs.
 - Privacy/terms/medical/allergen disclaimer + ED guardrails; export/delete + deletion tests.
 - Eval logging; deploy; backups.
 
-**Status:** scaffold, auth, pipeline, mock/real adapters, PWA, export/delete, and tests are implemented. **Still pending:** the Android NitroUI client, 10 real provider-backed meals, live provider smoke, deployment/backups, and the weighed gold set.
+**Status:** scaffold, auth, pipeline, mock/real adapters, PWA, NitroUI Android client, export/delete, and tests are implemented. **Still pending:** 10 real provider-backed meals, live provider smoke, deployment/backups, and the weighed gold set.
 
 **Exit:** 10 real meals end-to-end; <15s review; no hard failures; cost <$0.0015/meal list; export/delete verified.
 
@@ -180,7 +180,7 @@ Do not build the PWA until this slice runs.
 
 ## 7. Next tasks
 
-1. **Android NitroUI client** — build and verify the native shell; record limitations and performance evidence.
+1. **Android hardening** — test on a physical device, add a CameraX/guide-overlay path, and decide on Keystore-backed session storage.
 2. **Live provider smoke** — one tiny DeepInfra/MiMo/Go call after key rotation; never print keys.
 3. **Real 10-meal pass** — run the PWA on real home-cooked meals, fix review/capture friction, record latency/cost.
 4. **Weighed gold set** — start the 30–50 meal protocol in `docs/DATASET.md`; no accuracy claim before it exists.
