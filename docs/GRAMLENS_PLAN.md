@@ -1,6 +1,6 @@
 # GramLens — Research-Grounded MVP Plan
 
-**Status:** For review · plan only, no production code yet  
+**Status:** Phase 1 implementation in progress; this plan remains the research source. See `docs/BUILD.md` and `docs/HANDOFF.md` for the current code contract.  
 **Date:** 2026-12-06  
 **Scope:** Single-user, Android Chrome PWA, home-cooked Indian meals, optional kitchen scale  
 **Working name:** GramLens  

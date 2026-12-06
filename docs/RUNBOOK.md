@@ -1,6 +1,6 @@
 # Runbook
 
-**Status:** intended commands. App code does not exist yet; create the Makefile/scripts before relying on this.
+**Status:** current commands for the Phase 1 scaffold. The API and PWA run locally; the Android client is in progress.
 
 ---
 

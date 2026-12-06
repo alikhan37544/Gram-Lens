@@ -1,59 +1,61 @@
 # GramLens
 
-Personal-first, scale-aware, grounded AI calorie and macro tracker for Indian home-cooked meals.
+Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA today; a **NitroUI** Android client is in progress.
 
-**Status:** planning. No application code yet.
+**Status:** Phase 1 vertical slice implemented. FastAPI + SQLite API, Next.js PWA, deterministic nutrition math, and mock/real provider adapters; the API and web test suites pass. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
 
-## Read this first
-
-- **[`docs/GRAMLENS_PLAN.md`](docs/GRAMLENS_PLAN.md)** — the research-grounded MVP plan: architecture, schemas, data model, accuracy gates, cost model, roadmap, edge cases.
-- **[`docs/HANDOFF.md`](docs/HANDOFF.md)** — current repo state, verified provider facts, cleanup checklist, and next tasks for a new coding agent.
-- **[`docs/BUILD.md`](docs/BUILD.md)** — implementation contract used to build the Phase 1 scaffold.
-- **[`docs/DATASET.md`](docs/DATASET.md)** — golden-dataset contract: tiers, weighing protocol, QA, two-table rule.
-- **[`docs/DATASETS.md`](docs/DATASETS.md)** — verified public dataset decision (Nutrition5k/WED/USDA) and licensing.
-- **[`AGENTS.md`](AGENTS.md)** — provider contract and guardrails for any AI coding agent working in this repo.
-- **[`docs/ENV.md`](docs/ENV.md)** — environment matrix, provider contracts, defaults, validation, and security notes.
-- **[`docs/API.md`](docs/API.md)** — endpoint, error, idempotency, export/deletion contract.
-- **[`docs/EVAL.md`](docs/EVAL.md)** — gold-set protocol, metrics, CIs, regression gate.
-- **[`docs/DB.md`](docs/DB.md)** — canonical SQLite DDL and migration rules.
-- **[`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md)** — single owner/status table.
-- **[`docs/RUNBOOK.md`](docs/RUNBOOK.md)** — deploy, migrate, backup, key rotation, outage, deletion.
-- **[`docs/PRIVACY.md`](docs/PRIVACY.md)**, **[`docs/TERMS.md`](docs/TERMS.md)**, **[`docs/MEDICAL_DISCLAIMER.md`](docs/MEDICAL_DISCLAIMER.md)**, **[`docs/ED_GUARDRAILS.md`](docs/ED_GUARDRAILS.md)** — draft legal/safety copy.
-- **[`docs/DECISIONS.md`](docs/DECISIONS.md)** — ADRs and locked decisions.
-
-## Provider
-
-Primary VLM: **DeepInfra** — `deepseek-ai/DeepSeek-V4.1-Flash-1017` via OpenAI-compatible Chat Completions.
-
-- Vision + JSON Schema + `reasoning_effort="none"` verified with a smoke test (2×1024×768 images, 1,016 prompt tokens, 34 output tokens, ~$0.00011 at promo pricing).
-- DeepInfra does **not** support the `detail` image parameter; do not send it.
-- DeepInfra has no built-in web search/fetch for this model. Tier 3 web grounding is **off by default**.
-- Optional fallback chain (opt-in, default `none`): **MiMo Token Plan** (`mimo-v2.6-flash`) → **OpenCode Go** (`deepseek-v4.1-flash` only). Both are personal fallback/A-B paths; OpenCode Go is a coding-agent subscription, not a public app backend. Enable only after consenting to the routing and setting `ALLOW_FALLBACKS=true` / `ALLOW_OPENCODE_GO=true`.
-- Official DeepSeek fallback/search is **disabled by default**; it requires a separate key and has different privacy terms.
-
-DeepInfra states zero data retention by default for ordinary directly hosted inference and does not train on API data, subject to its terms/exceptions. Treat it as a third-party processor; consent and data-processing disclosures still apply.
-
-## Security notice
-
-The local `.env` currently contains real DeepInfra, MiMo Token Plan, and OpenCode Go keys. It is gitignored, but the keys have been read by agent/tool transcripts. **Rotate all three in their dashboards before continuing**, then paste the new values into `.env`. Never commit `.env` or print the keys.
-
-## Local setup (once code exists)
+## Quick start
 
 ```bash
 cp .env.example .env
 chmod 600 .env
-# set DEEPINFRA_API_KEY, APP_PASSWORD_HASH, SESSION_SECRET
-# leave VLM_FALLBACK_CHAIN=none, ALLOW_FALLBACKS=false, SEARCH_PROVIDER=none
-# add MIMO_API_KEY / OPENCODE_GO_API_KEY only if you opt into fallbacks
-# set DATABASE_URL (local: sqlite:///./data/app.db; Fly: sqlite:////data/app.db)
-# keep DAILY_COST_CAP_USD=0.50 and MONTHLY_COST_CAP_USD=10.00
+# set APP_PASSWORD, SESSION_SECRET, and DEEPINFRA_API_KEY
+make install
+make data
+make dev            # API :8000, web :3000
 ```
 
-Generate auth material:
+Open `http://localhost:3000`. The local password is `APP_PASSWORD` in `.env`. Use the **Demo meal** action to exercise the UI without a provider call.
 
 ```bash
-openssl rand -hex 32   # SESSION_SECRET
-python -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('your-password'))"
+make test           # pytest + vitest
+make lint           # ruff + eslint + tsc + repo checks
+make eval           # gold-set metrics / regression gate (synthetic self-test today)
+make smoke-providers # tiny live checks; never prints keys
 ```
 
-Next step after review: rotate all three keys, confirm `docs/OPEN_QUESTIONS.md`, then run the Phase 0 benchmark spike.
+## Architecture
+
+| Layer | Choice |
+|---|---|
+| Web PWA | Next.js 16, React 19, TypeScript, hand-written CSS |
+| API | FastAPI, SQLite (WAL), Alembic migrations, in-process job runner |
+| Perception | DeepInfra `deepseek-ai/DeepSeek-V4.1-Flash-1017`; MiMo and OpenCode Go are opt-in fallbacks |
+| Nutrition | Read-only SQLite built from curated/USDA data; deterministic Python math |
+| Android | **NitroUI by Margelo** (hard dependency), Kotlin/React native views |
+
+Stage 1 is perception/OCR only. Stage 2 grounds food records. Stage 3 does all math in Python, including an explicit dish-level oil delta. Stage 4 stores the eval record. Web search is off for the MVP.
+
+## Accuracy honesty
+
+- No public dataset combines Indian home-cooked meals, weighed portions, and independent calorie truth.
+- Nutrition5k (CC BY 4.0) is used only for pipeline/method validation; it is US cafeteria food.
+- Indian Thali WED has useful ±1 g weights but circular calorie labels and an unresolved license. Weights only, with permission.
+- The real gate is a private 30–50 meal weighed Indian set, computed with USDA and IFCT independently. Until then, the app shows ranges and confidence, not clinical accuracy.
+
+See `docs/DATASET.md`, `docs/DATASETS.md`, and `docs/EVAL.md`.
+
+## Security
+
+`.env` is gitignored and mode `600`. The original provider keys were exposed in earlier transcripts; **rotate all three** before live use. Never commit `.env`, `Photo-Samples/`, `data/private/`, gold data, or databases.
+
+## Docs
+
+- [`docs/GRAMLENS_PLAN.md`](docs/GRAMLENS_PLAN.md) — research-grounded MVP plan.
+- [`docs/BUILD.md`](docs/BUILD.md) — implementation contract.
+- [`docs/API.md`](docs/API.md), [`docs/DB.md`](docs/DB.md) — runtime contracts.
+- [`docs/ENV.md`](docs/ENV.md) — environment and provider matrix.
+- [`docs/EVAL.md`](docs/EVAL.md), [`docs/DATASET.md`](docs/DATASET.md), [`docs/DATASETS.md`](docs/DATASETS.md) — accuracy and data.
+- [`docs/HANDOFF.md`](docs/HANDOFF.md) — current state and next tasks.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — ADRs.
+- [`docs/PRIVACY.md`](docs/PRIVACY.md), [`docs/TERMS.md`](docs/TERMS.md), [`docs/MEDICAL_DISCLAIMER.md`](docs/MEDICAL_DISCLAIMER.md), [`docs/ED_GUARDRAILS.md`](docs/ED_GUARDRAILS.md) — safety/legal copy.

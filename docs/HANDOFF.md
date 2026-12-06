@@ -1,7 +1,7 @@
 # GramLens — Handoff
 
 **Updated:** 2026-12-06  
-**Status:** plan/config only. No application code. **`make`/`uvicorn` commands in this repo do not work yet** — they are the Phase 1 scaffold contract. Do not expect a runnable app until the first implementation commit.  
+**Status:** Phase 1 vertical slice implemented. The API and PWA run locally; the Android NitroUI client is in progress. No weighed Indian gold set and no live provider benchmark yet.  
 **Owner:** single user; personal-first MVP.
 
 Read in this order:
@@ -21,36 +21,27 @@ Read in this order:
 
 ```text
 Gram-Lens/
-├── .env                 # local, gitignored, mode 600; real provider keys (rotate!)
-├── .env.example         # canonical template (fallback off)
-├── .dockerignore
-├── .gitignore
-├── README.md
-├── AGENTS.md
-├── LICENSE
-├── NOTICE
-├── packages/contracts/{stage1.schema.json,README.md,examples/stage1.example.json}
-├── data/README.md
-├── evals/gold/{README.md,manifest.schema.json,example.csv}
-└── docs/
-    ├── GRAMLENS_PLAN.md
-    ├── ENV.md
-    ├── API.md
-    ├── DB.md
-    ├── EVAL.md
-    ├── OPEN_QUESTIONS.md
-    ├── HANDOFF.md       # this file
-    ├── DECISIONS.md
-    ├── RUNBOOK.md
-    ├── PRIVACY.md
-    ├── TERMS.md
-    ├── MEDICAL_DISCLAIMER.md
-    └── ED_GUARDRAILS.md
+├── .env                     # local, gitignored, mode 600; real provider keys (rotate!)
+├── .env.example             # template; fallbacks off by default
+├── apps/
+│   ├── api/                 # FastAPI, SQLite, Alembic, tests
+│   └── web/                 # Next.js PWA
+│   ├── android/             # NitroUI client (in progress)
+├── packages/contracts/      # Stage 1 JSON Schema + example
+├── data/
+│   ├── public/              # curated seed (approximate; replace with USDA/measured)
+│   └── private/             # gitignored: owner photos, INDB/IFCT, gold
+├── evals/                   # gold schema/example; real gold gitignored
+├── scripts/                 # data build, eval, seed, provider smoke, spike
+├── docs/
+├── Makefile, pyproject.toml, package.json, lockfiles
+├── Dockerfile, fly.toml, .github/workflows/ci.yml
+└── README.md, AGENTS.md, LICENSE, NOTICE
 ```
 
-**Does not exist yet:** `apps/`, `packages/` runtime code, `data/build`, `scripts/`, tests, CI, Dockerfile, `fly.toml`, `Makefile`, `pyproject.toml`, `package.json`.
+**Verified locally:** `uv run pytest` (88 passed), `pnpm --filter @gramlens/web test` (24 passed), web typecheck/lint/build, `make data`, `make eval`, and the local smoke flow (login → demo meal → today).
 
-**Git state:** no baseline commit yet; every file is untracked. After rotating keys and running a secret scan (`gitleaks`/`trufflehog`), create the initial commit. Do not commit `.env`, `data/private`, photos, or `evals/gold` data.
+**Git state:** `main` has small, logical commits and is pushed to `origin`. The old monolithic checkpoint is preserved on `backup/monolithic-411c507` and tag `checkpoint/2026-12-06`. `.env`, `Photo-Samples/`, `data/private/`, and `*.db` are gitignored; a secret scan ran before the first push.
 
 ---
 
@@ -122,9 +113,9 @@ Gram-Lens/
 
 ---
 
-## 5. First implementation commit (Phase 1 scaffold)
+## 5. Phase 1 scaffold (implemented)
 
-Before any UI, create a runnable vertical slice:
+The runnable vertical slice now exists. The original checklist is retained as the contract it was built against:
 
 - `pyproject.toml` (uv), `package.json`/`pnpm-lock.yaml`, `Makefile` with `dev/test/lint/eval/smoke-providers`.
 - `apps/api/app/{main,config,auth}.py`, `routes/`, `stages/`, `providers/`, `db/`, `prompts/`, migrations.
@@ -153,9 +144,9 @@ Do not build the PWA until this slice runs.
 8. Measure prompt/output tokens and latency for 1/2/3/4 images on each provider.
 9. Decide primary model, image default, prompt version, and whether fallbacks stay enabled; no hybrid in Phase 0.
 
-**Exit:** `docs/BENCHMARK.md` with numbers + a clear decision; no production UI yet.
+**Exit:** `docs/BENCHMARK.md` with numbers + a clear decision. The UI was built ahead of this gate at the owner's request; the benchmark is still pending.
 
-### Phase 1 — core MVP (2 weeks)
+### Phase 1 — core MVP (implemented slice)
 
 - Monorepo scaffold; FastAPI + Next.js PWA; SQLite; auth; provider adapter + contract tests.
 - USDA + curated Indian staples; matcher v1; private INDB/IFCT if available.
@@ -163,6 +154,8 @@ Do not build the PWA until this slice runs.
 - Capture/review/save; 1-photo default; kitchenware presets; manual weight first, scale OCR if time; oil toggle.
 - Privacy/terms/medical/allergen disclaimer + ED guardrails; export/delete + deletion tests.
 - Eval logging; deploy; backups.
+
+**Status:** scaffold, auth, pipeline, mock/real adapters, PWA, export/delete, and tests are implemented. **Still pending:** the Android NitroUI client, 10 real provider-backed meals, live provider smoke, deployment/backups, and the weighed gold set.
 
 **Exit:** 10 real meals end-to-end; <15s review; no hard failures; cost <$0.0015/meal list; export/delete verified.
 
@@ -185,49 +178,15 @@ Do not build the PWA until this slice runs.
 
 ---
 
-## 7. File map to create next
+## 7. Next tasks
 
-```text
-apps/
-  api/
-    app/
-      main.py
-      config.py
-      auth.py
-      routes/
-      stages/
-        stage1_perception.py
-        stage2_grounding.py
-        stage3_math.py
-        stage4_eval.py
-      providers/
-        base.py
-        openai_compatible.py
-        deepinfra.py
-        mimo.py
-        opencode_go.py
-      db/
-      prompts/
-    tests/
-  web/
-    app/
-    components/
-    lib/
-packages/
-  contracts/        # JSON Schema + generated TS types + fixtures
-  core/             # client-safe units/formatting/compression helpers
-data/
-  public/           # curated redistributable Indian staples
-  private/          # INDB/IFCT/local gold (gitignored)
-  build/            # DuckDB/SQLite pipeline
-evals/
-  gold/             # private weighed meals
-  benchmarks/
-  scripts/
-scripts/
-  spike/
-docs/
-```
+1. **Android NitroUI client** — build and verify the native shell; record limitations and performance evidence.
+2. **Live provider smoke** — one tiny DeepInfra/MiMo/Go call after key rotation; never print keys.
+3. **Real 10-meal pass** — run the PWA on real home-cooked meals, fix review/capture friction, record latency/cost.
+4. **Weighed gold set** — start the 30–50 meal protocol in `docs/DATASET.md`; no accuracy claim before it exists.
+5. **Deploy + backup** — Fly API/volume, Vercel or same-origin web, Litestream/restore drill, export/delete verification.
+
+The obsolete "file map to create" section was removed after the scaffold landed; the actual tree is in §1.
 
 ---
 
@@ -279,7 +238,7 @@ Full matrix, validation, and troubleshooting: `docs/ENV.md`.
 
 ## 9. Open questions for the owner
 
-**Single source:** `docs/OPEN_QUESTIONS.md`. Phase 1 blockers: rotate all keys; DeepInfra monthly cap; hosting/domain; private/personal INDB/IFCT; export/delete in Phase 1. Phase 0 blockers: fallback opt-in/consent; gold-set availability; kitchenware measurements. Keep `SEARCH_PROVIDER=none` unless a search key/cap is added.
+**Single source:** `docs/OPEN_QUESTIONS.md`. Still open: rotate all keys; DeepInfra monthly cap; hosting/domain; private/personal INDB/IFCT; gold-set availability; kitchenware measurements. Export/delete are implemented. Fallbacks are enabled in the owner’s local `.env` only. Keep `SEARCH_PROVIDER=none` unless a search key/cap is added.
 
 ---
 
