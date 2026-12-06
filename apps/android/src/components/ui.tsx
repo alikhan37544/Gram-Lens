@@ -8,10 +8,9 @@ import {
   useSafeAreaInsets,
   View,
 } from 'nitro-ui-renderer'
-import { colors, radius, space } from '../theme'
+import { colors, radius } from '../theme'
 
 type ViewProps = ComponentProps<typeof View>
-type TextProps = ComponentProps<typeof Text>
 
 /* ------------------------------------------------------------------ */
 /* Screen shell                                                       */
@@ -19,30 +18,12 @@ type TextProps = ComponentProps<typeof Text>
 
 export function Page({
   children,
-  scroll = true,
   bottomPadding = 112,
 }: {
   children: ReactNode
-  scroll?: boolean
   bottomPadding?: number
 }) {
   const insets = useSafeAreaInsets()
-  if (!scroll) {
-    return (
-      <View layout={{ flex: 1 }} style={{ background: colors.bg }}>
-        <View
-          layout={{
-            flex: 1,
-            paddingTop: insets.top + 10,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
-          }}
-        >
-          {children}
-        </View>
-      </View>
-    )
-  }
   return (
     <View layout={{ flex: 1 }} style={{ background: colors.bg }}>
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
@@ -170,14 +151,13 @@ export function Pressable({
   )
 }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const buttonStyles: Record<ButtonVariant, { background: string; borderColor?: string; color: string }> = {
   primary: { background: colors.brand, color: colors.brandInk },
   secondary: { background: colors.surface, borderColor: colors.lineStrong, color: colors.ink },
   ghost: { background: 'transparent', color: colors.brand },
   danger: { background: colors.dangerSoft, borderColor: colors.danger, color: colors.danger },
-  accent: { background: colors.accentSolid, color: colors.accentSoft },
 }
 
 export function Button({
@@ -471,24 +451,6 @@ export function Field({
   )
 }
 
-export function Row({
-  children,
-  gap = space.sm,
-  align = 'center',
-  justify = 'flex-start',
-}: {
-  children: ReactNode
-  gap?: number
-  align?: 'flex-start' | 'center' | 'flex-end' | 'stretch'
-  justify?: 'flex-start' | 'center' | 'flex-end' | 'space-between'
-}) {
-  return (
-    <View layout={{ flexDirection: 'row', alignItems: align, justifyContent: justify, gap }}>
-      {children}
-    </View>
-  )
-}
-
 export function Icon({ source, size = 22, tint = colors.brand }: { source: unknown; size?: number; tint?: string }) {
   return (
     <Image
@@ -511,13 +473,3 @@ export function Disclaimer() {
     </View>
   )
 }
-
-export function MenuLabel({ children }: { children: ReactNode }) {
-  return (
-    <Text fontSize={11} fontWeight="bold" color={colors.muted} layout={{ marginBottom: 4 }}>
-      {String(children).toUpperCase()}
-    </Text>
-  )
-}
-
-export type { TextProps }

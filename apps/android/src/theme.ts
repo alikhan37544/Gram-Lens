@@ -19,7 +19,6 @@ export const colors = {
   brandSoft: '#e2efe7',
   brandInk: '#fffaf0',
   accent: '#d97706',
-  accentSolid: '#b85f05',
   accentSoft: '#fbeed3',
   accentText: '#94500b',
   success: '#1b6547',
@@ -28,32 +27,16 @@ export const colors = {
   amberSoft: '#fbeed3',
   danger: '#a8241d',
   dangerSoft: '#fae6e3',
-  white: '#ffffff',
 } as const
 
 export const radius = {
   xl: 24,
   lg: 20,
   md: 16,
-  sm: 12,
 } as const
 
 export const space = {
-  xs: 4,
-  sm: 8,
-  md: 12,
   lg: 16,
-  xl: 20,
-  xxl: 28,
-} as const
-
-export const type = {
-  display: 34,
-  title: 27,
-  section: 21,
-  body: 16,
-  small: 13,
-  tiny: 11,
 } as const
 
 export function confidenceLabel(confidence: number | null | undefined): string {

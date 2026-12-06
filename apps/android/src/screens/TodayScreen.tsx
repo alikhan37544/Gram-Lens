@@ -11,6 +11,7 @@ import {
   Disclaimer,
   EmptyState,
   Header,
+  Icon,
   MacroBar,
   Notice,
   Page,
@@ -21,7 +22,6 @@ import {
 import { colors, formatRange, roundForDisplay, space } from '../theme'
 import type { RootStackParamList } from '../navigation'
 import leaf from '../assets/icons/leaf.svg'
-import { Icon } from '../components/ui'
 
 type Navigation = StackNavigationProp<RootStackParamList, 'Main'>
 
