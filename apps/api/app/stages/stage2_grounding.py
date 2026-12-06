@@ -142,13 +142,42 @@ def _grams_range(grams: float, fraction: float = 0.15) -> list[float]:
     return [round(max(0.0, grams * (1 - fraction)), 1), round(grams * (1 + fraction), 1)]
 
 
+_SCALE_FACTORS = {"g": 1.0, "kg": 1000.0, "oz": 28.349523125, "lb": 453.59237}
+
+
+def _scale_grams(reading: dict[str, Any]) -> float | None:
+    """Normalize a scale reading to grams; ignore tare-only readings."""
+
+    if reading.get("tare"):
+        return None
+    unit = str(reading.get("unit") or "unknown").lower()
+    value = reading.get("value")
+    normalized: float | None = None
+    if isinstance(value, (int, float)) and unit in _SCALE_FACTORS:
+        normalized = float(value) * _SCALE_FACTORS[unit]
+    grams = reading.get("grams")
+    if isinstance(grams, (int, float)) and 0 < float(grams) < 20_000:
+        grams = float(grams)
+        # Prefer the explicit value+unit when the two disagree materially.
+        if (
+            normalized is not None
+            and normalized > 0
+            and abs(normalized - grams) / max(normalized, grams) > 0.10
+        ):
+            return normalized
+        return grams
+    return normalized if normalized and normalized > 0 else None
+
+
 def _find_scale_reading(stage1: dict[str, Any], item: dict[str, Any]) -> dict[str, Any] | None:
     reading_id = item.get("scale_reading_id")
     temp_id = item.get("temp_id")
     for reading in stage1.get("scale_readings") or []:
+        if _scale_grams(reading) is None:
+            continue
         if reading_id and reading.get("reading_id") == reading_id:
-            return reading if reading.get("grams") else None
-        if temp_id and reading.get("item_temp_id") == temp_id and reading.get("grams"):
+            return reading
+        if temp_id and reading.get("item_temp_id") == temp_id:
             return reading
     return None
 
@@ -206,6 +235,11 @@ def _label_per_100g(label: dict[str, Any]) -> dict[str, float] | None:
 
     per_serving = label.get("per_serving") or {}
     serving_g = float(label.get("serving_size_g") or 0)
+    if serving_g <= 0:
+        net_weight = float(label.get("net_weight_g") or 0)
+        servings = float(label.get("servings_per_pack") or 0)
+        if net_weight > 0 and servings > 0:
+            serving_g = net_weight / servings
     if per_serving and per_serving.get("energy_kcal") is not None and serving_g > 0:
         factor = 100.0 / serving_g
         return {
@@ -286,8 +320,9 @@ def _resolve_mass(
     flags: list[str] = []
 
     scale = _find_scale_reading(stage1, item)
-    if scale and float(scale.get("grams") or 0) > 0:
-        grams = float(scale["grams"])
+    scale_grams = _scale_grams(scale) if scale else None
+    if scale_grams is not None and scale_grams > 0:
+        grams = scale_grams
         warning = grams_ratio_flag(grams, visual_grams)
         if warning:
             warnings.append(warning)

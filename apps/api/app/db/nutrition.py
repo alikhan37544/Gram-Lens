@@ -334,16 +334,16 @@ class NutritionDB:
         """Return (density g/ml, estimated?, basis)."""
 
         normalized = normalize_name(name)
-        for tok in normalized.split():
-            if tok in DEFAULT_DENSITIES:
-                return DEFAULT_DENSITIES[tok], True, f"{tok} category"
         conn = self._connect()
         if conn is not None:
             try:
                 rows = conn.execute(
                     "SELECT name, density_g_ml FROM foods "
-                    "WHERE density_g_ml IS NOT NULL AND LOWER(name) LIKE ? LIMIT 5",
-                    (f"%{normalized}%",),
+                    "WHERE density_g_ml IS NOT NULL "
+                    "AND (LOWER(name) = ? OR LOWER(name) LIKE ?) "
+                    "ORDER BY CASE WHEN LOWER(name) = ? THEN 0 ELSE 1 END, "
+                    "LENGTH(name) LIMIT 5",
+                    (normalized, f"%{normalized}%", normalized),
                 ).fetchall()
                 for row in rows:
                     if row["density_g_ml"]:
@@ -352,6 +352,9 @@ class NutritionDB:
                 pass
             finally:
                 conn.close()
+        for tok in normalized.split():
+            if tok in DEFAULT_DENSITIES:
+                return DEFAULT_DENSITIES[tok], True, f"{tok} category"
         return CATEGORY_DENSITY, True, "generic category"
 
     @staticmethod
