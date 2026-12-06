@@ -63,6 +63,7 @@ The local login guide and a private copy of the env live in **gitignored** `secr
 - [`docs/ENV.md`](docs/ENV.md) — environment and provider matrix.
 - [`docs/EVAL.md`](docs/EVAL.md), [`docs/DATASET.md`](docs/DATASET.md), [`docs/DATASETS.md`](docs/DATASETS.md) — accuracy and data.
 - [`docs/NITROUI.md`](docs/NITROUI.md) — Android client constraints and upstream performance candidate.
+- [`docs/HOSTING.md`](docs/HOSTING.md) — free/near-free deployment without the PC.
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) — current state and next tasks.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — ADRs.
 - [`docs/PRIVACY.md`](docs/PRIVACY.md), [`docs/TERMS.md`](docs/TERMS.md), [`docs/MEDICAL_DISCLAIMER.md`](docs/MEDICAL_DISCLAIMER.md), [`docs/ED_GUARDRAILS.md`](docs/ED_GUARDRAILS.md) — safety/legal copy.
