@@ -1,0 +1,11 @@
+meal_id,date,dish,component,grams,weighed,source,oil_g,notes
+syn-01,2026-12-06,Dal rice roti,Dal tadka,180,true,curated,6,synthetic fixture; no personal data
+syn-01,2026-12-06,Dal rice roti,Cooked rice,150,true,curated,0,synthetic fixture; no personal data
+syn-01,2026-12-06,Dal rice roti,Roti,35,true,curated,1,synthetic fixture; no personal data
+syn-02,2026-12-06,Poha and chai,Poha,200,true,curated,5,synthetic fixture; no personal data
+syn-02,2026-12-06,Poha and chai,Chai,150,false,curated,0,deliberately unweighed so the fixture exercises subsets
+syn-03,2026-12-06,Rajma rice curd,Rajma,150,true,curated,4,synthetic fixture; no personal data
+syn-03,2026-12-06,Rajma rice curd,Cooked rice,200,true,curated,0,synthetic fixture; no personal data
+syn-03,2026-12-06,Rajma rice curd,Curd,100,true,curated,0,synthetic fixture; no personal data
+syn-04,2026-12-06,Idli sambar,Idli,80,true,curated,0,synthetic fixture; no personal data
+syn-04,2026-12-06,Idli sambar,Sambar,150,true,curated,3,synthetic fixture; no personal data

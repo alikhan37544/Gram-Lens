@@ -1,0 +1,4 @@
+meal_id,date,dish,component,grams,weighed,source,oil_g,notes
+example-01,2026-12-06,Dal + rice + roti,Dal tadka,180,true,curated,6,synthetic example
+example-01,2026-12-06,Dal + rice + roti,Cooked rice,150,true,curated,0,synthetic example
+example-01,2026-12-06,Dal + rice + roti,Roti,70,true,curated,1,synthetic example

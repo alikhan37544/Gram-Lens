@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gramlens.local/evals/gold/manifest.schema.json",
+  "title": "GramLens Gold Manifest Row",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meal_id", "date", "dish", "component", "grams", "weighed", "source", "oil_g", "notes"],
+  "properties": {
+    "meal_id": { "type": "string" },
+    "date": { "type": "string", "format": "date" },
+    "dish": { "type": "string" },
+    "component": { "type": "string" },
+    "grams": { "type": "number", "minimum": 0 },
+    "weighed": { "type": "boolean" },
+    "source": { "type": "string" },
+    "oil_g": { "type": "number", "minimum": 0 },
+    "notes": { "type": "string" }
+  }
+}
