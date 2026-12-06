@@ -24,6 +24,20 @@ class OpenCodeGoProvider(OpenAICompatibleProvider):
             temperature=settings.vlm_temperature,
         )
         self._user_agent = settings.opencode_go_user_agent
+        self._input_price = settings.opencode_go_price_input_per_m
+        self._output_price = settings.opencode_go_price_output_per_m
+
+    def _cost(self, usage: dict[str, Any]) -> float | None:
+        """Conservative USD-equivalent for cost caps; Go bills against allowance."""
+        try:
+            prompt = float(usage.get("prompt_tokens") or 0)
+            output = float(usage.get("completion_tokens") or 0)
+        except (TypeError, ValueError):
+            return None
+        return round(
+            (prompt * self._input_price + output * self._output_price) / 1_000_000,
+            8,
+        )
 
     def _headers(self, session_id: str | None) -> dict[str, str]:
         headers = super()._headers(session_id)
