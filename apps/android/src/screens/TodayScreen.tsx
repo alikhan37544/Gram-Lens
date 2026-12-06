@@ -184,19 +184,19 @@ export function TodayScreen({ navigation }: { navigation: Navigation }) {
                 value={totals?.protein_g ?? 0}
                 goal={goalProtein}
                 color={colors.brand}
-                hidden={hideCalories}
+                hidden={false}
               />
               <MacroBar
                 label="Carbs"
                 value={totals?.carb_g ?? 0}
                 color={colors.accent}
-                hidden={hideCalories}
+                hidden={false}
               />
               <MacroBar
                 label="Fat"
                 value={totals?.fat_g ?? 0}
                 color="#8a5a3b"
-                hidden={hideCalories}
+                hidden={false}
               />
             </View>
 

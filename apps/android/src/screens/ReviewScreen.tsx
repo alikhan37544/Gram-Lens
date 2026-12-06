@@ -145,6 +145,7 @@ function ItemCard({
   hideCalories,
   grams,
   oilOverride,
+  mealOil,
   expanded,
   onToggle,
   onGrams,
@@ -155,6 +156,7 @@ function ItemCard({
   hideCalories: boolean
   grams: number
   oilOverride: OilLevel | undefined
+  mealOil: OilLevel
   expanded: boolean
   onToggle: () => void
   onGrams: (grams: number) => void
@@ -241,7 +243,10 @@ function ItemCard({
                 <Chip
                   key={level.value}
                   label={level.label}
-                  selected={oilOverride === level.value}
+                  selected={
+                    oilOverride === level.value ||
+                    (oilOverride === undefined && mealOil === level.value)
+                  }
                   onPress={() => onOil(level.value)}
                 />
               ))}
@@ -434,7 +439,7 @@ export function ReviewScreen({
   return (
     <Page bottomPadding={48}>
       <Header
-        kicker={`Review · ${meal.status}`}
+        kicker={`Review · ${meal.status === 'review' ? 'draft' : meal.status}`}
         title={meal.title || 'Your meal'}
         subtitle={`${items.length} item${items.length === 1 ? '' : 's'} · ${confidenceLabel(confidence)}. Adjust anything that looks off, then save.`}
       />
@@ -563,6 +568,7 @@ export function ReviewScreen({
             hideCalories={hideCalories}
             grams={grams[item.id] ?? item.grams}
             oilOverride={oilOverrides[item.id]}
+            mealOil={oil}
             expanded={expandedId === item.id}
             onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
             onGrams={(next) => setGrams((current) => ({ ...current, [item.id]: next }))}

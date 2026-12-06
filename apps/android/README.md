@@ -183,16 +183,39 @@ Built app.gramlens:
   android/app/build/outputs/apk/debug/app-debug.apk   (93 MB, two ABIs)
 
 $ bun run android --build-only --release
-BUILD SUCCESSFUL in 4m 27s
-  android/app/build/outputs/apk/release/app-release-unsigned.apk (55 MB)
+BUILD SUCCESSFUL
+  android/app/build/outputs/apk/release/app-release-unsigned.apk (~31 MB per ABI)
 
 $ curl ... /api/auth/csrf → /api/auth/login → /api/auth/me → /api/meals/today
 200/200/200, session + CSRF cookies accepted by the same header set the app sends
 ```
 
-The **debug** APK loads JavaScript from the NitroUI dev server (`bun run start`, then press
-`a`). It is not a standalone bundle. Use `bun run android --build-only --release` for a release APK
-that embeds Hermes bytecode.
+Runtime smoke test on an Android 36 x86_64 emulator (KVM, headless):
+
+- session persisted across a cold restart (cookie jar in MMKV);
+- demo meal loaded Today → Review;
+- system photo picker returned a 1600 px JPEG; Analyze reached
+  `POST /api/meals/analyze → 202`, the job polled, and Review opened;
+- gram slider + per-item oil + Save issued `PATCH /api/meals/{id} → 200` and Today recalculated;
+- hide-calories issued `PATCH /api/profile → 200` and changed Today/meal cards;
+- goals saved via `PATCH /api/profile → 200`;
+- JSON export wrote `Downloads/GramLens/gramlens-export-2026-12-06.json`;
+- privacy/terms, the masked password dialog, and the release build's login were exercised.
+
+Device bugs found and fixed during that pass:
+
+- **Password masking:** NitroUI `TextInput` has no secure-entry prop. The native `EditText` needed
+  `PasswordTransformationMethod`; setting `setSingleLine()` after `inputType` had silently reset it
+  and showed plaintext.
+- **Multipart:** `nitro-networking`'s native `FormData` path reads `fieldName` while the public type
+  writes `name` (`RequestBody.ts` / `auth` path), so a `{ getParts() }` object threw "Missing
+  multipart field name." The client now passes a standard `append`/`forEach` form object.
+- **Photo bytes:** `Bitmap.compress` on an OEM-decoded JPEG retained an Exif/MPF segment; the API
+  rejected it as MPO ("Unsupported photo format"). The module redraws into a fresh ARGB bitmap before
+  JPEG encoding, which drops Exif/MPF.
+
+Release uses a network-security config that permits cleartext only for `10.0.2.2` and `localhost`;
+production URLs must be HTTPS. Debug permits cleartext for LAN testing.
 
 ## Constraints
 

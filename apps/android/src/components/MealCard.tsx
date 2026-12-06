@@ -71,7 +71,7 @@ export function MealCard({
             {formatRange(meal.totals_range.kcal)}
           </Text>
         ) : null}
-        {!hideCalories && meal.totals ? (
+        {meal.totals ? (
           <Text fontSize={11} color={colors.muted}>
             {`P ${Math.round(meal.totals.protein_g)} · C ${Math.round(meal.totals.carb_g)} · F ${Math.round(meal.totals.fat_g)} g`}
           </Text>

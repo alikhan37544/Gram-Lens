@@ -502,10 +502,8 @@ export function Icon({ source, size = 22, tint = colors.brand }: { source: unkno
 
 export function Disclaimer() {
   return (
-    <View
-      layout={{ borderWidth: 1, marginTop: 26, paddingTop: 16 }}
-      style={{ borderColor: colors.line }}
-    >
+    <View layout={{ marginTop: 26 }}>
+      <View layout={{ height: 1, marginBottom: 16 }} style={{ background: colors.line }} />
       <Text fontSize={11} color={colors.muted} lineHeight={17}>
         GramLens estimates portions from photos and your notes. Values are approximate, not medical
         or clinical advice. Always check allergens and ingredients yourself.

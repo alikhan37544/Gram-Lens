@@ -3,6 +3,7 @@ package com.margelo.nitro.app.gramlensnative
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -181,15 +182,21 @@ object GramLensNativeActivity : NitroActivityInitializer {
   private fun copyPhoto(activity: NitroActivity, uri: Uri): String {
     val directory = File(activity.cacheDir, "gramlens").apply { mkdirs() }
     val output = File(directory, "photo-${UUID.randomUUID()}.jpg")
-    val bitmap = decodeBounded(activity, uri)
+    val decoded = decodeBounded(activity, uri)
+    // Redraw into a fresh bitmap: Bitmap.compress on some OEM decoders carries
+    // the source Exif/MPF segments, and the API rejects MPO/HEIF-tagged JPEGs.
+    val clean = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
     try {
+      Canvas(clean).drawBitmap(decoded, 0f, 0f, null)
+      decoded.recycle()
       FileOutputStream(output).use { stream ->
-        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, stream)) {
+        check(clean.compress(Bitmap.CompressFormat.JPEG, 88, stream)) {
           "Could not encode the selected photo."
         }
       }
     } finally {
-      bitmap.recycle()
+      if (!clean.isRecycled) clean.recycle()
+      if (!decoded.isRecycled) decoded.recycle()
     }
     return output.absolutePath
   }

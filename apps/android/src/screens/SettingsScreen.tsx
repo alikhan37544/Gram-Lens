@@ -311,10 +311,8 @@ export function SettingsScreen({ navigation }: { navigation: Navigation }) {
         {exportNote ? (
           <Notice tone="success">{exportNote}</Notice>
         ) : null}
-        <View
-          layout={{ borderWidth: 1, paddingTop: 12 }}
-          style={{ borderColor: colors.line }}
-        >
+        <View layout={{ paddingTop: 12 }}>
+          <View layout={{ height: 1, marginBottom: 10 }} style={{ background: colors.line }} />
           <Text fontSize={12} fontWeight="bold" color={colors.danger}>
             Delete account and data
           </Text>

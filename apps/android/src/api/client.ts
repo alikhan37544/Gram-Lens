@@ -164,6 +164,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body,
     })
   } catch (error) {
+    console.error('[GramLens] request failed', error)
     throw new ApiError(
       0,
       'network_error',
@@ -299,6 +300,25 @@ export type FormPart = {
   mimeType?: string
 }
 
+/**
+ * NitroUI 0.4.0's native FormData path expects `fieldName`, while the public
+ * FormDataPart type uses `name` (nitro-networking/src/RequestBody.ts). A plain
+ * `{ getParts() }` object therefore throws "Missing multipart field name."
+ * Use the standard append/forEach shape, which normalizeFormData handles.
+ */
+type FormValue = string | { uri: string; fileName: string; type: string }
+
+function createForm(entries: Array<{ name: string; value: FormValue }>) {
+  return {
+    append(name: string, value: FormValue) {
+      entries.push({ name, value })
+    },
+    forEach(callback: (value: FormValue, name: string) => void) {
+      for (const entry of entries) callback(entry.value, entry.name)
+    },
+  }
+}
+
 export type AnalyzeInput = {
   photoPaths: string[]
   note: string
@@ -309,12 +329,6 @@ export type AnalyzeInput = {
 }
 
 export async function analyzeMeal(input: AnalyzeInput): Promise<AnalyzeResponse> {
-  const parts: FormPart[] = input.photoPaths.map((path, index) => ({
-    name: 'photos',
-    fileUri: path,
-    fileName: `gramlens-${index === 0 ? 'top-down' : 'angle'}-${Date.now()}.jpg`,
-    mimeType: 'image/jpeg',
-  }))
   const metadata = {
     note: input.note.trim() || undefined,
     eaten_at: new Date().toISOString(),
@@ -330,10 +344,19 @@ export async function analyzeMeal(input: AnalyzeInput): Promise<AnalyzeResponse>
     kitchenware_ids: [],
     idempotency_key: input.idempotencyKey,
   }
-  parts.push({ name: 'metadata', value: JSON.stringify(metadata) })
+  const entries: Array<{ name: string; value: FormValue }> = input.photoPaths.map((path, index) => ({
+    name: 'photos',
+    value: {
+      uri: path,
+      fileName: `gramlens-${index === 0 ? 'top-down' : 'angle'}-${Date.now()}.jpg`,
+      type: 'image/jpeg',
+    },
+  }))
+  entries.push({ name: 'metadata', value: JSON.stringify(metadata) })
+  const form = createForm(entries)
   return apiRequest<AnalyzeResponse>('/meals/analyze', {
     method: 'POST',
-    body: { getParts: () => parts },
+    body: form,
   })
 }
 
