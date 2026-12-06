@@ -1,0 +1,19 @@
+# NOTICE — data sources and licenses
+
+GramLens code is MIT-licensed (see `LICENSE`). **Data is not covered by the code license.**
+
+| Source | Content | License/terms | Status |
+|---|---|---|---|
+| USDA FoodData Central | Foundation, SR Legacy, FNDDS, Branded | Public domain / CC0 | Redistributable with attribution |
+| INDB (Indian Nutrient Databank) | 1,014 recipes + 1,095 raw foods | Repository has no clear license; IFCT must be requested from NIN; recipe books copyrighted | **Private/personal use only; not redistributed** |
+| IFCT 2017 | 528 Indian foods | NIN/ICMR; request from source | **Private/personal use only; not redistributed** |
+| Open Food Facts | Branded products | ODbL 1.0 (attribution/share-alike) | Isolate/attribute if used |
+| FAO/INFOODS Density DB | 638 foods, g/ml | Verify FAO terms; likely attribution | Cite if used |
+| Curated Indian staples | Own recipes/portions derived from USDA/own measurements | Own work | Public repo allowed |
+| User data | Photos, corrections, personal foods | User-owned | Only with consent |
+
+**Do not commit or redistribute INDB/IFCT files.** Keep them in `data/private/` (gitignored). Public builds use USDA + curated public staples.
+
+Attribution text for USDA: “U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, 2019. fdc.nal.usda.gov.”
+
+Open Food Facts: “Contains information from Open Food Facts (https://openfoodfacts.org), licensed under the Open Database License (ODbL).”
