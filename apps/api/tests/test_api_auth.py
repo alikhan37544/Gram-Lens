@@ -40,9 +40,17 @@ def test_login_logout_flow(client: TestClient) -> None:
     body = me.json()
     assert body["user"]["id"]
     assert body["csrf_token"] == csrf
+    settings = client.app.state.settings
+    stolen = client.cookies.get(settings.session_cookie_name)
+    assert stolen
     logout = client.post("/api/auth/logout", headers={"X-CSRF-Token": csrf})
     assert logout.status_code == 200
     assert client.get("/api/auth/me").status_code == 401
+    replay = client.get(
+        "/api/auth/me",
+        headers={"Cookie": f"{settings.session_cookie_name}={stolen}"},
+    )
+    assert replay.status_code == 401
 
 
 def test_login_rate_limit(client: TestClient) -> None:

@@ -24,6 +24,21 @@ def get_user(conn: sqlite3.Connection, user_id: str) -> dict[str, Any] | None:
     return row_dict(conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone())
 
 
+def revoke_session(conn: sqlite3.Connection, jti: str, expires_at: int) -> None:
+    conn.execute(
+        "INSERT OR REPLACE INTO revoked_sessions(jti, expires_at, created_at) "
+        "VALUES(?, ?, ?)",
+        (jti, int(expires_at), utc_now_iso()),
+    )
+
+
+def is_session_revoked(conn: sqlite3.Connection, jti: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM revoked_sessions WHERE jti = ?", (jti,)
+    ).fetchone()
+    return row is not None
+
+
 def first_user(conn: sqlite3.Connection) -> dict[str, Any] | None:
     return row_dict(conn.execute("SELECT * FROM users ORDER BY created_at LIMIT 1").fetchone())
 

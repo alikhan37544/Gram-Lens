@@ -113,6 +113,7 @@ def new_session_payload(user_id: str, csrf_token: str, *, now: int | None = None
     current = int(time.time()) if now is None else now
     return {
         "uid": user_id,
+        "jti": secrets.token_urlsafe(16),
         "created": current,
         "last": current,
         "exp": current + SESSION_ABSOLUTE_SECONDS,
@@ -217,6 +218,10 @@ def require_user(request: Request, response: Response) -> dict[str, Any]:
         raise AppError("unauthorized", "Session expired. Please sign in again.", status_code=401)
     with read_connection(settings) as conn:
         user = repo.get_user(conn, str(payload["uid"]))
+        jti = payload.get("jti")
+        revoked = bool(jti) and repo.is_session_revoked(conn, str(jti))
+    if revoked:
+        raise AppError("unauthorized", "Session ended. Please sign in again.", status_code=401)
     if user is None:
         raise AppError("unauthorized", "User no longer exists.", status_code=401)
     request.state.session = payload

@@ -28,6 +28,12 @@ CREATE TABLE users (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE revoked_sessions (
+  jti TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE user_profiles (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   goals_json TEXT NOT NULL DEFAULT '{}',

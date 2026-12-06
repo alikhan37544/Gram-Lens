@@ -71,6 +71,15 @@ def login(
 def logout(request: Request, response: Response) -> dict[str, bool]:
     settings = request.app.state.settings
     verify_csrf(request, require_session=False)
+    token = request.cookies.get(settings.session_cookie_name)
+    if token and settings.session_secret is not None:
+        payload = decode_session(
+            token, settings.session_secret.get_secret_value()
+        )
+        jti = payload.get("jti") if payload else None
+        if jti:
+            with database.transaction(settings) as conn:
+                repo.revoke_session(conn, str(jti), int(payload["exp"]))
     clear_session_cookie(response, settings)
     return {"ok": True}
 

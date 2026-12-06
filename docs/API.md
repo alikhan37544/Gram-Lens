@@ -17,6 +17,7 @@ This document is the contract. If code diverges, fix the code.
 
 - Argon2id password hash; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`.
 - Session idle timeout 7 days; absolute timeout 30 days; rotate on login.
+- Logout adds the session `jti` to `revoked_sessions`, so replaying the old cookie returns 401. Legacy cookies without `jti` expire normally.
 - Login rate limit 5/min/IP; lockout after repeated failures.
 - Reject `APP_PASSWORD`/`SESSION_SECRET` placeholders in every environment.
 - TOTP is Phase 3; the MVP has no TOTP routes or fields.
