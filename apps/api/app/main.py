@@ -25,6 +25,8 @@ def seed_owner(settings: Settings) -> None:
 
     password_hash = password_hash_from_settings(settings)
     with database.transaction(settings) as conn:
+        if database.get_meta(conn, "owner_deleted") == "1":
+            return
         user = repo.first_user(conn)
         if user is None:
             user = repo.create_user(

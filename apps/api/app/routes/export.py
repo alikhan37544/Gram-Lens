@@ -204,6 +204,7 @@ def delete_account(
     if user_photo_dir.is_dir() and root in user_photo_dir.parents:
         shutil.rmtree(user_photo_dir, ignore_errors=True)
     with database.transaction(settings) as conn:
+        database.set_meta(conn, "owner_deleted", "1")
         repo.delete_user(conn, user["id"])
     clear_session_cookie(response, settings)
     return DeletedResponse(deleted=True)

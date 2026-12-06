@@ -96,6 +96,18 @@ def schema_version_conn(conn: sqlite3.Connection) -> str | None:
     return str(row["value"]) if row else None
 
 
+def get_meta(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (key,)).fetchone()
+    return str(row["value"]) if row else None
+
+
+def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT OR REPLACE INTO app_meta(key, value) VALUES(?, ?)",
+        (key, value),
+    )
+
+
 def init_db(settings: Settings) -> None:
     """Create the schema if missing and refuse to run against a newer version."""
 
