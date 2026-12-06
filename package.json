@@ -1,0 +1,13 @@
+{
+  "name": "gramlens",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "pnpm --filter @gramlens/web dev",
+    "build": "pnpm --filter @gramlens/web build",
+    "lint": "pnpm --filter @gramlens/web lint",
+    "typecheck": "pnpm --filter @gramlens/web typecheck",
+    "test": "pnpm --filter @gramlens/web test"
+  }
+}
