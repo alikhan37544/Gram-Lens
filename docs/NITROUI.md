@@ -13,7 +13,14 @@
 ## Build evidence
 
 - Upstream `apps/example` Release APK built successfully on x86-64 Linux: arm64, 28,464 KB, ~14 MB stripped `libNitroUIRuntime.so`, 3m41s with cached dependencies.
-- Device install was blocked because the connected Pixel 8 Pro went offline; the APK build itself is verified.
+- GramLens debug APK: 93 MB (arm64 + x86_64); unsigned release APK: ~55 MB both ABIs / ~31 MB per ABI. Runtime smoke passed on an Android 36 x86_64 emulator against the local mock API: session persistence, demo meal, photo picker → analyze → job → review, save, hide-calories, goals, export, and release login.
+- Device install on the physical Pixel was blocked because it went offline.
+
+### Device findings beyond the table
+
+- `nitro-networking`’s native multipart path reads `fieldName` while the public `FormDataPart` type uses `name`; a `{ getParts() }` object fails. Use the standard `append`/`forEach` form object.
+- OEM JPEGs can retain an Exif/MPF segment and get rejected as MPO; redraw into a fresh ARGB bitmap before JPEG encoding.
+- Release uses a network-security config that permits cleartext only for `10.0.2.2`/`localhost`; everything else must be HTTPS.
 
 ## Blockers we had to work around
 
