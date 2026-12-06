@@ -171,3 +171,25 @@
 **Decision:** Use Nutrition5k (CC BY 4.0) only for pipeline accuracy/regression, WED only for Indian **weight** sanity after written permission, and a private 30–50 meal weighed Indian gold set for any Indian calorie claim. Compute ground truth twice (USDA FDC and IFCT 2017) and evaluate against the table not used at inference. Treat owner photos as a private visual set, never as weighed gold.
 
 **Consequences:** No public Indian calorie-accuracy claim is possible today. The app shows ranges and confidence, and the eval report must name the ground-truth table and sample size. Public repo ships only USDA-derived/curated data; INDB/IFCT/WED stay private.
+
+---
+
+## ADR-014 — Oil is included once, and only Rich adds extra
+
+**Context:** The default "standard" oil level was adding 5 g fat/100 g to plain foods and double-counting recipe oil. A 200 ml glass of milk computed at 214 kcal instead of 124, and a saved dal gained oil again after a repeat + PATCH.
+
+**Decision:** `oil_basis="none"` adds nothing. For `oil_basis="included"`, Standard and Light keep the record's baseline and Rich adds only the extra above that baseline. `unknown` adds the target only when the dish has a gravy signal and is not a drink/raw-food token. The oil baseline and gravy category are persisted in `per_100g_json` so they survive repeat and correction.
+
+**Consequences:** The toggle means "make it richer", not "add generic oil". A user who adds ghee to plain rice should log ghee as an item. Lower phantom calories; fewer double counts; the UI copy must say Rich adds extra.
+
+---
+
+## ADR-015 — Repeating a saved meal is a first-class, no-provider action
+
+**Context:** Most home-cooked meals repeat, and a corrected previous portion is better evidence than a fresh VLM guess.
+
+**Decision:** `POST /api/meals/{id}/repeat` copies items, grams, oil baseline, and per-100g data into a new meal stamped now. A saved source produces a saved copy; a draft source produces a review draft. No photos, provider call, or eval prediction is created. Today suggests the last matching meal slot once, dismissible per session.
+
+**Consequences:** One-tap logging without cost; no new model error; the copy can still be edited. The original remains the evidence record.
+
+---

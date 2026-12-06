@@ -1,7 +1,7 @@
 # GramLens — Handoff
 
 **Updated:** 2026-12-06  
-**Status:** Phase 1 vertical slice implemented. The API and PWA run locally; the NitroUI Android client builds debug and unsigned release APKs. No weighed Indian gold set and no live provider benchmark yet.  
+**Status:** Phase 1 vertical slice implemented and hardened. The API and PWA run locally; the NitroUI Android client builds debug and unsigned release APKs and its release flow was exercised on an emulator. No weighed Indian gold set and no live provider benchmark yet.  
 **Owner:** single user; personal-first MVP.
 
 Read in this order:
@@ -14,6 +14,32 @@ Read in this order:
 6. `docs/API.md` + `packages/contracts/stage1.schema.json` + `docs/DB.md` — executable contracts.
 7. `docs/EVAL.md` + `docs/DATASET.md` + `docs/DATASETS.md` — gold set, metrics, verified public data.
 8. `docs/DECISIONS.md` — ADRs and locked decisions.
+
+---
+
+## 0. Latest improvement pass (2026-12-06)
+
+**Accuracy**
+
+- Fixed the largest measured error: `oil_basis="none"` foods (milk, chai, curd, egg, potato) no longer receive a phantom 5 g/100 g oil delta. `included` recipes add oil only at **Rich**; **Standard/Light** keep the recipe baseline.
+- Persisted the oil baseline and gravy category inside `per_100g_json`, so repeat + any later PATCH no longer inflates oil (rich repeat regression test).
+- Corrected seed data: curd 61 kcal, chai 42 kcal, milk 3.5%, roti baseline 7 g, dal without tadka 82 kcal/0.5 g fat, biryani 200 kcal, dosa/sambar oil categories, rice/paneer/potato portions. Dataset provenance now states the USDA SR Legacy rows honestly.
+- Grounding: ready-to-eat states (`fresh`, `liquid`) are no longer penalised against `cooked`; exact milk/paneer/dal matches win. `1 katori` resolves to the 150 ml katori, not the 300 ml bowl. One manual weight can no longer be reused for two items.
+
+**Product**
+
+- Today uses a horizontal range band (no “over goal” verdict) and invents no goal. A time-aware “Yesterday’s lunch / Your last dinner” suggestion logs a saved meal in one tap.
+- Capture is camera-first with the Analyze action directly below the photo; oil/scale/kitchenware moved behind **Portion help** or into review. Review has a sticky “Looks right — save” and saved meals show “Log this again”.
+- Pause now gates Today, History, and Review (Capture/Settings stay available). Hidden calories fail closed and also cover food search. The service worker no longer caches authenticated HTML and clears on logout.
+- History pages with “Load older meals”; meal summaries now include range/item count, removing the per-meal refetch loop.
+
+**Android**
+
+- Capture draft survives tab switches; photo preview uses NitroUI `ImageFactory`; upload retries pin `eaten_at` and recover from `idempotency_conflict`; server URL changes probe `/api/health`; 401/403 recovery; read-only processing state; repeat action; per-item oil override removed (oil is dish-level).
+
+**Verified:** `uv run pytest` (113), web vitest (24), web lint/build, Android `tsc`, debug + release APK builds, emulator release login and Today. No paid provider call.
+
+**Still open:** server-side session revocation on logout; gold-set eval; live provider benchmark; production signing; cost ledger independent of deleted meals.
 
 ---
 

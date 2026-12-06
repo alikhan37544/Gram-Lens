@@ -2,7 +2,7 @@
 
 Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA plus a **NitroUI** native Android client.
 
-**Status:** Phase 1 vertical slice implemented. FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters; the API and web test suites pass. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+**Status:** Phase 1 vertical slice implemented and hardened. FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band, saved meals can be logged again in one tap, and pause/hidden-calorie settings cover the whole dashboard. The API (113 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ make data
 make dev            # API :8000, web :3000
 ```
 
-Open `http://localhost:3000`. The local password is `APP_PASSWORD` in `.env`. Use the **Demo meal** action to exercise the UI without a provider call.
+Open `http://localhost:3000`. The local password is `APP_PASSWORD` in `.env`. The demo-meal action is hidden unless the web build sets `NEXT_PUBLIC_DEV_TOOLS=1`; use it only for local UI work. `VLM_PROVIDER=mock` exercises the pipeline without a paid call.
 
 ```bash
 make test            # pytest + vitest

@@ -1,6 +1,6 @@
 # Public curated data
 
-`indian_staples.json` is GramLens' small, hand-curated baseline for common
+`indian_staples.json` (v2026.12.1) is GramLens' small baseline for common
 home-cooked Indian foods and dishes. It exists so the scaffold can search,
 ground, and do Stage 3 math without private data.
 
@@ -9,9 +9,12 @@ ground, and do Stage 3 math without private data.
 - 30 records: 13 ingredients/plain foods (`foods`) and 17 composite dishes
   (`recipes`), with per-100 g energy, protein, carbohydrate, fat, fiber, sugar,
   sodium, density, household portions, aliases, and oil metadata.
-- Values are rounded, approximate curations for development and demos. They are
-  **not** USDA FoodData Central, INDB, IFCT, or recipe-book data, and no rows
-  from those sources are copied here.
+- Generic ingredient rows are rounded USDA FoodData Central SR Legacy values
+  where a public match exists (CC0), with IDs in the dataset provenance. Composite
+  dishes are GramLens home-recipe estimates.
+- Composite values are rounded home-recipe estimates for development and demos;
+  they are not INDB, IFCT, or recipe-book data, and no rows from those sources are
+  copied here. Generic rows may be rounded USDA FoodData Central values (CC0).
 - Foods carry `serving_size_g` (the `foods` DB column) plus a mirrored
   `serving_grams` for the shared JSON contract; recipes use `serving_grams`.
 - License: CC0-1.0 for this curated file. Code is MIT; see the repo `LICENSE`
