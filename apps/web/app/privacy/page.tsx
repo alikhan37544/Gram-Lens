@@ -105,8 +105,8 @@ export default function PrivacyPage() {
           <p>
             The app uses HTTPS in deployment, an HTTP-only session cookie, Argon2id
             password hashing, CSRF double-submit protection, and optional TOTP. Provider
-            keys are server-side only and are never put in client bundles or
-            <code> NEXT_PUBLIC_*</code> variables. Uploads are validated and re-encoded.
+            keys are server-side only and are never put in client bundles or{" "}
+            <code>NEXT_PUBLIC_*</code> variables. Uploads are validated and re-encoded.
             Logs and error reporting are configured to avoid notes, OCR text, and keys.
           </p>
 
@@ -133,7 +133,7 @@ export default function PrivacyPage() {
             lists local services.
           </p>
 
-          <h2>Medical disclaimer</h2>
+          <h2 id="medical-disclaimer">Medical disclaimer</h2>
           <p>
             GramLens produces estimates, not medical advice, diagnosis, or treatment. It
             is not for clinical nutrition, diabetes management, eating-disorder

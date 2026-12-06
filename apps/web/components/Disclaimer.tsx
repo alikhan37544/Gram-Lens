@@ -17,6 +17,7 @@ export function Disclaimer({ showLinks = true }: { showLinks?: boolean }) {
       {showLinks ? (
         <p>
           <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> ·{" "}
+          <Link href="/privacy#medical-disclaimer">Medical disclaimer</Link> ·{" "}
           <Link href="/settings">Settings</Link>
         </p>
       ) : null}

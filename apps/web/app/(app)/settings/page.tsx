@@ -90,6 +90,7 @@ export default function SettingsPage() {
           setKcal(
             String(
               loaded.goals?.kcal ??
+                loaded.goals?.energy_kcal ??
                 loaded.goal_kcal ??
                 DEFAULT_GOAL_KCAL,
             ),
@@ -176,7 +177,9 @@ export default function SettingsPage() {
     setKitchenError("");
     try {
       const updated = await putKitchenware(kitchenware);
-      setKitchenware(updated);
+      // A 204/empty response is treated as "saved" without discarding the
+      // editor's local values.
+      if (updated.length > 0) setKitchenware(updated);
       setKitchenMessage("Kitchenware saved.");
     } catch (saveFailure) {
       setKitchenError(
@@ -217,8 +220,9 @@ export default function SettingsPage() {
 
   const confirmDelete = async () => {
     if (deleting) return;
-    if (deleteConfirm !== "DELETE") {
-      setDeleteError('Type DELETE in capitals to confirm.');
+    const confirmation = deleteConfirm.trim();
+    if (confirmation !== "DELETE") {
+      setDeleteError("Type DELETE in capitals to confirm.");
       return;
     }
     if (!deletePassword) {
@@ -228,12 +232,16 @@ export default function SettingsPage() {
     setDeleting(true);
     setDeleteError("");
     try {
-      await deleteAccount(deletePassword, deleteConfirm);
+      await deleteAccount(deletePassword, confirmation);
       router.push("/login");
     } catch (deleteFailure) {
-      setDeleteError(
-        friendlyApiError(deleteFailure, "Couldn't delete the account."),
-      );
+      if (deleteFailure instanceof ApiError && deleteFailure.status === 403) {
+        setDeleteError("That password didn't match.");
+      } else {
+        setDeleteError(
+          friendlyApiError(deleteFailure, "Couldn't delete the account."),
+        );
+      }
     } finally {
       setDeleting(false);
     }
@@ -656,6 +664,7 @@ export default function SettingsPage() {
         <div className={styles.accountLinks}>
           <Link href="/privacy">Privacy notice</Link>
           <Link href="/terms">Terms of use</Link>
+          <Link href="/privacy#medical-disclaimer">Medical disclaimer</Link>
           <a href="https://findahelpline.com" target="_blank" rel="noreferrer">
             Find a helpline
           </a>

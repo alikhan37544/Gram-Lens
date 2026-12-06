@@ -75,7 +75,7 @@
   font-weight: 600;
 }
 
-.proteinGoal .spread span:last-child {
+.proteinGoal :global(.spread) span:last-child {
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -161,7 +161,7 @@
   line-height: 1.6;
 }
 
-.pausedCard .btn {
+.pausedCard :global(.btn) {
   max-width: 320px;
 }
 
