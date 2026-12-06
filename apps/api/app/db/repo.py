@@ -24,10 +24,6 @@ def get_user(conn: sqlite3.Connection, user_id: str) -> dict[str, Any] | None:
     return row_dict(conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone())
 
 
-def get_user_by_email(conn: sqlite3.Connection, email: str) -> dict[str, Any] | None:
-    return row_dict(conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone())
-
-
 def first_user(conn: sqlite3.Connection) -> dict[str, Any] | None:
     return row_dict(conn.execute("SELECT * FROM users ORDER BY created_at LIMIT 1").fetchone())
 
@@ -531,6 +527,12 @@ def delete_meal_children(conn: sqlite3.Connection, meal_id: str) -> None:
     conn.execute("DELETE FROM jobs WHERE meal_id = ?", (meal_id,))
 
 
+def delete_meal_row(conn: sqlite3.Connection, meal_id: str, user_id: str) -> int:
+    """Hard-delete a meal after its children and files have been removed."""
+    cur = conn.execute("DELETE FROM meals WHERE id = ? AND user_id = ?", (meal_id, user_id))
+    return cur.rowcount
+
+
 _ITEM_COLUMNS = (
     "id",
     "meal_id",
@@ -834,13 +836,6 @@ def add_correction(conn: sqlite3.Connection, fields: dict[str, Any]) -> None:
             fields.get("created_at") or utc_now_iso(),
         ),
     )
-
-
-def list_corrections(conn: sqlite3.Connection, meal_id: str) -> list[dict[str, Any]]:
-    rows = conn.execute(
-        "SELECT * FROM corrections WHERE meal_id = ? ORDER BY created_at", (meal_id,)
-    ).fetchall()
-    return [dict(row) for row in rows]
 
 
 # ---------------------------------------------------------------------------

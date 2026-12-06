@@ -86,9 +86,9 @@ export default function PrivacyPage() {
 
           <h2>Retention</h2>
           <ul>
-            <li>Raw photos: 90 days by default, configurable by the operator.</li>
-            <li>Derived meal JSON, corrections, and evaluation records: retained for the personal gold set until you delete them.</li>
-            <li>Backups: deleted data is purged from backups according to the runbook, not instantly.</li>
+            <li>Raw photos and derived meal data: retained until you delete the meal or the account. Phase 1 has no automatic retention purge.</li>
+            <li>Deleting a meal removes its photos, items, traces, corrections, jobs, and raw eval response immediately.</li>
+            <li>No automated backup is configured yet. Export your data before destructive maintenance.</li>
             <li>Operational logs: retained only as long as needed to operate and debug the service.</li>
           </ul>
 
@@ -104,10 +104,11 @@ export default function PrivacyPage() {
           <h2>Security</h2>
           <p>
             The app uses HTTPS in deployment, an HTTP-only session cookie, Argon2id
-            password hashing, CSRF double-submit protection, and optional TOTP. Provider
-            keys are server-side only and are never put in client bundles or{" "}
+            password hashing, and CSRF double-submit protection. TOTP is Phase 3.
+            Provider keys are server-side only and are never put in client bundles or{" "}
             <code>NEXT_PUBLIC_*</code> variables. Uploads are validated and re-encoded.
-            Logs and error reporting are configured to avoid notes, OCR text, and keys.
+            No error-reporting SDK is configured in Phase 1; server logs redact keys and
+            request bodies.
           </p>
 
           <h2>Contact and grievance</h2>

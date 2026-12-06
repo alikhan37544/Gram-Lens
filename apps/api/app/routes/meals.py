@@ -925,12 +925,7 @@ def delete_meal(
             raise AppError("not_found", "Meal not found.", status_code=404)
         photos = repo.list_meal_photos(conn, meal_id)
         repo.delete_meal_children(conn, meal_id)
-        repo.update_meal(
-            conn,
-            meal_id,
-            user["id"],
-            {"deleted_at": utc_now_iso(), "status": "failed"},
-        )
+        repo.delete_meal_row(conn, meal_id, user["id"])
     delete_photo_files(settings, photos)
     delete_meal_folder(settings, user["id"], meal_id)
     delete_eval_raw(settings, meal_id)

@@ -26,25 +26,23 @@
 
 ## Retention
 
-- Raw photos: 90 days by default; configurable.
-- Derived meal JSON, corrections, and eval records: retained for the personal gold set unless you delete them.
-- Backups: Litestream/R2 retention; deleted data is purged from backups according to the runbook, not instantly.
-- You can export your data and delete a meal or the account.
+- Raw photos and derived meal data: retained until you delete the meal or the account. There is no automated retention purge in Phase 1.
+- Backups: no automated backup is configured yet. Export before destructive maintenance; if backups are added later, this notice and the runbook must state their expiry.
+- Deleting a meal removes its photos, items, traces, corrections, jobs, and raw eval response immediately. No copy is kept by the app.
 
 ## Your choices
 
 - Enable/disable fallbacks (`ALLOW_FALLBACKS`, `ALLOW_OPENCODE_GO`).
 - Hide calorie numbers in the UI.
-- Delete photos after analysis.
 - Export JSON/CSV (optionally with photos).
-- Delete all data.
+- Delete a meal or all data.
 
 ## Security
 
-- HTTPS, HTTP-only session cookie, Argon2 password hash, optional TOTP.
+- HTTPS in production, HTTP-only session cookie, Argon2 password hash.
 - Keys are server-side only; never in client bundles.
 - EXIF GPS stripped; uploads validated and re-encoded.
-- Prompt-injection defenses for notes/OCR/web text.
+- Notes and OCR are treated as untrusted data in prompts; no web grounding is enabled.
 
 ## Contact
 
