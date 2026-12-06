@@ -34,7 +34,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests"]
-pythonpath = ["apps/api"]
+pythonpath = ["apps/api", "."]
 asyncio_mode = "auto"
 addopts = "-q"
 filterwarnings = [

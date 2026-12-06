@@ -94,7 +94,14 @@ def parse_number(value: Any, field: str, line: int, *, required: bool = True) ->
         if required:
             raise EvalError(f"line {line}: {field} is required")
         return None
-    text = text.replace(",", "")
+    # Quoted CSVs often carry decimal commas ("1,5"). Keep them as decimals;
+    # only strip commas when they are thousands separators.
+    if re.fullmatch(r"[+-]?\d+,\d{1,2}", text):
+        text = text.replace(",", ".")
+    elif re.fullmatch(r"[+-]?\d{1,3}(?:,\d{3})+", text):
+        text = text.replace(",", "")
+    else:
+        text = text.replace(",", "")
     match = re.match(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)", text)
     if not match:
         raise EvalError(f"line {line}: {field}={value!r} is not a number")
@@ -511,17 +518,18 @@ def build_meals(
                         "using actual_kcal from the predictions CSV"
                     )
             if computed is not None:
-                if actual is None:
-                    actual = computed["actual_kcal"]
-                    actual_source = "gold+nutrition_db"
-                elif actual > 0:
+                if actual is not None and actual > 0:
                     delta_pct = abs(computed["actual_kcal"] - actual) / actual * 100.0
                     if delta_pct > 5.0:
                         warnings.append(
                             f"{meal_id}: prediction actual_kcal {actual:.1f} disagrees with "
                             f"gold+DB {computed['actual_kcal']:.1f} ({delta_pct:.1f}%); "
-                            "using the predictions CSV value"
+                            "using the independent gold+DB truth"
                         )
+                # The gold components + truth table are the scored truth, not
+                # a convenient actual_kcal column in the predictions file.
+                actual = computed["actual_kcal"]
+                actual_source = "gold+nutrition_db"
                 for macro in MACROS:
                     if actual_macros.get(macro) is None:
                         actual_macros[macro] = computed["actual_macros"].get(macro)
