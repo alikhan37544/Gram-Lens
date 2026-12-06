@@ -33,7 +33,6 @@ Real DeepInfra, MiMo Token Plan, and OpenCode Go keys are currently present in t
 | Primary | **DeepInfra** | `https://api.deepinfra.com/v1/openai` | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | `DEEPINFRA_API_KEY` | OpenAI-compatible Chat Completions; vision; JSON Schema; `reasoning_effort="none"`; prompt caching; ZDR default for directly hosted inference; **no `detail`**; max 20MB/image |
 | Fallback 1 | **MiMo Token Plan (SG)** | `https://token-plan-sgp.xiaomimimo.com/v1` | `mimo-v2.6-flash` | `MIMO_API_KEY` | OpenAI-compatible; vision; JSON Schema; `reasoning_effort="none"`; one 1024×768 image = 768 image tokens; credit-based; coding-tool terms; fallback/A-B only. **`mimo-2.6-flash` is rejected.** |
 | Fallback 2 | **OpenCode Go** | `https://opencode.ai/inference/go/openai/v1` | `deepseek-v4.1-flash` | `OPENCODE_GO_API_KEY` | OpenAI-compatible; vision; JSON Schema; `reasoning_effort="none"`; one 1024×768 image = 518 prompt tokens; Go subscription allowance; **DeepSeek model ONLY**; send `x-opencode-session` + `gramlens/...` UA; personal low-volume fallback only |
-| Optional, disabled | **DeepSeek official** | `https://api.deepseek.com` | `deepseek-flash` | `DEEPSEEK_API_KEY` | Different API (Responses) and different privacy/retention terms. Do not enable without explicit consent. |
 | Search | **None for MVP** | — | — | — | `SEARCH_PROVIDER=none`. DeepInfra/MiMo/Go are not search providers. Add a separate search provider later. |
 
 ### Verified smoke tests (2026-12-06)
@@ -41,6 +40,8 @@ Real DeepInfra, MiMo Token Plan, and OpenCode Go keys are currently present in t
 - **DeepInfra:** 2×1024×768 PNG + strict JSON Schema + `reasoning_effort="none"` → correct OCR JSON, **1,016 prompt / 34 completion tokens**, ~**$0.0001096** at promo pricing.
 - **MiMo:** `mimo-v2.6-flash` + 1024×768 image + strict JSON Schema + `reasoning_effort="none"` → correct OCR JSON, **797 prompt (768 image) / 19 completion** tokens. `mimo-2.6-flash` → HTTP 400 “Unsupported model”.
 - **OpenCode Go:** `deepseek-v4.1-flash` + 1024×768 image + strict JSON Schema + `reasoning_effort="none"` → correct OCR JSON, **518 prompt / 13 completion tokens**, billed to Go allowance.
+
+Cost caps use conservative USD-equivalent estimates for MiMo/Go (`$0.20/$0.60` per 1M input/output, no cached discount). Those are **budget estimates**, not the actual credit/allowance billing, and are recorded in `llm_calls.cost_usd` only for cap enforcement.
 
 ---
 
@@ -62,7 +63,6 @@ APP_PASSWORD=replace_me_with_a_long_password
 APP_PASSWORD_HASH=
 SESSION_SECRET=replace_me_with_32_byte_random_hex
 SESSION_COOKIE_NAME=gramlens_session
-TOTP_SECRET=
 RUN_JOBS_INLINE=false
 ALLOW_DEMO=true
 
@@ -71,7 +71,6 @@ DATA_DIR=./data
 DATABASE_URL=sqlite:///./data/app.db
 NUTRITION_DB_PATH=./data/nutrition.db
 PHOTO_STORAGE_DIR=./data/photos
-PHOTO_RETENTION_DAYS=90
 
 # --- Upload limits ---
 MAX_PHOTOS_PER_MEAL=4
@@ -101,9 +100,9 @@ DEEPINFRA_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 DEEPINFRA_SERVICE_TIER=standard
 DEEPINFRA_PROMPT_CACHE_KEY=gramlens-stage1-v1
 DEEPINFRA_TIMEOUT_SECONDS=12
-DEEPINFRA_PRICE_INPUT_PER_M=0.098
-DEEPINFRA_PRICE_OUTPUT_PER_M=0.294
-DEEPINFRA_PRICE_CACHED_PER_M=0.003
+DEEPINFRA_PRICE_INPUT_PER_M=0.20
+DEEPINFRA_PRICE_OUTPUT_PER_M=0.60
+DEEPINFRA_PRICE_CACHED_PER_M=0.006
 
 # --- MiMo Token Plan (fallback 1) ---
 # Credit-based and intended for coding tools; personal fallback/A-B only.
@@ -122,38 +121,13 @@ OPENCODE_GO_REASONING_EFFORT=none
 OPENCODE_GO_USER_AGENT=gramlens/0.1
 OPENCODE_GO_TIMEOUT_SECONDS=8
 
-# --- Optional official DeepSeek (disabled by default) ---
-DEEPSEEK_API_KEY=
-DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-flash
-DEEPSEEK_REASONING_EFFORT=none
-
 # --- Web grounding (off for MVP) ---
 SEARCH_PROVIDER=none
-SEARCH_BASE_URL=https://api.deepseek.com/v1/tools/search
-FETCH_BASE_URL=https://api.deepseek.com/v1/tools/fetch
-SEARCH_API_KEY=
-MAX_WEB_LOOKUPS_PER_MEAL=2
-MAX_FETCHES_PER_LOOKUP=1
 
 # --- Cost caps ---
 DAILY_COST_CAP_USD=0.50
 MONTHLY_COST_CAP_USD=10.00
 MAX_COST_PER_MEAL_USD=0.005
-
-# --- Optional R2 backup ---
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET=gramlens-backup
-R2_ENDPOINT=
-
-# --- Observability ---
-SENTRY_DSN=
-
-# --- Web (Next.js; later copy to apps/web/.env.local) ---
-NEXT_PUBLIC_API_BASE_URL=/api
-NEXT_PUBLIC_APP_NAME=GramLens
 ```
 
 **Template vs personal `.env`:** the committed template keeps fallbacks off. The owner’s personal `.env` may enable `mimo,opencode_go`; do not copy that into a shared/deployed instance without the consent screen and both allow flags. `SEARCH_PROVIDER=none` is the default.
@@ -161,7 +135,7 @@ NEXT_PUBLIC_APP_NAME=GramLens
 ### Environment differences
 
 - Local DB: `sqlite:///./data/app.db`. Fly: `sqlite:////data/app.db` (absolute volume path).
-- Local web calls `/api` via the Next.js rewrite; production is same-origin, so `NEXT_PUBLIC_API_BASE_URL` stays `/api` (do not hardcode a host).
+- Local web calls `/api` via the Next.js rewrite; production is same-origin. `API_PROXY_TARGET` selects the API upstream at build time; no provider key ever reaches the browser.
 - `LABEL_MAX_EDGE=1280` only for scale/label crops; overview images stay 1024px.
 - `MAX_PHOTOS_SCALE_MODE=8` is only for the scale-first flow; the normal cap is 4.
 
@@ -169,11 +143,11 @@ NEXT_PUBLIC_APP_NAME=GramLens
 
 | File | Contains | Never contains |
 |---|---|---|
-| Root `.env` | local scripts/spikes only | production secrets |
-| `apps/api/.env` | DeepInfra/MiMo/Go keys, auth secrets, DB paths | `NEXT_PUBLIC_*` |
-| `apps/web/.env.local` | `NEXT_PUBLIC_*` only | any provider key |
+| Root `.env` | local scripts/spikes; convenient combined dev file | production secrets |
+| `apps/api/.env` | server keys, auth secrets, DB paths; loaded after root `.env` | client-public values |
 | Fly secrets | production keys | committed files |
-| Vercel env | `NEXT_PUBLIC_*` (public) | provider keys |
+
+The API loads root `.env` then `apps/api/.env` (later wins), or only `ENV_FILE` when set. The web client has no secrets and needs no env file; `/api` is same-origin.
 
 ---
 
@@ -288,13 +262,6 @@ The registry reads env, validates model IDs, and builds the ordered chain `[deep
 - Privacy: Go model list reports DeepSeek `training: false`, `zdr: true`; the Go page says the DeepSeek ZDR agreement is renewed monthly through 2026-12-31. Verify current terms before relying on it.
 - Model list: `GET https://opencode.ai/inference/go/v1/models` (Bearer key) — use it once at startup to assert `deepseek-v4.1-flash` is present.
 
-### 3.6 Optional official DeepSeek (disabled)
-
-- Base: `https://api.deepseek.com`
-- Model: `deepseek-flash`
-- Uses Responses API + `text.format.json_schema`, not the OpenAI-compatible shape.
-- Different privacy/retention terms; only enable with explicit user consent. Not part of the default chain.
-
 ---
 
 ## 4. Fallback algorithm
@@ -338,8 +305,7 @@ Fail fast only for the selected/required path. Allow optional paths to be absent
 | `DEEPINFRA_MODEL` != `deepseek-ai/DeepSeek-V4.1-Flash-1017` | **Fail** |
 | `MIMO_MODEL` != `mimo-v2.6-flash` | **Fail** |
 | `OPENCODE_GO_MODEL` != `deepseek-v4.1-flash` | **Fail** |
-| `SEARCH_PROVIDER=deepseek` and both search/DeepSeek keys blank | **Fail** |
-| `SEARCH_PROVIDER=none` | OK |
+| `SEARCH_PROVIDER` is anything other than `none` | **Fail** (MVP has no search adapter) |
 | `VLM_FALLBACK_CHAIN=none` or empty | OK |
 | `VLM_MAX_OUTPUT_TOKENS` unset/0 | **Fail** (avoid 65,536 default); target 1,600 |
 | `APP_ENV=production` and `APP_PASSWORD_HASH` blank | **Fail** |
@@ -374,20 +340,19 @@ Consent copy must name the provider actually used, and must not claim “zero re
 - [ ] Rotate all three exposed keys.
 - [ ] `.env` is mode `600`, gitignored; `.env.example` has placeholders only.
 - [ ] Add `gitleaks`/`trufflehog` to CI + pre-commit; run before the initial commit.
-- [ ] `.dockerignore` excludes `.env`, `.git`, `data/private`, `data/photos`, `evals/gold`.
-- [ ] Production keys only in Fly/Vercel secrets, never in the repo.
-- [ ] Redact `Authorization`, `x-api-key`, and key-like strings from logs/Sentry.
+- [ ] `.dockerignore` excludes `.env`, `.git`, `data/private`, `data/photos`, `data/eval`, `data/build`, `evals/gold`, `Photo-Samples`.
+- [ ] Production keys only in Fly secrets, never in the repo.
+- [ ] Redact `Authorization`, `x-api-key`, and key-like strings from logs.
 - [ ] Validate upload magic bytes, max 4 photos (8 in scale-first mode), max 10MB, max dimensions; re-encode server-side.
 - [ ] Strip EXIF GPS; keep orientation/focal length only if useful.
-- [ ] Prompt-injection defense: notes/OCR/web are untrusted; no tools in extraction calls; schema validation.
-- [ ] Auth: Argon2 + HTTP-only Secure SameSite=Lax cookie; optional TOTP; login rate limit; CSRF token.
+- [ ] Notes/OCR are untrusted; no tools in extraction calls; schema validation.
+- [ ] Auth: Argon2 + HTTP-only Secure SameSite=Lax cookie; login rate limit; CSRF token.
 - [ ] CORS restricted to the app origin; CSP/HSTS; no third-party scripts.
 - [ ] Daily cost cap; per-meal cap; fallback-rate alert.
-- [ ] Backup: Litestream for `app.db` + weekly restore drill; export/delete tested across DB, photo volume, and backup expiry.
+- [ ] Backup (Phase 2): Litestream for `app.db` + weekly restore drill. Phase 1 has no automated backup.
 - [ ] Dependency scans (`pip-audit`, `npm audit`), lockfiles, Dependabot.
-- [ ] Structured logs: `request_id, meal_id, stage, provider, model, attempt, latency_ms, prompt_tokens, cached_tokens, output_tokens, cost_usd, allowance_usd, error_code`; **no prompts, OCR, notes, photos, or keys**; 30-day retention; owner-only access.
-- [ ] Sentry: `send_default_pii=False`, request bodies disabled, `before_send` scrubs notes/OCR/keys.
-- [ ] Alerts: fallback rate >5%, job failure rate, backup failure, cost cap hit.
+- [ ] Structured logs: `request_id, meal_id, stage, provider, model, attempt, latency_ms, prompt_tokens, cached_tokens, output_tokens, cost_usd, allowance_usd, error_code`; **no prompts, OCR, notes, photos, or keys**; owner-only access.
+- [ ] Alerts: fallback rate >5%, job failure rate, cost cap hit.
 
 ---
 
@@ -442,7 +407,7 @@ curl -s https://opencode.ai/inference/go/v1/models \
 - Do not use `mimo-2.6-flash`; it does not exist.
 - Do not route OpenCode Go to any model other than `deepseek-v4.1-flash`.
 - Do not make MiMo Token Plan or OpenCode Go the primary/public backend.
-- Do not enable official DeepSeek fallback/search without a privacy disclosure.
+- Do not add a search adapter or an official DeepSeek key without a privacy disclosure and a documented cap.
 - Do not leave `max_tokens` unset.
 - Do not send 4 full-resolution originals to the VLM; crop and compress.
 - Do not log prompts containing personal notes or raw OCR by default.

@@ -11,17 +11,15 @@ This document is the contract. If code diverges, fix the code.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/auth/csrf` | Set the CSRF cookie and return a token |
-| `POST` | `/api/auth/login` | `{password, totp?}` → session cookie |
+| `POST` | `/api/auth/login` | `{password}` → session cookie |
 | `POST` | `/api/auth/logout` | Clear session |
-| `POST` | `/api/auth/totp/setup` | Generate TOTP secret + otpauth URI (authenticated) |
-| `POST` | `/api/auth/totp/verify` | Confirm TOTP code and enable |
 | `GET` | `/api/auth/me` | Current user/session metadata |
 
 - Argon2id password hash; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`.
 - Session idle timeout 7 days; absolute timeout 30 days; rotate on login.
 - Login rate limit 5/min/IP; lockout after repeated failures.
 - Reject `APP_PASSWORD`/`SESSION_SECRET` placeholders in every environment.
-- TOTP secret encrypted at rest; recovery procedure documented in `docs/RUNBOOK.md`.
+- TOTP is Phase 3; the MVP has no TOTP routes or fields.
 
 ---
 
@@ -98,7 +96,7 @@ Re-runs the pipeline for an existing meal using its stored photos. Returns `202`
 
 ### `GET /api/meals/{meal_id}`
 
-Returns the saved/draft meal, item cards, totals, ranges, confidence, and provider used. Raw VLM JSON and grounding traces are **admin-only** via `?debug=1` and redacted.
+Returns the saved/draft meal, item cards, totals, ranges, confidence, and provider used. Raw VLM JSON and grounding traces are stored server-side for eval and are not exposed by this endpoint.
 
 ### `PATCH /api/meals/{meal_id}`
 
@@ -110,7 +108,7 @@ Returns meals for the user’s local day plus totals/ranges.
 
 ### `DELETE /api/meals/{meal_id}`
 
-Soft delete + purge according to `docs/RUNBOOK.md`. Cascades/scrubs: `meal_photos`, `meal_items`, `llm_calls`, `grounding_traces`, `corrections`, `jobs`; removes the meal from personal-cache learning unless the user opts to keep the learned food. Photos are deleted from the volume and marked for backup expiry.
+Hard delete. Removes `meal_photos`, `meal_items`, `llm_calls`, `grounding_traces`, `corrections`, `jobs`, the meal row, the photo files, and the raw eval response. No automated backup exists in Phase 1; export first if the data matters. Personal-cache entries are not deleted unless the user removes them separately.
 
 ---
 
@@ -152,7 +150,7 @@ Export must include: profile, kitchenware, meals, items, corrections, personal f
 |---:|---|---|---|
 | 400 | `bad_request` | no | Malformed input |
 | 401 | `unauthorized` | no | Missing/expired session |
-| 403 | `forbidden` | no | CSRF/TOTP/admin |
+| 403 | `forbidden` | no | CSRF/admin |
 | 404 | `not_found` | no | Meal/job/food |
 | 409 | `idempotency_conflict` | no | Same key, different payload |
 | 413 | `payload_too_large` | no | Photo/body limit |
@@ -178,6 +176,4 @@ Never expose raw provider errors, keys, prompts, or stack traces to the client.
 ## 7. Privacy surfaces
 
 - `/api/health` is minimal; detailed health is admin-only.
-- `/api/meals/{id}?debug=1` is admin-only and redacts notes/OCR unless explicitly requested.
-- Sentry: `send_default_pii=False`, request bodies disabled, `before_send` scrub for notes/OCR/keys.
 - Do not log raw prompts or photos by default.

@@ -9,15 +9,16 @@
 ```bash
 cp .env.example .env
 chmod 600 .env
-# set DEEPINFRA_API_KEY, SESSION_SECRET, APP_PASSWORD_HASH
+# set DEEPINFRA_API_KEY, SESSION_SECRET, APP_PASSWORD (or APP_PASSWORD_HASH)
 # leave VLM_FALLBACK_CHAIN=none, ALLOW_FALLBACKS=false, ALLOW_OPENCODE_GO=false
 # optional: MIMO_API_KEY / OPENCODE_GO_API_KEY
 # optional: enable fallbacks only after consent
-python -m app.config_check
 make migrate
 make seed
 make dev
 ```
+
+The API loads root `.env`, then `apps/api/.env` (later wins), or only `ENV_FILE` when set.
 
 Never commit `.env`. `.env` must be mode `600`. Run `gitleaks detect`/`trufflehog` before the initial commit and in CI.
 
@@ -25,8 +26,8 @@ Never commit `.env`. `.env` must be mode `600`. Run `gitleaks detect`/`truffleho
 
 ## 2. Database migrations
 
-- Use Alembic (or equivalent) with `schema_migrations`.
-- `make migrate` applies migrations; `make migrate-check` fails if models and migrations drift.
+- Alembic owns `alembic_version`; the app also records `app_meta.schema_version`.
+- `make migrate` applies migrations.
 - Back up `app.db` before destructive migrations.
 - Test migrations on a copy of production; never run ad hoc SQL on the volume.
 
@@ -35,13 +36,12 @@ Never commit `.env`. `.env` must be mode `600`. Run `gitleaks detect`/`truffleho
 ## 3. Data seed
 
 ```bash
-make seed-usda       # Foundation + SR Legacy + FNDDS
-make seed-curated    # public Indian staples
-make seed-private    # optional INDB/IFCT from data/private/ (never commit)
-make data-qa         # energy/serving/plausibility/duplicate report
+make data                         # build data/nutrition.db from data/public
+python scripts/import_usda.py --help  # optional USDA CSV import
+make seed                         # create the local user/profile/kitchenware
 ```
 
-Build output: `data/nutrition.db` + `manifest.json` with source snapshots/checksums. The build is deterministic.
+Build output: `data/nutrition.db` plus an internal `manifest` table with input hashes/counts. `data/nutrition.db` is gitignored; the public seed values are approximate curations, not USDA/INDB records. Private INDB/IFCT stays in `data/private/` and is never committed.
 
 ---
 
@@ -56,13 +56,13 @@ Build output: `data/nutrition.db` + `manifest.json` with source snapshots/checks
 
 ---
 
-## 5. Backup and restore
+## 5. Backup and restore (Phase 2 — not implemented)
 
-- Litestream streams `app.db` to R2 continuously.
-- Nightly snapshot for `nutrition.db` and the photo volume.
-- **Weekly restore drill:** restore to a scratch machine, run `PRAGMA integrity_check`, compare row counts, open a photo.
-- Deletion: mark rows deleted, purge photos, then let backups expire per policy. Document the maximum backup retention (e.g., 30 days).
-- Export before destructive maintenance.
+Phase 1 has **no automated backup**. Export before destructive maintenance. When backups are added:
+
+- Stream `app.db` to object storage; snapshot `nutrition.db` and photos.
+- Run a weekly restore drill (`PRAGMA integrity_check`, row counts, open a photo).
+- Deletion is a hard delete in Phase 1; a future backup policy must state its retention and purge window.
 
 ---
 
@@ -74,7 +74,7 @@ Build output: `data/nutrition.db` + `manifest.json` with source snapshots/checks
 4. Revoke the old key.
 5. Confirm logs do not contain either key.
 
-Rotate immediately if a key appears in a transcript, screenshot, commit, or Sentry event.
+Rotate immediately if a key appears in a transcript, screenshot, commit, or log/error event.
 
 ---
 

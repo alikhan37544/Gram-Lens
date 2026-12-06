@@ -24,7 +24,6 @@ CREATE TABLE users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE,
   password_hash TEXT NOT NULL,
-  totp_secret_enc TEXT,
   timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
   created_at TEXT NOT NULL
 );
@@ -349,7 +348,7 @@ Core macros are numeric columns for sorting/scoring; JSON is for micronutrients/
 
 ## Migrations
 
-- Use Alembic; `schema_migrations` is managed by the tool, not hand-written.
-- `make migrate` applies; `make migrate-check` detects model/migration drift.
+- Use Alembic; `alembic_version` is managed by the tool, not hand-written.
+- `make migrate` applies migrations; the app also records `app_meta.schema_version` and refuses to start on a version mismatch.
 - Back up `app.db` before destructive migrations; test on a copy.
 - Never run ad hoc SQL on production.

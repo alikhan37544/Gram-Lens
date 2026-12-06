@@ -6,7 +6,7 @@
 data/
 ├── public/       # redistributable curated Indian staples (own recipes/USDA-derived)
 ├── private/      # INDB/IFCT/local gold (gitignored; never commit)
-├── build/        # DuckDB/SQLite ingestion + QA scripts
+├── build/        # optional USDA import output (gitignored)
 └── README.md
 ```
 
@@ -17,14 +17,14 @@ data/
 - **Open Food Facts:** ODbL; keep it in a separate table/file with attribution; do not relicense.
 - **User data:** photos/corrections are personal; never commit.
 
-## Commands (planned)
+## Commands
 
 ```bash
-make seed-usda
-make seed-curated
-make seed-private     # optional; requires data/private files
-make data-qa
+make data                          # build data/nutrition.db from data/public
+python scripts/import_usda.py --help  # optional USDA CSV import
 ```
+
+Private INDB/IFCT import is not wired into the public pipeline; keep it in `data/private/`.
 
 ## QA
 
