@@ -1,12 +1,5 @@
 import type { MealItem, MealSummary, OilLevel } from "./types";
 
-export function isUnresolvedItem(item: MealItem): boolean {
-  return (
-    item.per_100g == null ||
-    (item.flags ?? []).includes("unresolved") ||
-    item.source === "none"
-  );
-}
 
 export function mealKcal(meal: MealSummary): number | null {
   const value = meal.totals?.kcal ?? meal.kcal;
@@ -63,11 +56,6 @@ export function oilDeltaGrams(items: MealItem[]): number {
   }, 0);
 }
 
-export function effectiveGrams(item: MealItem, grams?: number, fraction?: number): number {
-  const g = grams ?? item.grams;
-  const f = fraction ?? item.eaten_fraction ?? 1;
-  return Math.max(0, g) * Math.max(0, Math.min(1, f));
-}
 
 export function oilLevelFrom(value: string | null | undefined): OilLevel {
   return value === "light" || value === "rich" ? value : "standard";

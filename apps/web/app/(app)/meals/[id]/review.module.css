@@ -113,10 +113,6 @@
   margin-top: 1px;
 }
 
-.summarySave {
-  margin-top: 14px;
-}
-
 .savedRow {
   display: flex;
   align-items: center;
@@ -542,6 +538,10 @@
   margin-top: 10px;
 }
 
+.stickySpacer {
+  height: 76px;
+}
+
 .stickyActions {
   position: fixed;
   bottom: calc(12px + var(--safe-bottom));
@@ -562,7 +562,11 @@
 }
 
 @supports (backdrop-filter: blur(12px)) {
-  .stickyActions {
+  .stickySpacer {
+  height: 76px;
+}
+
+.stickyActions {
     background: color-mix(in srgb, var(--surface) 90%, transparent);
     backdrop-filter: blur(16px);
   }

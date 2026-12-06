@@ -38,6 +38,7 @@ import {
   repeatMeal,
 } from "@/lib/api";
 import { FLASH_STORAGE_KEY } from "@/lib/constants";
+import { useHideCalories } from "@/lib/useLocalFlag";
 import { newId } from "@/lib/ids";
 import {
   clamp,
@@ -257,6 +258,7 @@ export function MealReview({ mealId }: { mealId: string }) {
   const [saving, setSaving] = useState(false);
   const [repeating, setRepeating] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [repeatError, setRepeatError] = useState("");
   const [checking, setChecking] = useState(false);
   const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const [swapKey, setSwapKey] = useState<string | null>(null);
@@ -530,7 +532,7 @@ export function MealReview({ mealId }: { mealId: string }) {
   const displayTotals = dirty ? previewTotals : (meal?.totals ?? previewTotals);
   const displayRange = dirty ? previewRange : (meal?.totals_range?.kcal ?? previewRange);
   const units: Units = profile?.units === "imperial" ? "imperial" : "metric";
-  const hideCalories = profile?.hide_calories === true;
+  const hideCalories = useHideCalories(Boolean(profile), profile?.hide_calories);
 
   const originalOilGrams = oilDeltaGrams(meal?.items ?? []);
   const activeItems = items.filter((item) => !item.removed);
@@ -628,7 +630,7 @@ export function MealReview({ mealId }: { mealId: string }) {
   const repeat = async () => {
     if (!meal || repeating) return;
     setRepeating(true);
-    setSaveError("");
+    setRepeatError("");
     try {
       const copy = await repeatMeal(meal.id);
       try {
@@ -641,7 +643,7 @@ export function MealReview({ mealId }: { mealId: string }) {
       }
       router.push(`/meals/${copy.id}`);
     } catch (repeatFailure) {
-      setSaveError(
+      setRepeatError(
         friendlyApiError(repeatFailure, "Couldn't log this meal again."),
       );
     } finally {
@@ -919,33 +921,27 @@ export function MealReview({ mealId }: { mealId: string }) {
             save.
           </p>
         ) : null}
-        {!dirty ? (
-          meal.status === "saved" ? (
-            <>
-              <p className={styles.savedRow}>
-                <CheckIcon size={16} />
-                <span>Saved. All changes are stored.</span>
-              </p>
-              <button
-                type="button"
-                className={`btn btnSecondary btnBlock ${styles.repeatButton}`}
-                onClick={() => void repeat()}
-                disabled={repeating}
-              >
-                <RefreshIcon size={17} />
-                {repeating ? "Logging…" : "Log this again"}
-              </button>
-            </>
-          ) : (
+        {!dirty && meal.status === "saved" ? (
+          <>
+            <p className={styles.savedRow}>
+              <CheckIcon size={16} />
+              <span>Saved. All changes are stored.</span>
+            </p>
             <button
               type="button"
-              className={`btn btnPrimary btnBlock ${styles.summarySave}`}
-              onClick={() => void save()}
-              disabled={saving}
+              className={`btn btnSecondary btnBlock ${styles.repeatButton}`}
+              onClick={() => void repeat()}
+              disabled={repeating}
             >
-              {saving ? "Saving…" : "Save meal"}
+              <RefreshIcon size={17} />
+              {repeating ? "Logging…" : "Log this again"}
             </button>
-          )
+            {repeatError ? (
+              <p className="errorText" role="alert">
+                {repeatError}
+              </p>
+            ) : null}
+          </>
         ) : null}
       </section>
 
@@ -1370,23 +1366,26 @@ export function MealReview({ mealId }: { mealId: string }) {
         </div>
       ) : null}
 
-      {dirty ? (
-        <div className={styles.stickyActions}>
-          <div className={styles.stickyTotal}>
-            <span className="kicker">Total</span>
-            <strong>
-              {hideCalories ? "Hidden" : formatKcal(displayTotals.kcal)}
-            </strong>
+      {dirty || meal.status !== "saved" ? (
+        <>
+          <div className={styles.stickySpacer} aria-hidden="true" />
+          <div className={styles.stickyActions}>
+            <div className={styles.stickyTotal}>
+              <span className="kicker">Total</span>
+              <strong>
+                {hideCalories ? "Hidden" : formatKcal(displayTotals.kcal)}
+              </strong>
+            </div>
+            <button
+              type="button"
+              className="btn btnPrimary"
+              onClick={() => void save()}
+              disabled={saving}
+            >
+              {saving ? "Saving…" : dirty ? "Save changes" : "Looks right — save"}
+            </button>
           </div>
-          <button
-            type="button"
-            className="btn btnPrimary"
-            onClick={() => void save()}
-            disabled={saving}
-          >
-            {saving ? "Saving…" : "Save changes"}
-          </button>
-        </div>
+        </>
       ) : null}
 
       <div className={styles.dangerZone}>
@@ -1414,6 +1413,7 @@ export function MealReview({ mealId }: { mealId: string }) {
           open
           mode={sheetMode === "swap" ? "swap" : "add"}
           initialQuery={swapTarget?.name ?? ""}
+          hiddenCalories={hideCalories}
           onClose={() => {
             setSheetMode(null);
             setSwapKey(null);

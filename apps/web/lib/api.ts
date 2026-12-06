@@ -388,14 +388,19 @@ export function getToday(timeZone: string): Promise<TodayResponse> {
   );
 }
 
-export function getMeals(limit = 50): Promise<MealsResponse> {
-  return apiFetch<unknown>(`/api/meals?limit=${limit}`).then((body) => {
-    if (Array.isArray(body)) return { meals: body as MealSummary[] };
-    if (isRecord(body) && Array.isArray(body.meals)) {
-      return { meals: body.meals as MealSummary[] };
-    }
-    return { meals: [] };
-  });
+export function getMeals(limit = 50, offset = 0): Promise<MealsResponse> {
+  return apiFetch<unknown>(`/api/meals?limit=${limit}&offset=${offset}`).then(
+    (body) => {
+      if (Array.isArray(body)) return { meals: body as MealSummary[] };
+      if (isRecord(body) && Array.isArray(body.meals)) {
+        return {
+          meals: body.meals as MealSummary[],
+          has_more: body.has_more === true,
+        };
+      }
+      return { meals: [], has_more: false };
+    },
+  );
 }
 
 export function searchFoods(query: string): Promise<FoodSearchItem[]> {

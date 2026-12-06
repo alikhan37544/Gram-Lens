@@ -145,6 +145,7 @@ export interface TodayResponse {
 
 export interface MealsResponse {
   meals: MealSummary[];
+  has_more?: boolean;
 }
 
 export interface User {
@@ -281,6 +282,3 @@ export interface ApiErrorBody {
   };
 }
 
-export interface TodayQuery {
-  tz: string;
-}

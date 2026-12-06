@@ -15,38 +15,49 @@ export function EnergyBand({
   goalNote,
 }: {
   kcal: number;
-  goal: number;
+  goal?: number | null;
   range?: [number, number] | null;
   hidden: boolean;
   goalNote?: string;
 }) {
   const safeKcal = Number.isFinite(kcal) ? Math.max(0, kcal) : 0;
-  const safeGoal = Number.isFinite(goal) && goal > 0 ? goal : 2000;
+  const safeGoal =
+    goal != null && Number.isFinite(goal) && goal > 0 ? goal : null;
   const safeRange =
     range && range[0] >= 0 && range[1] >= range[0] ? range : null;
-  const domain = Math.max(100, Math.ceil((Math.max(safeGoal * 1.5, safeKcal * 1.2, (safeRange?.[1] ?? 0) * 1.1)) / 100) * 100);
+  const domain = Math.max(
+    100,
+    Math.ceil(
+      Math.max(
+        (safeGoal ?? 0) * 1.5,
+        safeKcal * 1.2,
+        (safeRange?.[1] ?? 0) * 1.1,
+      ) / 100,
+    ) * 100,
+  );
   const markerLeft = clampPercent(safeKcal, domain);
-  const goalLeft = clampPercent(safeGoal, domain);
+  const goalLeft = safeGoal != null ? clampPercent(safeGoal, domain) : null;
   const bandLeft = safeRange ? clampPercent(safeRange[0], domain) : 0;
   const bandRight = safeRange ? clampPercent(safeRange[1], domain) : 0;
   const bandWidth = Math.max(1.5, bandRight - bandLeft);
   const rangeText = safeRange
     ? `${formatNumber(Math.round(safeRange[0]))}–${formatNumber(Math.round(safeRange[1]))}`
     : "";
-  const state = !safeRange
-    ? ""
-    : safeGoal < safeRange[0]
-      ? "Your range sits above today's goal."
-      : safeGoal > safeRange[1]
-        ? "Your range sits below today's goal."
-        : "Your range covers today's goal.";
+  const state =
+    !safeRange || safeGoal == null
+      ? ""
+      : safeGoal < safeRange[0]
+        ? "Your range sits above the reference."
+        : safeGoal > safeRange[1]
+          ? "Your range sits below the reference."
+          : "Your range covers the reference.";
 
   const label = hidden
     ? "Nutrition hidden. Calories are hidden in Settings."
     : [
         `${formatNumber(roundKcal(safeKcal))} kcal logged today`,
         rangeText ? `typical range ${rangeText}` : null,
-        `goal ${formatNumber(roundKcal(safeGoal))}`,
+        safeGoal != null ? `goal ${formatNumber(roundKcal(safeGoal))}` : null,
         state,
       ]
         .filter(Boolean)
@@ -81,7 +92,9 @@ export function EnergyBand({
           ) : (
             <span>Range not available</span>
           )}
-          <span>Goal {formatNumber(roundKcal(safeGoal))}</span>
+          {safeGoal != null ? (
+            <span>Reference {formatNumber(roundKcal(safeGoal))}</span>
+          ) : null}
         </div>
       </div>
 
@@ -92,7 +105,9 @@ export function EnergyBand({
             style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }}
           />
         ) : null}
-        <span className={styles.goal} style={{ left: `${goalLeft}%` }} />
+        {goalLeft != null ? (
+          <span className={styles.goal} style={{ left: `${goalLeft}%` }} />
+        ) : null}
         <span className={styles.marker} style={{ left: `${markerLeft}%` }} />
       </div>
 

@@ -6,7 +6,7 @@
   margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line));
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background:
     linear-gradient(110deg, var(--brand-soft), transparent 68%),
     var(--surface);

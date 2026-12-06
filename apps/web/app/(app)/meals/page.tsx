@@ -9,6 +9,7 @@ import { MealListSkeleton } from "@/components/Skeletons";
 import { ApiError, friendlyApiError, getMeals, getProfile } from "@/lib/api";
 import { clientTimeZone, formatDateHeading, todayInTimeZone } from "@/lib/format";
 import type { MealSummary, Profile } from "@/lib/types";
+import { useHideCalories } from "@/lib/useLocalFlag";
 import styles from "./meals.module.css";
 
 export default function MealsPage() {
@@ -17,6 +18,9 @@ export default function MealsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +31,7 @@ export default function MealsPage() {
         if (profileResult.status === "fulfilled") setProfile(profileResult.value);
         if (mealsResult.status === "fulfilled") {
           setMeals(mealsResult.value.meals);
+          setHasMore(mealsResult.value.has_more === true);
         } else {
           const reason = mealsResult.reason;
           if (reason instanceof ApiError && reason.status === 401) return;
@@ -42,8 +47,28 @@ export default function MealsPage() {
     };
   }, [attempt]);
 
-  const hideCalories = profile?.hide_calories === true;
+  const hideCalories = useHideCalories(Boolean(profile), profile?.hide_calories);
   const today = todayInTimeZone(clientTimeZone());
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setLoadMoreError("");
+    try {
+      const next = await getMeals(50, meals.length);
+      setMeals((current) => {
+        const seen = new Set(current.map((meal) => meal.id));
+        return [...current, ...next.meals.filter((meal) => !seen.has(meal.id))];
+      });
+      setHasMore(next.has_more === true);
+    } catch (loadFailure) {
+      setLoadMoreError(
+        friendlyApiError(loadFailure, "Couldn't load older meals."),
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const groups = useMemo(() => {
     const sorted = [...meals].sort((a, b) => {
@@ -75,9 +100,6 @@ export default function MealsPage() {
                 : `${meals.length} recent ${meals.length === 1 ? "meal" : "meals"} · estimates you can revisit`}
           </p>
         </div>
-        <Link href="/capture" className="iconButton" aria-label="Log a meal">
-          <CameraIcon size={21} />
-        </Link>
       </header>
 
       {loading ? (
@@ -134,9 +156,21 @@ export default function MealsPage() {
               </div>
             </section>
           ))}
-          <p className={styles.limitNote}>
-            Showing your 50 most recent meals. Export everything from Settings.
-          </p>
+          {loadMoreError ? (
+            <p className="errorText" role="alert">
+              {loadMoreError}
+            </p>
+          ) : null}
+          {hasMore ? (
+            <button
+              type="button"
+              className="btn btnSecondary btnBlock"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Loading older meals…" : "Load older meals"}
+            </button>
+          ) : null}
         </div>
       )}
 

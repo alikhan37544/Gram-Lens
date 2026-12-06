@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EnergyBand } from "@/components/EnergyBand";
 import { Disclaimer } from "@/components/Disclaimer";
-import { CameraIcon, LeafIcon, PauseIcon, PlateIcon } from "@/components/Icons";
+import { CameraIcon, LeafIcon, PlateIcon } from "@/components/Icons";
 import { MacroBars } from "@/components/MacroBars";
 import { MealCard } from "@/components/MealCard";
 import { RepeatSuggestion } from "@/components/RepeatSuggestion";
@@ -18,23 +18,14 @@ import {
   getToday,
   repeatMeal,
 } from "@/lib/api";
-import {
-  DEFAULT_GOAL_KCAL,
-  ED_COPY,
-  FLASH_STORAGE_KEY,
-  PAUSED_STORAGE_KEY,
-} from "@/lib/constants";
+import { DEFAULT_GOAL_KCAL, ED_COPY, FLASH_STORAGE_KEY } from "@/lib/constants";
 import {
   clientTimeZone,
   formatLongDate,
   formatMacro,
   greeting,
 } from "@/lib/format";
-import {
-  readSessionFlash,
-  setLocalStorageFlag,
-  useLocalStorageFlag,
-} from "@/lib/useLocalFlag";
+import { readSessionFlash, useHideCalories } from "@/lib/useLocalFlag";
 import type { MealSummary, MealTotals, Profile, TodayResponse } from "@/lib/types";
 import styles from "./today.module.css";
 
@@ -78,7 +69,6 @@ export default function TodayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const paused = useLocalStorageFlag(PAUSED_STORAGE_KEY);
   const [flash, setFlash] = useState("");
   const [now, setNow] = useState<Date | null>(null);
 
@@ -142,11 +132,7 @@ export default function TodayPage() {
     };
   }, [attempt]);
 
-  const resume = () => {
-    setLocalStorageFlag(PAUSED_STORAGE_KEY, false);
-  };
-
-  const hideCalories = profile?.hide_calories === true;
+  const hideCalories = useHideCalories(Boolean(profile), profile?.hide_calories);
   const goalValue =
     profile?.goals?.kcal ??
     profile?.goals?.energy_kcal ??
@@ -239,38 +225,6 @@ export default function TodayPage() {
     </header>
   );
 
-  if (paused) {
-    return (
-      <div className={`${styles.page} fadeIn`}>
-        {header}
-        <section className={`card ${styles.pausedCard}`}>
-          <span className={styles.pausedIcon} aria-hidden="true">
-            <PauseIcon size={26} />
-          </span>
-          <h2>Dashboard paused</h2>
-          <p>
-            Nothing was deleted. Calories and meals are hidden until you choose to
-            resume. If tracking is stressful, pause it and talk to someone you trust.
-          </p>
-          <button type="button" className="btn btnPrimary btnBlock" onClick={resume}>
-            Resume dashboard
-          </button>
-          <Link className="btn btnGhost btnBlock" href="/settings">
-            Adjust wellbeing settings
-          </Link>
-        </section>
-        <div className="notice" style={{ marginTop: 16 }}>
-          <LeafIcon size={18} />
-          <span>
-            You can still log a meal from the camera tab whenever you want. There is no
-            streak to keep.
-          </span>
-        </div>
-        <Disclaimer />
-      </div>
-    );
-  }
-
   return (
     <div className={`${styles.page} fadeIn`}>
       {header}
@@ -332,12 +286,10 @@ export default function TodayPage() {
 
             <EnergyBand
               kcal={totals.kcal}
-              goal={goal}
+              goal={hasOwnGoal ? goal : null}
               range={range}
               hidden={hideCalories}
-              goalNote={
-                hasOwnGoal ? undefined : "Default goal — set your own in Settings."
-              }
+              goalNote={hasOwnGoal ? undefined : "Set a goal in Settings if you want a reference."}
             />
 
             <div className={styles.macroPanel}>

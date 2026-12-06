@@ -237,14 +237,6 @@ svg {
   padding: 22px 18px calc(var(--nav-height) + 38px + var(--safe-bottom));
 }
 
-.pageHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
 .pageKicker {
   margin: 0 0 4px;
   color: var(--muted);
@@ -299,11 +291,6 @@ svg {
 /* Typography helpers                                                 */
 /* ------------------------------------------------------------------ */
 
-.display {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
-}
-
 .muted {
   color: var(--muted);
 }
@@ -316,14 +303,6 @@ svg {
 .tiny {
   font-size: 11px;
   line-height: 1.45;
-}
-
-.strong {
-  font-weight: 700;
-}
-
-.numeric {
-  font-variant-numeric: tabular-nums;
 }
 
 .kicker {
@@ -343,35 +322,11 @@ svg {
   gap: 12px;
 }
 
-.stackLg {
-  display: grid;
-  gap: 20px;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .spread {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.wrap {
-  flex-wrap: wrap;
-}
-
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-
-.center {
-  text-align: center;
 }
 
 .section {
@@ -396,13 +351,6 @@ svg {
   white-space: nowrap;
 }
 
-.divider {
-  height: 1px;
-  margin: 18px 0;
-  border: 0;
-  background: var(--line);
-}
-
 /* ------------------------------------------------------------------ */
 /* Cards                                                              */
 /* ------------------------------------------------------------------ */
@@ -417,35 +365,6 @@ svg {
 
 .cardPad {
   padding: 18px;
-}
-
-.cardSoft {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-
-.cardDashed {
-  border: 1.5px dashed var(--line-strong);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-}
-
-.cardTint {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(135deg, var(--brand-soft), transparent 65%),
-    var(--surface);
-}
-
-.cardAccent {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-}
-
-.cardDanger {
-  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
-  background: var(--danger-soft);
 }
 
 /* ------------------------------------------------------------------ */
@@ -494,15 +413,6 @@ svg {
 
 .btnPrimary:hover:not(:disabled) {
   background: var(--brand-strong);
-}
-
-.btnAccent {
-  background: var(--accent-solid);
-  color: var(--accent-ink);
-}
-
-.btnAccent:hover:not(:disabled) {
-  filter: brightness(1.06);
 }
 
 .btnSecondary {
@@ -630,22 +540,6 @@ svg {
   color: var(--danger);
   font-size: 13px;
   font-weight: 600;
-}
-
-.checkRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: 44px;
-  padding: 4px 0;
-}
-
-.checkRow input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  margin: 2px 0 0;
-  accent-color: var(--brand);
-  flex: none;
 }
 
 .switch {
@@ -987,10 +881,6 @@ svg {
 
 .fadeIn {
   animation: fadeIn 0.28s ease both;
-}
-
-.riseIn {
-  animation: riseIn 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
 @keyframes fadeIn {

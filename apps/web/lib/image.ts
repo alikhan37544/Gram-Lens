@@ -1,6 +1,7 @@
 // Must match the server's MAX_UPLOAD_MB (10 MB). The browser normally
 // re-encodes below this, but a HEIC/unsupported source may pass through.
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_PHOTO_MB = MAX_PHOTO_BYTES / (1024 * 1024);
 
 export interface PreparedImage {
   blob: Blob;
@@ -34,7 +35,7 @@ export async function prepareImage(
     throw new Error("Choose an image file from the camera or gallery.");
   }
   if (file.size > MAX_PHOTO_BYTES) {
-    throw new Error("That photo is over 20 MB. Try a smaller photo or lower camera resolution.");
+    throw new Error(`That photo is over ${MAX_PHOTO_MB} MB. Try a smaller photo or lower camera resolution.`);
   }
 
   const objectUrl = URL.createObjectURL(file);

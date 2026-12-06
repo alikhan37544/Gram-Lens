@@ -30,16 +30,14 @@ import {
   friendlyApiError,
   getJob,
   getKitchenware,
-  getProfile,
 } from "@/lib/api";
 import { clamp } from "@/lib/format";
 import { newId } from "@/lib/ids";
-import { oilLevelFrom, providerLabel } from "@/lib/meal";
-import { MAX_PHOTO_BYTES, prepareImage } from "@/lib/image";
+import { providerLabel } from "@/lib/meal";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, prepareImage } from "@/lib/image";
 import type {
   Job,
   KitchenwareItem,
-  OilLevel,
   PhotoRole,
   ScaleMode,
 } from "@/lib/types";
@@ -116,7 +114,6 @@ export default function CapturePage() {
   const [mainPhoto, setMainPhoto] = useState<DraftPhoto | null>(null);
   const [evidence, setEvidence] = useState<DraftPhoto[]>([]);
   const [note, setNote] = useState("");
-  const [oilLevel, setOilLevel] = useState<OilLevel>("standard");
   const [scaleMode, setScaleMode] = useState<ScaleMode>("auto");
   const [manualWeights, setManualWeights] = useState([
     { hint: "", grams: "" },
@@ -150,21 +147,16 @@ export default function CapturePage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([getKitchenware(), getProfile()]).then(
-      ([kitchenResult, profileResult]) => {
+    getKitchenware().then(
+      (items) => {
+        if (!cancelled) setKitchenware(items);
+      },
+      (fetchError: unknown) => {
         if (cancelled) return;
-        if (kitchenResult.status === "fulfilled") {
-          setKitchenware(kitchenResult.value);
-        } else {
-          const fetchError = kitchenResult.reason;
-          if (!(fetchError instanceof ApiError && fetchError.status === 401)) {
-            setKitchenwareError(
-              "Kitchenware presets aren't available right now. You can still analyze the meal.",
-            );
-          }
-        }
-        if (profileResult.status === "fulfilled") {
-          setOilLevel(oilLevelFrom(profileResult.value.oil_default));
+        if (!(fetchError instanceof ApiError && fetchError.status === 401)) {
+          setKitchenwareError(
+            "Kitchenware presets aren't available right now. You can still analyze the meal.",
+          );
         }
       },
     );
@@ -246,7 +238,7 @@ export default function CapturePage() {
       return "Choose a photo from the camera or gallery.";
     }
     if (file.size > MAX_PHOTO_BYTES) {
-      return "That photo is over 20 MB. Try a smaller photo or lower camera resolution.";
+      return `That photo is over ${MAX_PHOTO_MB} MB. Try a smaller photo or lower camera resolution.`;
     }
     return null;
   };
@@ -321,7 +313,6 @@ export default function CapturePage() {
   const draftFingerprint = () =>
     JSON.stringify({
       note: note.trim(),
-      oilLevel,
       scaleMode,
       kitchenware: [...selectedKitchenware].sort(),
       weights: manualWeights.map((row) => `${row.hint.trim()}:${row.grams.trim()}`),
@@ -818,6 +809,45 @@ export default function CapturePage() {
           </div>
         </section>
 
+        <div className={styles.submitBlock}>
+          {uploadStage ? (
+            <div className="stack" role="status" style={{ gap: 7 }}>
+              <div className="notice">
+                <SparklesIcon size={18} />
+                <span>
+                  {uploadStage === "preparing"
+                    ? `Preparing ${allPhotos.length} photo${allPhotos.length === 1 ? "" : "s"} for upload…`
+                    : "Uploading to your server…"}
+                </span>
+              </div>
+              <div className={styles.uploadTrack} aria-hidden="true">
+                <span className={styles.uploadFill} />
+              </div>
+            </div>
+          ) : null}
+          <button
+            type="submit"
+            className="btn btnPrimary btnBlock"
+            disabled={submitting || allPhotos.length === 0}
+          >
+            <SparklesIcon size={20} />
+            {submitting
+              ? uploadStage === "preparing"
+                ? "Preparing photos…"
+                : "Uploading…"
+              : allPhotos.length === 0
+                ? "Add a photo first"
+                : allPhotos.length > 1
+                  ? `Analyze ${allPhotos.length} photos`
+                  : "Analyze photo"}
+          </button>
+          <p className={styles.submitNote}>
+            Photos are re-encoded and GPS metadata is stripped before storage.
+            Nothing is saved until you review it.{" "}
+            <Link href="/privacy">How photos are processed</Link>
+          </p>
+        </div>
+
         <section className={`card cardPad ${styles.detailsCard}`} aria-labelledby="details-heading">
           <h2 id="details-heading" className={styles.sectionTitle}>
             What&apos;s on the plate?
@@ -994,43 +1024,6 @@ export default function CapturePage() {
           </section>
         ) : null}
 
-        <div className={styles.submitBlock}>
-          {uploadStage ? (
-            <div className="stack" role="status" style={{ gap: 7 }}>
-              <div className="notice">
-                <SparklesIcon size={18} />
-                <span>
-                  {uploadStage === "preparing"
-                    ? `Preparing ${allPhotos.length} photo${allPhotos.length === 1 ? "" : "s"} for upload…`
-                    : "Uploading to your server…"}
-                </span>
-              </div>
-              <div className={styles.uploadTrack} aria-hidden="true">
-                <span className={styles.uploadFill} />
-              </div>
-            </div>
-          ) : null}
-          <button
-            type="submit"
-            className="btn btnPrimary btnBlock"
-            disabled={submitting || allPhotos.length === 0}
-          >
-            <SparklesIcon size={20} />
-            {submitting
-              ? uploadStage === "preparing"
-                ? "Preparing photos…"
-                : "Uploading…"
-              : allPhotos.length === 0
-                ? "Add a photo first"
-                : allPhotos.length > 1
-                  ? `Analyze ${allPhotos.length} photos`
-                  : "Analyze photo"}
-          </button>
-          <p className={styles.submitNote}>
-            Photos are compressed and location-stripped. Nothing is saved until you
-            review it. <Link href="/privacy">How photos are processed</Link>
-          </p>
-        </div>
       </form>
     </div>
   );

@@ -79,13 +79,6 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
-export function MinusIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M5 12h14" />
-    </Icon>
-  );
-}
 
 export function ChevronLeftIcon(props: IconProps) {
   return (
@@ -95,13 +88,6 @@ export function ChevronLeftIcon(props: IconProps) {
   );
 }
 
-export function ChevronRightIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="m9.5 5 7 7-7 7" />
-    </Icon>
-  );
-}
 
 export function RefreshIcon(props: IconProps) {
   return (
@@ -200,14 +186,6 @@ export function PlateIcon(props: IconProps) {
   );
 }
 
-export function BowlIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M3.8 11h16.4a8.2 8.2 0 0 1-16.4 0Z" />
-      <path d="M9.2 7.2c0-1.1 1.1-1.2 1.1-2.4M13.7 7.2c0-1.1 1.1-1.2 1.1-2.4" />
-    </Icon>
-  );
-}
 
 export function LeafIcon(props: IconProps) {
   return (
@@ -303,11 +281,3 @@ export function ClockIcon(props: IconProps) {
   );
 }
 
-export function UtensilsIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11" />
-      <path d="M17 3c-2 2-2 5.7 0 7.8V21" />
-    </Icon>
-  );
-}
