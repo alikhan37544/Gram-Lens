@@ -65,6 +65,7 @@ scripts/
   build_nutrition_db.py seed_dev.py eval_gold.py smoke_providers.py
   spike/analyze.py
 data/public/indian_staples.json
+data/public/usda_core.json
 ```
 
 ---
@@ -243,7 +244,7 @@ oil_kcal = oil_delta_g × 9
 
 ## 6. Data
 
-`data/public/indian_staples.json` is a small, clearly-labelled GramLens-curated baseline (`source="gramlens_curated"`, `license="CC0-1.0"`), not USDA/INDB. It exists to make the scaffold runnable; replace/expand with USDA imports later. Include recipes with `baseline_oil_g_per_100g` and `oil_basis`.
+`data/public/indian_staples.json` is a small, clearly-labelled GramLens-curated Indian baseline (`source="gramlens_curated"`, `license="CC0-1.0"`). `data/public/usda_core.json` adds 53 common USDA FoodData Central SR Legacy whole foods (`source="usda"`, CC0) so photo analysis of non-Indian meals grounds to real values instead of zero. Both are public and shipped; composite US dishes are intentionally excluded. Include recipe `baseline_oil_g_per_100g` and `oil_basis` on every recipe.
 
 `scripts/build_nutrition_db.py` builds `data/nutrition.db` with the schema in `docs/DB.md`, FTS5, energy-identity QA, and a `manifest` table. It must not import private INDB/IFCT.
 

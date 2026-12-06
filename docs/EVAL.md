@@ -93,6 +93,31 @@ Use public weighed data to confirm the mass/portion method and energy math gener
 
 Report public-benchmark results separately from the private Indian gold set; name the dataset, split, and ground-truth table in every result.
 
+### 6.1 Five-plate Nutrition5k smoke (2026-12-06)
+
+Five official depth-test dishes, overhead RGB only, empty note, one top-down
+photo, real DeepInfra call. Ground truth is the Nutrition5k label (USDA-lineage),
+so this is **not** independent calorie accuracy and **not** an Indian claim.
+
+Dishes: `dish_1558635618`, `dish_1565035858`, `dish_1563389626`,
+`dish_1562691032`, `dish_1558546663`.
+
+| Dish | Label kcal | Before kcal | Before APE | After kcal | After APE |
+|---|---:|---:|---:|---:|---:|
+| 1558635618 | 220.3 | 91.0 | 58.7% | 289.7 | 31.5% |
+| 1565035858 | 375.2 | 0.0 | 100% | 516.1 | 37.6% |
+| 1563389626 | 498.6 | 0.0 | 100% | 39.9 | 92.0% |
+| 1562691032 | 419.7 | 0.0 | 100% | 314.5 | 25.1% |
+| 1558546663 | 330.7 | 0.0 | 100% | 340.8 | 3.1% |
+
+Before = 30-row Indian seed; after = 53-food USDA core plus matcher
+normalization. Unresolved items fell from 21/22 to 0/22. Median APE fell from
+100% to 31.5%; 4/5 after-ranges contained the label (the miss is the hidden
+chicken plate). The 92% miss is an **evidence** failure: the overhead image
+shows grated carrot and tomato, with the chicken underneath; no local food table
+can recover an invisible component. Portion error, not composition lookup,
+dominates the remaining error. Do not quote this as GramLens accuracy.
+
 ---
 
 ## 7. Benchmark report

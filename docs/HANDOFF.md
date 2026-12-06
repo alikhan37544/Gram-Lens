@@ -1,7 +1,7 @@
 # GramLens — Handoff
 
 **Updated:** 2026-12-06  
-**Status:** Phase 1 vertical slice implemented and hardened. The API and PWA run locally; the NitroUI Android client builds debug and unsigned release APKs and its release flow was exercised on an emulator. No weighed Indian gold set and no live provider benchmark yet.  
+**Status:** Phase 1 vertical slice implemented, hardened, and deployed at **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite/photos on an encrypted volume). The NitroUI Android client builds debug and unsigned release APKs and its release flow was exercised on an emulator. No weighed Indian gold set and no full live provider benchmark yet; a five-plate Nutrition5k smoke is reported in `docs/EVAL.md`.  
 **Owner:** single user; personal-first MVP.
 
 Read in this order:
@@ -37,9 +37,11 @@ Read in this order:
 
 - Capture draft survives tab switches; photo preview uses NitroUI `ImageFactory`; upload retries pin `eaten_at` and recover from `idempotency_conflict`; server URL changes probe `/api/health`; 401/403 recovery; read-only processing state; repeat action; per-item oil override removed (oil is dish-level).
 
-**Verified:** `uv run pytest` (113), web vitest (24), web lint/build, Android `tsc`, debug + release APK builds, and an Android 36 emulator run of the release build: login, Today, saved-meal review, and one-tap repeat. No paid provider call.
+**Deployment (2026-12-06):** one Fly app `gramlens` in the personal org, region `sin`, 512 MB machine with `auto_stop_machines="suspend"`, 1 GB encrypted volume, three Fly secrets (`APP_PASSWORD_HASH`, `SESSION_SECRET`, `DEEPINFRA_API_KEY`). Next.js standalone and Uvicorn share one container; Fly exposes only port 3000. Live checks passed: HTTPS/HSTS/CSP, login, Today, review, repeat, export, hard delete, logout revocation, and an Android-browser (Playwright) session. Health: `GET /api/health`.
 
-**Still open:** gold-set eval; live provider benchmark; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
+**Verified:** `uv run pytest` (124), web vitest (24), ruff/eslint/typecheck/web build, repo scan, Fly remote image build + deploy. Android `tsc` + debug/release APK builds and an Android 36 emulator run. Live provider calls were limited to a five-plate Nutrition5k smoke and one reanalysis, ~$0.01 total.
+
+**Still open:** rotate the exposed DeepInfra key (the deployed secret is the old key); weighed Indian gold set; full live provider benchmark; off-box backup/restore rehearsal; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
 
 ---
 
@@ -65,9 +67,9 @@ Gram-Lens/
 └── README.md, AGENTS.md, LICENSE, NOTICE
 ```
 
-**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug and unsigned release APK builds, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). The Pixel 8 Pro (Android 16) ran the signed test release, logged in, and showed Today; the PWA login page also loaded over the LAN. Counts are intentionally omitted; run the commands.
+**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug and unsigned release APK builds, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). The Pixel 8 Pro (Android 16) ran the signed test release, logged in, and showed Today; the PWA login page also loaded over the LAN. The production image was built remotely by Fly and deployed; `docker build` itself is still unverified locally because this machine has no Docker daemon.
 
-**Not verified here:** live provider calls (keys should be rotated first), Android install/run on a device (the connected device was offline), and `docker build` (no Docker daemon in this environment). The Dockerfile flag and the nutrition build command were verified directly.
+**Not verified here:** Android install/run on the owner’s phone (not requested), a volume-snapshot restore, and a full provider benchmark. Live provider calls: only the five-plate smoke and one reanalysis.
 
 **Git state:** `main` has small, logical commits and is pushed to `origin`. The old monolithic checkpoint is preserved on `backup/monolithic-411c507` and tag `checkpoint/2026-12-06`. `.env`, `Photo-Samples/`, `data/private/`, and `*.db` are gitignored; a secret scan ran before the first push.
 

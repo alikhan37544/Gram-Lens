@@ -2,7 +2,7 @@
 
 Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA plus a **NitroUI** native Android client.
 
-**Status:** Phase 1 vertical slice implemented and hardened. FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band, saved meals can be logged again in one tap, and pause/hidden-calorie settings cover the whole dashboard. The API (120 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+**Status:** Phase 1 vertical slice implemented, hardened, and deployed. Live PWA: **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite + photos on an encrypted volume). FastAPI + SQLite API, Next.js PWA, NitroUI Android client (debug + unsigned release APK build), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band and counts only saved meals; saved meals can be logged again in one tap; pause/hidden-calorie settings cover the whole dashboard. The API (124 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. The nutrition DB now ships 66 foods + 18 recipes, including a curated 53-food USDA core for common non-Indian foods. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ make data
 make dev            # API :8000, web :3000
 ```
 
-Open `http://localhost:3000`. The local password is `APP_PASSWORD` in `.env`. The demo-meal action is hidden unless the web build sets `NEXT_PUBLIC_DEV_TOOLS=1`; use it only for local UI work. `VLM_PROVIDER=mock` exercises the pipeline without a paid call.
+Open `http://localhost:3000`. The local password is `APP_PASSWORD` in `.env`. The production deployment uses the same password, stored only as an Argon2 hash in Fly secrets. The demo-meal action is hidden unless the web build sets `NEXT_PUBLIC_DEV_TOOLS=1`; use it only for local UI work. `VLM_PROVIDER=mock` exercises the pipeline without a paid call.
 
 ```bash
 make test            # pytest + vitest
@@ -43,7 +43,7 @@ Stage 1 is perception/OCR only. Stage 2 grounds food records. Stage 3 does all m
 ## Accuracy honesty
 
 - No public dataset combines Indian home-cooked meals, weighed portions, and independent calorie truth.
-- Nutrition5k (CC BY 4.0) is used only for pipeline/method validation; it is US cafeteria food.
+- Nutrition5k (CC BY 4.0) is used only for pipeline/method validation; it is US cafeteria food. A five-plate smoke is recorded in `docs/EVAL.md`: unresolved items fell from 21/22 to 0/22 after adding the USDA core, median calorie APE was 31.5%, and 4/5 predicted ranges contained the label. One plate hid chicken under a salad, which no overhead photo can recover.
 - Indian Thali WED has useful ±1 g weights but circular calorie labels and an unresolved license. Weights only, with permission.
 - The real gate is a private 30–50 meal weighed Indian set, computed with USDA and IFCT independently. Until then, the app shows ranges and confidence, not clinical accuracy.
 
@@ -51,7 +51,7 @@ See `docs/DATASET.md`, `docs/DATASETS.md`, and `docs/EVAL.md`.
 
 ## Security
 
-`.env` is gitignored and mode `600`. The original provider keys were exposed in earlier transcripts; **rotate all three** before live use. Never commit `.env`, `secrets/`, `Photo-Samples/`, `data/private/`, gold data, or databases.
+`.env` is gitignored and mode `600`. The original provider keys were exposed in earlier transcripts; **rotate all three**. The live deployment currently uses the earlier exposed DeepInfra key as a Fly secret; update it with `fly secrets set DEEPINFRA_API_KEY=...`. Never commit `.env`, `secrets/`, `Photo-Samples/`, `data/private/`, gold data, or databases.
 
 The local login guide and a private copy of the env live in **gitignored** `secrets/` (`README.md` has the password; `app.env` is the backup). That folder is also excluded from Docker and repo scans.
 

@@ -152,6 +152,8 @@ export default function TodayPage() {
     const bTime = b.eaten_at ? new Date(b.eaten_at).getTime() : 0;
     return bTime - aTime;
   });
+  const savedCount = meals.filter((meal) => meal.status === "saved").length;
+  const draftCount = meals.length - savedCount;
 
   const currentSlot = now ? slotFor(now) : null;
   const todayStart = now ? startOfLocalDay(now) : null;
@@ -281,8 +283,11 @@ export default function TodayPage() {
                   Your plate so far
                 </h2>
               </div>
-              <span className={`badge ${meals.length ? "badgeBrand" : "badgeNeutral"}`}>
-                {meals.length} {meals.length === 1 ? "meal" : "meals"}
+              <span className={`badge ${savedCount ? "badgeBrand" : "badgeNeutral"}`}>
+                {savedCount} saved
+                {draftCount
+                  ? ` · ${draftCount} ${draftCount === 1 ? "draft" : "drafts"}`
+                  : ""}
               </span>
             </div>
 
@@ -293,6 +298,12 @@ export default function TodayPage() {
               hidden={hideCalories}
               goalNote={hasOwnGoal ? undefined : "Set a goal in Settings if you want a reference."}
             />
+            {meals.some((meal) => meal.status !== "saved") ? (
+              <p className="tiny muted">
+                Drafts stay visible here but are not counted until you save
+                them.
+              </p>
+            ) : null}
 
             <div className={styles.macroPanel}>
               <div className={styles.macroHead}>
