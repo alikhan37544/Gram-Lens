@@ -63,6 +63,20 @@ def _safe_error_code(exc: ProviderError) -> tuple[str, int, bool, str]:
         )
     if exc.timeout or exc.kind in {"timeout", "deadline"}:
         return ("provider_timeout", 504, True, "The vision model timed out. Please retry.")
+    if exc.kind == "provider_auth":
+        return (
+            "provider_config",
+            502,
+            False,
+            "The vision provider rejected its API key. Check the server configuration.",
+        )
+    if exc.kind == "provider_bad_request":
+        return (
+            "provider_config",
+            502,
+            False,
+            "The vision provider rejected the model or schema. Check the server configuration.",
+        )
     if exc.kind == "refusal" or (exc.kind == "http_4xx" and not exc.retryable):
         return (
             "provider_error",

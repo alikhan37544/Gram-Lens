@@ -83,8 +83,22 @@ def _kitchenware_response(items: list[dict]) -> KitchenwareResponse:
         ],
         defaults={
             "plate_id": default_id("plate"),
-            "katori_id": default_id("bowl"),
-            "bowl_id": default_id("bowl"),
+            "katori_id": next(
+                (
+                    item["id"]
+                    for item in items
+                    if item["type"] == "katori" or "katori" in item["id"]
+                ),
+                default_id("bowl"),
+            ),
+            "bowl_id": next(
+                (
+                    item["id"]
+                    for item in items
+                    if item["type"] == "bowl" and "katori" not in item["id"]
+                ),
+                None,
+            ),
             "glass_id": default_id("glass"),
             "default_fill_fraction": 0.8,
             "tbsp_ml": 15,

@@ -180,6 +180,22 @@ class OpenAICompatibleProvider:
                 status_code=response.status_code,
                 retryable=True,
             )
+        if response.status_code in {401, 403}:
+            raise ProviderError(
+                f"Provider authentication failed (HTTP {response.status_code}).",
+                provider=self.id,
+                kind="provider_auth",
+                status_code=response.status_code,
+                retryable=False,
+            )
+        if response.status_code == 400:
+            raise ProviderError(
+                "Provider rejected the model, schema, or parameters.",
+                provider=self.id,
+                kind="provider_bad_request",
+                status_code=response.status_code,
+                retryable=False,
+            )
         if response.status_code >= 400:
             raise ProviderError(
                 f"Provider rejected the request (HTTP {response.status_code}).",

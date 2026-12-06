@@ -41,7 +41,9 @@ def _compatibility_penalty(item: dict[str, Any], candidate: dict[str, Any]) -> f
     penalty = 0.0
     item_state = (item.get("state") or "unknown").lower()
     cand_state = (candidate.get("state") or "unknown").lower()
-    if "unknown" not in {item_state, cand_state} and item_state != cand_state:
+    # Only raw-vs-ready is a real incompatibility. "fresh"/"liquid"/"packaged"
+    # and "cooked" can describe the same ready-to-eat food.
+    if {item_state, cand_state} == {"raw", "cooked"}:
         penalty += 0.25
     item_prep = (item.get("preparation") or "unknown").lower()
     cand_prep = (candidate.get("preparation") or "unknown").lower()
@@ -214,19 +216,25 @@ def _label_per_100g(label: dict[str, Any]) -> dict[str, float] | None:
 
 
 def _manual_match(
-    manual_weights: list[dict[str, Any]], item: dict[str, Any]
+    manual_weights: list[dict[str, Any]],
+    item: dict[str, Any],
+    used: set[int],
 ) -> dict[str, Any] | None:
     temp_id = str(item.get("temp_id") or "").lower()
     item_tokens = name_tokens(str(item.get("canonical_name") or ""))
-    for manual in manual_weights:
+    for index, manual in enumerate(manual_weights):
+        if index in used:
+            continue
         hint = str(manual.get("temp_id_or_hint") or "")
         normalized = normalize_name(hint)
         if hint.lower() == temp_id:
+            used.add(index)
             return manual
         hint_tokens = name_tokens(hint)
         if hint_tokens and (hint_tokens <= item_tokens or normalized in normalize_name(
             str(item.get("canonical_name") or "")
         )):
+            used.add(index)
             return manual
     return None
 
@@ -248,8 +256,16 @@ def _kitchenware_match(
     if not wanted_type:
         return None
     preferred = [item for item in kitchenware if item["id"] in kitchenware_ids]
+
+    def matches(item: dict[str, Any]) -> bool:
+        if not item.get("volume_ml"):
+            return False
+        if unit_hint == "katori":
+            return item.get("type") == "katori" or "katori" in str(item.get("id"))
+        return item.get("type") == wanted_type
+
     for item in [*preferred, *kitchenware]:
-        if item.get("type") == wanted_type and item.get("volume_ml"):
+        if matches(item):
             return item
     return None
 
@@ -261,6 +277,7 @@ def _resolve_mass(
     metadata: dict[str, Any],
     kitchenware: list[dict[str, Any]],
     nutrition: NutritionDB,
+    used_manual: set[int],
 ) -> dict[str, Any]:
     visual_grams = float(item.get("grams") or 0)
     visual_range = item.get("grams_range") or _grams_range(visual_grams, 0.20)
@@ -300,7 +317,9 @@ def _resolve_mass(
             "flags": flags,
         }
 
-    manual = _manual_match(metadata.get("manual_weights") or [], item)
+    manual = _manual_match(
+        metadata.get("manual_weights") or [], item, used_manual
+    )
     if manual and float(manual.get("grams") or 0) > 0:
         grams = float(manual["grams"])
         warning = grams_ratio_flag(grams, visual_grams)
@@ -385,6 +404,7 @@ def run_stage2(
     warnings: list[str] = list(stage1.get("warnings") or [])
     leftovers = stage1.get("leftovers") or {}
     leftover_fraction = 1.0
+    used_manual: set[int] = set()
     if leftovers.get("present") and leftovers.get("fraction_eaten") is not None:
         leftover_fraction = clamp(float(leftovers["fraction_eaten"]), 0.0, 1.0)
 
@@ -422,6 +442,7 @@ def run_stage2(
             metadata=metadata,
             kitchenware=kitchenware,
             nutrition=nutrition,
+            used_manual=used_manual,
         )
         if leftover_fraction < 1.0:
             mass["eaten_fraction"] = round(
