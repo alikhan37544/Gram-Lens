@@ -281,8 +281,10 @@ class NutritionMatcher:
     BASE_SELECT = """
     SELECT f.id, f.name, f.source, f.category, f.energy_kcal_100g,
            f.protein_g_100g, f.carb_g_100g, f.fat_g_100g, f.fiber_g_100g,
-           COALESCE(r.baseline_oil_g_per_100g, 0.0) AS baseline_oil_g_per_100g,
-           COALESCE(r.oil_basis, 'none') AS oil_basis
+           COALESCE(
+             r.baseline_oil_g_per_100g, f.baseline_oil_g_per_100g, 0.0
+           ) AS baseline_oil_g_per_100g,
+           COALESCE(r.oil_basis, f.oil_basis, 'none') AS oil_basis
     FROM foods f
     LEFT JOIN recipes r ON r.id = f.id
     """
@@ -793,13 +795,17 @@ def print_macro_mae(macros: dict[str, dict[str, float | int]]) -> None:
 
 def resolve_gate_meals(meals: list[dict[str, Any]], mode: str) -> tuple[list[dict[str, Any]], str]:
     weighed = [meal for meal in meals if meal["weighed"] is True]
-    if mode == "weighed":
-        return weighed, "weighed"
-    if mode == "all":
-        return meals, "all"
-    if weighed:
-        return weighed, "weighed"
-    return meals, "all"
+    if not weighed:
+        raise EvalError(
+            "gate requires weighed=true meals; run without --gate to inspect "
+            "unweighed results"
+        )
+    if mode == "all" and len(weighed) != len(meals):
+        raise EvalError(
+            "gate cannot mix unweighed meals; mark them weighed=false and use "
+            "--gate-subset weighed"
+        )
+    return weighed, "weighed"
 
 
 def run_self_test() -> int:
@@ -1049,7 +1055,11 @@ def main(argv: list[str] | None = None) -> int:
     gate_report: dict[str, Any] | None = None
     gate_passed = True
     if args.gate:
-        gate_meals, gate_label = resolve_gate_meals(meals, args.gate_subset)
+        try:
+            gate_meals, gate_label = resolve_gate_meals(meals, args.gate_subset)
+        except EvalError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
         gate_metrics = compute_metrics(gate_meals, args.bootstrap, args.seed)
         max_mape = args.max_mape if args.max_mape is not None else EVIDENCE_LIMITS[args.evidence]
         try:
