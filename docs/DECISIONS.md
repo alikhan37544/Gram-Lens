@@ -8,9 +8,9 @@
 
 **Context:** The daily device is Android Chrome; the app needs camera, upload, review, and quick iteration. App-store distribution is not required for a personal MVP.
 
-**Decision:** Build a Next.js PWA first. Use `getUserMedia` with a file-input fallback. Keep an Expo/native shell as a later escape hatch if camera reliability or distribution demands it.
+**Decision:** Build a Next.js PWA for the web and a native **Android** client with **NitroUI by Margelo**. Use `getUserMedia` with a file-input fallback on the PWA; use the native photo picker on Android. iOS is post-MVP.
 
-**Consequences:** Fast deploy; no store review; desktop review works. iOS Safari is a secondary test target, not a gate.
+**Consequences:** Fast web deploy; native Android access to the camera/photo picker; two clients to keep on the same API contract. NitroUI’s 0.x limits (no Android cookie jar, no camera module) are handled with app-local native modules and documented in `docs/NITROUI.md`.
 
 ---
 
@@ -108,7 +108,7 @@
 
 **Context:** Launch is personal; multi-user is not in MVP.
 
-**Decision:** Build single-user auth (password + optional TOTP), but put `user_id` on every row and scope queries from day one.
+**Decision:** Build single-user password auth for the MVP; TOTP is Phase 3. Put `user_id` on every row and scope queries from day one.
 
 **Consequences:** No migration pain later; minimal auth complexity now.
 
@@ -118,7 +118,7 @@
 
 **Context:** The owner explicitly chose a minimal MVP.
 
-**Decision:** No barcode, offline sync, health-platform sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native app, or geometry volume in the MVP. Each is post-MVP and evidence-gated.
+**Decision:** No barcode, offline sync, health-platform sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native iOS app, or geometry volume in the MVP. The Android NitroUI client is in scope; each other extra is post-MVP and evidence-gated.
 
 **Consequences:** Smaller surface, faster trustworthy core. Add extras only after real usage justifies them.
 
@@ -144,13 +144,13 @@
 
 ---
 
-## ADR-015 — NitroUI is not used for the PWA
+## ADR-015 — NitroUI is the Android client; Next.js is the web PWA
 
-**Context:** NitroUI (Callstack + Margelo, launched 2026-12-01) renders React into native iOS/Android views synchronously. Callstack's launch documentation says web support is planned but gives no date. The MVP must run on Android Chrome as a PWA.
+**Context:** NitroUI by Margelo (launched 2026-12-01) renders React into native iOS/Android views and has no web target. The owner explicitly chose it as the Android client and a hard dependency; the PWA remains the browser client.
 
-**Decision:** Do not use NitroUI in the MVP. Build the PWA with Next.js. Revisit NitroUI only if a native shell becomes justified, or if a web target ships and is proven.
+**Decision:** Build the web client with Next.js and the Android client with NitroUI. Keep both on the same API contract. Treat NitroUI as 0.x: pin the SDK, document gaps, and use app-local Nitro modules for missing camera/photo-picker and secure input features. Do not substitute React Native/Expo/Capacitor/WebView.
 
-**Consequences:** No native dependency; the PWA remains installable and instantly deployable. If a native shell is added later, the React/TypeScript components and API client can inform a port, but the renderer cannot be shared directly.
+**Consequences:** Two UI codebases and some duplicated API types; native Android camera/photo access; known 0.x gaps (no Android cookie jar, no official camera module, limited TextInput, no shared image cache) documented in `docs/NITROUI.md`. Upstream performance contributions are evidence-gated, not drive-by refactors.
 
 ---
 

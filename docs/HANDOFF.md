@@ -109,7 +109,7 @@ Gram-Lens/
 - Eval store: raw photos, raw VLM JSON, grounding trace, initial prediction, final correction, versions, tokens/cost/latency.
 - Deploy, backups, export/delete, privacy/terms, medical/allergen disclaimer, ED guardrails (Phase 1 exit).
 
-**Out of MVP:** barcode, offline sync, health sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native app, geometry volume, ingredient-level recipe builder.
+**Out of MVP:** barcode, offline sync, health sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native iOS app, geometry volume, ingredient-level recipe builder. The Android NitroUI client is in scope.
 
 ---
 

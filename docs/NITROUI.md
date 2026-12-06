@@ -10,6 +10,11 @@
 - Images, global `fetch`/`AbortController`, WebSocket, multipart with `fileUri`.
 - MMKV storage; no SQLite package (the API remains the source of truth).
 
+## Build evidence
+
+- Upstream `apps/example` Release APK built successfully on x86-64 Linux: arm64, 28,464 KB, ~14 MB stripped `libNitroUIRuntime.so`, 3m41s with cached dependencies.
+- Device install was blocked because the connected Pixel 8 Pro went offline; the APK build itself is verified.
+
 ## Blockers we had to work around
 
 | Gap | Evidence | App-local mitigation |

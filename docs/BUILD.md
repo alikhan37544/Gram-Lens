@@ -10,9 +10,9 @@
 - **PWA:** Next.js 16 (`apps/web`), React 19, TypeScript, App Router, hand-written CSS. Android Chrome is the target.
 - **API:** FastAPI (`apps/api`), Python 3.12+, SQLite (WAL), raw `sqlite3` for queries, Alembic for versioned migrations.
 - **Nutrition DB:** separate read-only `data/nutrition.db`, rebuilt by `scripts/build_nutrition_db.py`.
-- **NitroUI:** **not used.** As of 2026-12-01 it renders native iOS/Android views only; Callstack states web support is planned with no date. A PWA cannot run on it. Revisit only if a native shell is justified.
+- **Android:** **NitroUI by Margelo** is a hard dependency (`apps/android`, standalone Bun project). It does not target web; the PWA remains the web client. Do not substitute React Native/Expo/Capacitor/WebView. Known gaps and native-module workarounds are in `docs/NITROUI.md`.
 
-No barcode, offline sync, health sync, regional UI, restaurant DB, payments, multi-user, native app, geometry volume, or recipe builder.
+No barcode, offline sync, health sync, regional UI, restaurant DB, payments, multi-user, native iOS app, geometry volume, or recipe builder.
 
 ---
 

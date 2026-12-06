@@ -30,7 +30,7 @@ That combination is materially more accurate than a pure VLM, and it gets better
 
 ### What the MVP is not
 
-No barcode scanning, offline sync, Apple Health/Google Fit, Hindi/regional UI, restaurant menu database, payments, or native app. Those are post-MVP, each gated by measured value.
+No barcode scanning, offline sync, Apple Health/Google Fit, Hindi/regional UI, restaurant menu database, payments, or native iOS app. The Android NitroUI client is in scope. Other extras are post-MVP, each gated by measured value.
 
 ### Provider setup (current)
 
@@ -69,48 +69,13 @@ The measured smoke test (2×1024×768 images + 34 output tokens) cost **$0.00010
 | 1. Core MVP | 2 weeks (vertical slice) | End-to-end logging: capture → analyze → review → save → eval; privacy/export/delete |
 | 2. Accuracy/UX hardening | 3–4 weeks | Indian portion presets, matcher QA, label OCR, confidence, 30–50 meal gold set |
 | 3. Polish/reliability | 1–2 weeks | Optional TOTP, backups, monitoring, device testing, docs |
-| 4. Accuracy track / extras | ongoing | Geometry, personal recipes, barcode, native shell, multi-user — only if justified |
+| 4. Accuracy track / extras | ongoing | Geometry, personal recipes, barcode, native iOS shell, multi-user — only if justified |
 
 A usable slice should exist at the end of Phase 1 (~3 weeks from approval). Phase 2 is where it becomes trustworthy.
 
-### Current repo state (2026-12-06) — read this before handing off
+### Current repo state
 
-The repo is **plan/config only**. There is no application code yet. **`docs/HANDOFF.md` is the sole source of truth for current state**; this section is a snapshot, not a second source.
-
-**Exists:**
-
-- `README.md` — project intro + links.
-- `docs/GRAMLENS_PLAN.md` — this plan.
-- `docs/ENV.md` — env/provider contract (DeepInfra + MiMo + OpenCode Go).
-- `docs/API.md` — endpoint/error/idempotency/export/deletion contract.
-- `docs/DB.md` — canonical SQLite DDL + migration rules.
-- `docs/EVAL.md` — gold-set protocol, metrics, CIs, regression gate.
-- `docs/OPEN_QUESTIONS.md` — single owner/status table.
-- `docs/HANDOFF.md` — current state, verified facts, cleanup checklist, next tasks.
-- `docs/DECISIONS.md` — ADRs and locked decisions.
-- `docs/RUNBOOK.md` — deploy/migrate/seed/backup/rotate/outage/deletion.
-- `docs/PRIVACY.md`, `docs/TERMS.md`, `docs/MEDICAL_DISCLAIMER.md`, `docs/ED_GUARDRAILS.md` — draft copy.
-- `AGENTS.md` — coding-agent contract and guardrails.
-- `packages/contracts/stage1.schema.json` + `README.md` — canonical Stage 1 contract.
-- `data/README.md`, `evals/gold/` schema/example — data/gold-set scaffolding.
-- `LICENSE`, `NOTICE`, `.dockerignore`.
-- `.env.example` — committed template (fallback off).
-- `.env` — local, gitignored, mode 600; contains **real provider keys**.
-- `.gitignore` — ignores `.env`, local DBs, private data, photos, gold set.
-
-**Known mess / cleanup checklist:**
-
-1. **Rotate all three provider keys.** Real DeepInfra, MiMo Token Plan, and OpenCode Go keys are present in `.env` and have been read by agent/tool transcripts. Treat all as exposed. Revoke/rotate them in the respective dashboards, create new keys, and paste the new values into `.env` (mode `600`). Never print them in chat, logs, or commits.
-2. **Set provider defaults that actually work.** The committed template uses `VLM_FALLBACK_CHAIN=none`, `ALLOW_FALLBACKS=false`, `ALLOW_OPENCODE_GO=false`, and `SEARCH_PROVIDER=none`. The owner's personal `.env` currently opts in to `mimo,opencode_go` with both allow flags true; that is an explicit owner-only choice. Any shared/deployed instance must default to `none` and show the fallback consent screen. Do not leave old single-fallback/search placeholders; only `VLM_FALLBACK_CHAIN` and `SEARCH_PROVIDER` are canonical. If a fallback key is removed, drop it from the chain.
-3. **Keep `docs/ENV.md` in sync.** It is now rewritten with the verified DeepInfra/MiMo/OpenCode Go matrix; do not reintroduce unverified tax/card claims or personal payment advice.
-4. **Split envs when scaffolding.** Root `.env` for local scripts only; `apps/api/.env` for server secrets; `apps/web/.env.local` for `NEXT_PUBLIC_*` only. Do not mix server keys and public vars in one file long-term.
-5. **Keep handoff docs current.** `AGENTS.md`, `docs/HANDOFF.md`, `docs/DECISIONS.md`, `docs/ENV.md`, `docs/API.md`, `docs/DB.md`, and `docs/EVAL.md` are the contract set; update them whenever the provider contract, schema, scope, or next gate changes.
-6. **Add config validation.** Fail fast only when a selected provider is missing its key; reject `replace_me`/`CHANGE_ME`; allow an empty fallback chain and `search=none`; require `ALLOW_FALLBACKS=true` for any non-empty chain and `ALLOW_OPENCODE_GO=true` for Go; reject `OPENCODE_GO_MODEL` other than `deepseek-v4.1-flash`; require per-provider timeouts and `VLM_MAX_OUTPUT_TOKENS`.
-7. **Pin the provider contracts.** DeepInfra: `deepseek-ai/DeepSeek-V4.1-Flash-1017`, no `detail`, `reasoning_effort="none"`, JSON Schema, `max_tokens` explicit, images ≤20MB. MiMo: `mimo-v2.6-flash`, Token Plan base URL, same JSON/reasoning rules. OpenCode Go: `deepseek-v4.1-flash` only, `x-opencode-session`, coding-agent UA, same JSON/reasoning rules.
-
-**Verified smoke tests (already run):** DeepInfra 2×1024×768 + JSON Schema returned the correct OCR JSON at 1,016 prompt / 34 completion tokens (~$0.00011 promo). MiMo `mimo-v2.6-flash` returned the correct OCR JSON at 797 prompt (768 image) / 19 completion tokens. OpenCode Go `deepseek-v4.1-flash` returned the correct OCR JSON at 518 prompt / 13 completion tokens, billed to Go allowance.
-
-**Do not build the UI yet.** Phase 0 (benchmark spike) is the next gate. The handoff docs should be treated as the source of truth for any new coding agent.
+See `docs/HANDOFF.md` — the sole source of truth for current code, tests, and next tasks. This plan keeps only the research/architecture rationale and the roadmap.
 
 ---
 
@@ -133,7 +98,7 @@ The repo is **plan/config only**. There is no application code yet. **`docs/HAND
 | **MiMo V2.6 Flash** | 309B/15B MoE; omnimodal; 1M context; available on DeepInfra as `XiaomiMiMo/MiMo-V2.6-Flash`; Token Plan SG endpoint `https://token-plan-sgp.xiaomimimo.com/v1` accepts model **`mimo-v2.6-flash`**; public PAYG reference **$0.14/$0.28** | Alternate/fallback; Token Plan is credit-based and not intended as a public app backend. Vision + JSON Schema + `reasoning_effort="none"` verified; 1024×768 image = 768 image tokens |
 | **OpenCode Go (third fallback)** | `https://opencode.ai/inference/go/openai/v1`, model **`deepseek-v4.1-flash`**; Go subscription allowance; vision + JSON Schema + `reasoning_effort="none"` verified; 1024×768 → 518 prompt / 13 completion tokens; Go listing reports ZDR/no-training; coding-agent traffic/UA/session header expected | Third fallback only; **DeepSeek model only**; personal low-volume use; not a public app backend |
 | **Gemini 3.1 Flash-Lite** | **$0.25/$1.50**, cache $0.025; 1M context; MMMU-Pro 76.8 | External A/B only; not MVP |
-| **NitroUI** | Native iOS/Android only; **no web support** as of v0.3.0 | Not relevant to the PWA MVP; ignore until a native shell is justified |
+| **NitroUI** | Native Android/iOS; **no web support** as of 0.4.0 | Android client only; PWA stays Next.js. See `docs/NITROUI.md` |
 | **Expo** | SDK 58 era; `expo-image-manipulator` supports Web; Expo Camera supports Web | Viable native/universal fallback, but slower to ship than a PWA |
 
 **DeepInfra smoke test (2026-12-06):** a 2-image request with 1024×768 PNGs, `reasoning_effort="none"`, and a strict `json_schema` returned the correct OCR JSON with **1,016 prompt tokens** and **34 completion tokens**, estimated cost **$0.0001096** at promo pricing. This confirms the critical DeepInfra path: vision + JSON Schema + reasoning-off work together, and image token cost is lower than the earlier DeepSeek estimate.
@@ -268,7 +233,7 @@ The UI should not average these blindly. Use the highest-priority evidence and s
 
 **Out (post-MVP):**
 
-- Barcode scanning, offline sync, health-platform sync, Hindi/regional UI/voice, restaurant menu DB, payments/multi-user, native app, geometry volume, recipe builder.
+- Barcode scanning, offline sync, health-platform sync, Hindi/regional UI/voice, restaurant menu DB, payments/multi-user, native iOS app, geometry volume, recipe builder. The Android NitroUI client is in scope.
 
 ---
 
@@ -578,11 +543,11 @@ This enables:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/auth/login` | Password login; optional TOTP; sets HTTP-only session |
+| `POST` | `/api/auth/login` | Password login; sets HTTP-only session |
 | `POST` | `/api/auth/logout` | Clear session |
 | `POST` | `/api/meals/analyze` | Multipart photos + metadata; idempotency key; returns `202 {job_id, meal_id}` |
 | `GET` | `/api/jobs/{id}` | Progress: `uploaded → perceiving → grounding → calculating → done/failed` |
-| `GET` | `/api/meals/{id}` | Meal + items + totals; `?debug=1` is admin-only and redacted |
+| `GET` | `/api/meals/{id}` | Meal + items + totals |
 | `PATCH` | `/api/meals/{id}` | Save final items, grams, oil, note; stores corrections |
 | `GET` | `/api/meals/today` | Today’s meals + totals (user timezone) |
 | `GET` | `/api/meals` | History with pagination/filter |
@@ -594,9 +559,9 @@ This enables:
 | `GET` | `/api/export` | JSON/CSV export |
 | `DELETE` | `/api/me` | Delete account/data (single-user) |
 | `GET` | `/api/health` | Public `{"status":"ok"}` only; `/api/admin/health` is authenticated and redacted |
-| `GET` | `/api/admin/evals` | Protected eval list/dashboard |
 
-**Full contract:** `docs/API.md` (errors, idempotency, deletion/export, auth/TOTP, health surfaces).
+
+**Full contract:** `docs/API.md` (errors, idempotency, deletion/export, auth, health surfaces).
 
 **Analyze request metadata:**
 
@@ -638,7 +603,7 @@ This enables:
 
 **App DB (`app.db`)**
 
-- `users(id, email, password_hash, totp_secret, timezone, created_at)`
+- `users(id, email, password_hash, timezone, created_at)`
 - `user_profiles(user_id, goals_json, units, oil_default, dietary_json, privacy_json)`
 - `kitchenware(id, user_id, label, type, shape, diameter_cm, height_cm, volume_ml, volume_basis, fill_fraction, tare_weight_g, material, color, is_default, source, confidence, photo_path, version)`
 - `meals(id, user_id, eaten_at, local_date, title, note, status, scale_mode, oil_level, photo_paths_json, capture_meta_json, initial_prediction_json, user_corrected_items_json, totals_json, totals_range_json, prompt_version, provider, model, schema_version, db_version, cost_usd, latency_ms, created_at, updated_at, deleted_at)`
@@ -648,10 +613,10 @@ This enables:
 - `grounding_traces(id, meal_id, item_temp_id, tier, query, candidates_json, chosen_json, source_url, confidence, created_at)`
 - `personal_foods(id, user_id, normalized_name, display_name, brand, per_100g_json, portion_json, source, use_count, last_used_at, updated_at)`
 - `food_aliases(id, user_id, alias, food_id, source)`
-- `meal_templates(id, user_id, name, items_json, use_count, last_used_at)`
+
 - `corrections(id, meal_id, item_id, field, old_value, new_value, created_at)`
 - `jobs(id, meal_id, idempotency_key UNIQUE, status, stage, progress, attempts, heartbeat_at, provider, cost_usd, allowance_usd, error, created_at, updated_at)`
-- `schema_migrations(version, applied_at)`
+
 
 **Nutrition DB (`nutrition.db`, read-only)**
 
@@ -707,7 +672,7 @@ Use `PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_ti
 
 - Argon2id password hash + HTTP-only, Secure, SameSite=Lax session cookie.
 - Session idle 7 days / absolute 30 days; rotate on login; login rate limit 5/min.
-- Optional TOTP with `/auth/totp/setup` + `/auth/totp/verify`; encrypted at rest; recovery procedure in `docs/RUNBOOK.md`.
+- Phase 3 only: TOTP setup/verify, encrypted secret, recovery. Not implemented in the MVP.
 - All rows carry `user_id` from day one, even with one user.
 - CSRF protection for state-changing requests (same-site + token).
 
@@ -719,7 +684,7 @@ Use `PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_ti
 - Rate limits: analyze 10/hour, login 5/min; daily cost cap.
 - CSP, HSTS, CORS restricted to the app origin; no third-party scripts.
 - Dependency scanning (`pip-audit`, `npm audit`), lockfiles, Dependabot.
-- Sentry + structured logs with request_id/meal_id/stage/tokens/cost. Sentry: `send_default_pii=False`, request bodies disabled, `before_send` scrub for notes/OCR/keys. Do not log raw prompts/photos by default.
+- Structured logs with request_id/meal_id/stage/tokens/cost. Do not log raw prompts/photos by default; redact keys. An error-reporting SDK is optional/Phase 2.
 
 **Privacy/legal:**
 
@@ -1177,7 +1142,7 @@ Add API usage ~$0.06–$0.20 → **~$5.1–$7.2/month** all-in for one user. Hos
 ### Decisions locked from your answers
 
 - **Single-user** at launch; still design `user_id` and per-user scoping.
-- **Android Chrome PWA**; no native app for MVP.
+- **Android Chrome PWA + NitroUI Android client**; no native iOS app for MVP.
 - **No deadline; quality first**; usable slice after Phase 1, trustworthy after Phase 2.
 - **Scale optional**; OCR or manual entry; sanity checks; no hard dependency.
 - **Home-cooked Indian meals**; katori/bowl/roti presets and recipe grounding.

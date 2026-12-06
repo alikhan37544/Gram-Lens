@@ -26,7 +26,7 @@ MVP loop:
   → save + eval record
 ```
 
-**Do not build:** barcode, offline sync, Apple Health/Google Fit, Hindi/regional UI, restaurant menu DB, payments, multi-user, native app, or geometry volume in the MVP. Those are post-MVP and evidence-gated.
+**Do not build:** barcode, offline sync, Apple Health/Google Fit, Hindi/regional UI, restaurant menu DB, payments, multi-user, native **iOS** app, or geometry volume in the MVP. The Android NitroUI client is explicitly in scope; other native shells are post-MVP and evidence-gated.
 
 ---
 
