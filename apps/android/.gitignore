@@ -1,0 +1,15 @@
+node_modules/
+.nitro/
+.DS_Store
+*.tsbuildinfo
+**/xcuserdata/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/**/build/
+android/**/.cxx/
+android/app/debug.keystore
+android/app/*.jks
+android/app/*.keystore
+ios/build/
+ios/Pods/

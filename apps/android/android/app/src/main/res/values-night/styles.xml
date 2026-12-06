@@ -1,0 +1,7 @@
+<resources>
+  <style name="NitroUITheme" parent="Theme.Material3.Light.NoActionBar">
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:windowBackground">#fbf7ef</item>
+  </style>
+</resources>
