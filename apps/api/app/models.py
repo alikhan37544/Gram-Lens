@@ -195,6 +195,10 @@ class PatchMealRequest(BaseModel):
     items: list[PatchItem] = Field(default_factory=list, max_length=64)
 
 
+class RepeatMealRequest(BaseModel):
+    eaten_at: str | None = None
+
+
 class FoodSearchItem(BaseModel):
     id: str
     name: str

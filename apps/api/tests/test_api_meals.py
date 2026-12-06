@@ -92,6 +92,53 @@ def test_today_and_list(client: TestClient) -> None:
     assert listed[0]["totals_range"]["kcal"][1] >= listed[0]["totals"]["kcal"]
 
 
+def test_repeat_meal_copies_items_without_photos_or_provider_call(
+    client: TestClient,
+) -> None:
+    csrf = login(client)
+    analyzed = analyze_meal(client, csrf)
+    source_id = analyzed["response"].json()["meal_id"]
+    source = meal_for(client, source_id)
+
+    response = client.post(
+        f"/api/meals/{source_id}/repeat",
+        json={},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 201, response.text
+    repeated = response.json()
+    assert repeated["id"] != source_id
+    assert repeated["status"] == "review"
+    assert repeated["title"] == source["title"]
+    assert len(repeated["items"]) == len(source["items"])
+    assert repeated["totals"]["kcal"] == source["totals"]["kcal"]
+    assert repeated["photos"] == []
+    assert repeated["cost_usd"] == 0
+    assert repeated["provider"] is None
+    for item in repeated["items"]:
+        assert item["grams"] > 0
+        assert item["per_100g"]
+
+    # The original still owns its photos and is unchanged.
+    assert len(meal_for(client, source_id)["items"]) == len(source["items"])
+    assert len(meal_for(client, source_id)["photos"]) == len(source["photos"])
+
+
+def test_repeat_meal_needs_csrf_and_rejects_unknown_meal(
+    client: TestClient,
+) -> None:
+    csrf = login(client)
+    analyzed = analyze_meal(client, csrf)
+    meal_id = analyzed["response"].json()["meal_id"]
+    assert client.post(f"/api/meals/{meal_id}/repeat", json={}).status_code == 403
+    missing = client.post(
+        "/api/meals/meal_missing/repeat",
+        json={},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert missing.status_code == 404
+
+
 def test_delete_meal_soft_deletes_and_purges_children(client: TestClient) -> None:
     csrf = login(client)
     analyzed = analyze_meal(client, csrf)

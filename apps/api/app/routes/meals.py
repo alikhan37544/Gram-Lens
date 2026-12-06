@@ -27,6 +27,7 @@ from app.models import (
     MealOut,
     MealsResponse,
     PatchMealRequest,
+    RepeatMealRequest,
     TodayResponse,
 )
 from app.providers.mock import mock_stage1_payload
@@ -906,6 +907,99 @@ def patch_meal(
         meal = repo.get_meal(conn, meal_id, user["id"])
         assert meal is not None
         payload = serialize_meal(conn, meal, settings)
+    return MealOut(**payload)
+
+
+@router.post("/{meal_id}/repeat", response_model=MealOut, status_code=201)
+def repeat_meal(
+    request: Request,
+    response: Response,
+    meal_id: str,
+    body: RepeatMealRequest | None = None,
+    user: dict = Depends(require_user),  # noqa: B008
+    _csrf: None = Depends(require_csrf),  # noqa: B008
+) -> MealOut:
+    """Copy a reviewed meal to now (or a chosen time) with the same items.
+
+    The copy is a fresh review draft: photos stay with the original evidence,
+    and no provider call or evaluation record is created.
+    """
+
+    del response
+    settings = request.app.state.settings
+    tz_name = user.get("timezone") or settings.timezone
+    with database.transaction(settings) as conn:
+        source = repo.get_meal(conn, meal_id, user["id"])
+        if source is None:
+            raise AppError("not_found", "Meal not found.", status_code=404)
+        rows = repo.list_meal_items(conn, meal_id)
+        if source["status"] in {"processing", "failed"} or not rows:
+            raise AppError(
+                "bad_request",
+                "Only a meal with reviewed items can be logged again.",
+                status_code=400,
+            )
+        if body and body.eaten_at:
+            try:
+                eaten_at = parse_datetime(body.eaten_at, tz_name)
+            except ValueError as exc:
+                raise AppError(
+                    "bad_request", "eaten_at must be ISO-8601.", status_code=400
+                ) from exc
+        else:
+            eaten_at = datetime.now(ZoneInfo(tz_name))
+        new_meal_id = new_id("meal")
+        repo.create_meal(
+            conn,
+            {
+                "id": new_meal_id,
+                "user_id": user["id"],
+                "eaten_at": eaten_at.isoformat(timespec="seconds"),
+                "local_date": local_date_for(eaten_at, tz_name),
+                "title": source.get("title"),
+                "status": "review",
+                "scale_mode": source.get("scale_mode") or "auto",
+                "oil_level": source.get("oil_level") or "standard",
+                "capture_meta": {"repeat_of": meal_id},
+            },
+        )
+        for row in rows:
+            repo.insert_meal_item(
+                conn,
+                {
+                    "id": new_id("mi"),
+                    "meal_id": new_meal_id,
+                    "temp_id": row["temp_id"],
+                    "name": row["name"],
+                    "brand": row.get("brand"),
+                    "grams": row["grams"],
+                    "grams_low": row.get("grams_low"),
+                    "grams_high": row.get("grams_high"),
+                    "unit": row.get("unit"),
+                    "per_100g": json_loads(row.get("per_100g_json"), {}) or {},
+                    "source": row.get("source"),
+                    "source_id": row.get("source_id"),
+                    "eaten_fraction": row.get("eaten_fraction") or 1.0,
+                    "evidence": row.get("evidence"),
+                    "confidence": row.get("confidence"),
+                    "oil_delta_g": row.get("oil_delta_g") or 0,
+                    "oil_basis": row.get("oil_basis") or "unknown",
+                    "cooking_method": row.get("cooking_method"),
+                    "state": row.get("state"),
+                },
+            )
+        repo.update_meal(
+            conn,
+            new_meal_id,
+            user["id"],
+            {
+                "totals_json": source.get("totals_json"),
+                "totals_range_json": source.get("totals_range_json"),
+            },
+        )
+        copied = repo.get_meal(conn, new_meal_id, user["id"])
+        assert copied is not None
+        payload = serialize_meal(conn, copied, settings)
     return MealOut(**payload)
 
 
