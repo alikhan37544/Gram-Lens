@@ -39,7 +39,9 @@ Gram-Lens/
 └── README.md, AGENTS.md, LICENSE, NOTICE
 ```
 
-**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug APK build, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). Counts are intentionally omitted; run the commands.
+**Verified locally:** API pytest, web vitest/typecheck/lint/build, Android `tsc` + debug and unsigned release APK builds, `make data`, `make eval`, and the local smoke flow (login → demo meal → today). Counts are intentionally omitted; run the commands.
+
+**Not verified here:** live provider calls (keys should be rotated first), Android install/run on a device (the connected device was offline), and `docker build` (no Docker daemon in this environment). The Dockerfile flag and the nutrition build command were verified directly.
 
 **Git state:** `main` has small, logical commits and is pushed to `origin`. The old monolithic checkpoint is preserved on `backup/monolithic-411c507` and tag `checkpoint/2026-12-06`. `.env`, `Photo-Samples/`, `data/private/`, and `*.db` are gitignored; a secret scan ran before the first push.
 
