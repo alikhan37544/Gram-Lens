@@ -105,3 +105,12 @@ def test_analyze_rejects_bad_metadata_and_bad_images(client: TestClient) -> None
     )
     assert response.status_code == 400
     assert "JPEG" in response.json()["error"]["message"]
+
+
+def test_analyze_honours_capture_oil_level(client: TestClient) -> None:
+    csrf = login(client)
+    result = analyze_meal(client, csrf, oil_level="rich")
+    assert result["response"].status_code == 202, result["response"].text
+    meal_id = result["response"].json()["meal_id"]
+    meal = meal_for(client, meal_id)
+    assert meal["oil_level"] == "rich"

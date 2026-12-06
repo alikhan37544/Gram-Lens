@@ -228,7 +228,9 @@ async def analyze(
                 "note": metadata.note,
                 "status": "processing",
                 "scale_mode": metadata.scale_mode,
-                "oil_level": profile.get("oil_default") or "standard",
+                "oil_level": metadata.oil_level
+                or profile.get("oil_default")
+                or "standard",
                 "capture_meta": {"metadata": metadata.model_dump(mode="json")},
             },
         )
@@ -670,6 +672,12 @@ def patch_meal(
         meal = repo.get_meal(conn, meal_id, user["id"])
         if meal is None:
             raise AppError("not_found", "Meal not found.", status_code=404)
+        if meal["status"] == "processing":
+            raise AppError(
+                "conflict",
+                "This meal is still being analyzed. Wait for it to finish before editing.",
+                status_code=409,
+            )
         initial = json_loads(meal.get("initial_prediction_json"), {}) or {}
         grounding_items = (initial.get("grounding") or {}).get("items") or []
         grounding_map = {

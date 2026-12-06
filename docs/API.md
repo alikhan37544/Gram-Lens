@@ -43,6 +43,7 @@ This document is the contract. If code diverges, fix the code.
     {"photo_id": "p4", "role": "label"}
   ],
   "scale_mode": "auto|cumulative|direct|manual|none",
+  "oil_level": "light|standard|rich",
   "manual_weights": [{"temp_id_or_hint": "dal", "grams": 180}],
   "kitchenware_ids": ["plate_white_26", "katori_steel_150"],
   "idempotency_key": "uuid"
@@ -58,6 +59,7 @@ Response `202`:
 - `idempotency_key` is unique per user. A repeat returns the same job/meal (HTTP 200) rather than creating a second meal.
 - If the key is reused with a different payload, return `409 idempotency_conflict`.
 - Save photos before enqueueing; include a thumbnail path.
+- `oil_level` is optional; when omitted, the profile default is used. It is a capture-time starting value; review corrections still use `PATCH`.
 - Max 8 photos only for scale mode; otherwise max 4.
 
 ### `POST /api/meals/demo`
@@ -104,7 +106,7 @@ Returns the saved/draft meal, item cards, totals, ranges, confidence, and provid
 
 ### `PATCH /api/meals/{meal_id}`
 
-Body: final `items[]`, `oil_level`, `note`, `kitchenware_overrides`, `eaten_at`. Stores `user_corrected_items_json`, computes the diff, updates personal cache, and returns the saved meal.
+Body: final `items[]`, `oil_level`, `note`, `kitchenware_overrides`, `eaten_at`. Stores `user_corrected_items_json`, computes the diff, updates personal cache, and returns the saved meal. Returns `409 conflict` while the meal is still processing, so edits cannot be overwritten by the pipeline.
 
 ### `GET /api/meals/today?tz=Asia/Kolkata`
 

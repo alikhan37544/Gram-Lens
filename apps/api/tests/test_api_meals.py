@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from app.db import database
 from tests.conftest import login
 from tests.helpers import analyze_meal, meal_for
 
@@ -232,3 +233,21 @@ def test_personal_food_create_and_search(client: TestClient) -> None:
     search = client.get("/api/foods/search", params={"q": "dal"})
     assert search.status_code == 200
     assert any(item["id"] == food["id"] for item in search.json()["items"])
+
+
+def test_patch_is_rejected_while_processing(client: TestClient) -> None:
+    csrf = login(client)
+    analyzed = analyze_meal(client, csrf)
+    meal_id = analyzed["response"].json()["meal_id"]
+    settings = client.app.state.settings
+    with database.transaction(settings) as conn:
+        conn.execute(
+            "UPDATE meals SET status = 'processing' WHERE id = ?", (meal_id,)
+        )
+    response = client.patch(
+        f"/api/meals/{meal_id}",
+        json={"items": []},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "conflict"

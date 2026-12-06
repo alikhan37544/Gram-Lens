@@ -54,6 +54,7 @@ class AnalyzeMetadata(BaseModel):
     eaten_at: str | None = None
     photos: list[PhotoInput] = Field(default_factory=list, max_length=8)
     scale_mode: ScaleMode = "auto"
+    oil_level: OilLevel | None = None
     manual_weights: list[ManualWeight] = Field(default_factory=list, max_length=16)
     kitchenware_ids: list[str] = Field(default_factory=list, max_length=16)
     idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)

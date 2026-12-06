@@ -18,6 +18,7 @@ def analyze_meal(
     note: str = "Maa's dal, 1 katori rice and 2 rotis",
     key: str | None = None,
     photos: int = 1,
+    oil_level: str | None = None,
 ) -> dict[str, Any]:
     metadata = {
         "note": note,
@@ -25,6 +26,8 @@ def analyze_meal(
         "scale_mode": "auto",
         "idempotency_key": key or str(uuid.uuid4()),
     }
+    if oil_level is not None:
+        metadata["oil_level"] = oil_level
     files = [
         ("photos", (f"meal{i}.png", png_image((200 + i, 180, 120)), "image/png"))
         for i in range(photos)
