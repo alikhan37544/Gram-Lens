@@ -151,14 +151,65 @@ def _find_scale_reading(stage1: dict[str, Any], item: dict[str, Any]) -> dict[st
     return None
 
 
+def _label_has_nutrition(label: dict[str, Any]) -> bool:
+    per_100g = label.get("per_100g") or {}
+    per_serving = label.get("per_serving") or {}
+    return bool(
+        per_100g.get("energy_kcal") is not None
+        or per_serving.get("energy_kcal") is not None
+    )
+
+
 def _find_label(stage1: dict[str, Any], item: dict[str, Any]) -> dict[str, Any] | None:
     label_id = item.get("label_id")
     temp_id = item.get("temp_id")
     for label in stage1.get("label_ocr") or []:
-        if label_id and label.get("label_id") == label_id and label.get("net_weight_g"):
+        usable = bool(label.get("net_weight_g")) or _label_has_nutrition(label)
+        if not usable:
+            continue
+        if label_id and label.get("label_id") == label_id:
             return label
-        if temp_id and label.get("item_temp_id") == temp_id and label.get("net_weight_g"):
+        if temp_id and label.get("item_temp_id") == temp_id:
             return label
+    return None
+
+
+def _label_per_100g(label: dict[str, Any]) -> dict[str, float] | None:
+    """Normalize a label's nutrition to per-100g, including kJ → kcal."""
+    keys = (
+        "energy_kcal",
+        "protein_g",
+        "carb_g",
+        "fat_g",
+        "fiber_g",
+        "sugar_g",
+        "sodium_mg",
+        "sat_fat_g",
+        "trans_fat_g",
+    )
+
+    def clean(source: dict[str, Any]) -> dict[str, float]:
+        out = {
+            key: float(source[key])
+            for key in keys
+            if isinstance(source.get(key), (int, float))
+        }
+        if str(label.get("energy_basis")) == "kJ" and "energy_kcal" in out:
+            out["energy_kcal"] = out["energy_kcal"] / 4.184
+        return out
+
+    per_100g = label.get("per_100g") or {}
+    if per_100g and per_100g.get("energy_kcal") is not None:
+        return clean(per_100g)
+
+    per_serving = label.get("per_serving") or {}
+    serving_g = float(label.get("serving_size_g") or 0)
+    if per_serving and per_serving.get("energy_kcal") is not None and serving_g > 0:
+        factor = 100.0 / serving_g
+        return {
+            key: value * factor
+            for key, value in clean(per_serving).items()
+        }
     return None
 
 
@@ -234,7 +285,7 @@ def _resolve_mass(
         }
 
     label = _find_label(stage1, item)
-    if label:
+    if label and label.get("net_weight_g"):
         grams = float(label["net_weight_g"])
         label_fraction = label.get("fraction_eaten")
         if label_fraction is not None:
@@ -332,6 +383,10 @@ def run_stage2(
     nutrition = NutritionDB(settings.nutrition_db_path)
     grounded: list[dict[str, Any]] = []
     warnings: list[str] = list(stage1.get("warnings") or [])
+    leftovers = stage1.get("leftovers") or {}
+    leftover_fraction = 1.0
+    if leftovers.get("present") and leftovers.get("fraction_eaten") is not None:
+        leftover_fraction = clamp(float(leftovers["fraction_eaten"]), 0.0, 1.0)
 
     for item in stage1.get("items") or []:
         temp_id = str(item.get("temp_id") or new_id("temp"))
@@ -341,6 +396,26 @@ def run_stage2(
             [*personal, *nutrition_candidates], key=lambda cand: cand["score"], reverse=True
         )[:5]
         best = candidates[0] if candidates else None
+
+        label = _find_label(stage1, item)
+        label_macros = _label_per_100g(label) if label else None
+        if label is not None and label_macros:
+            label_candidate = {
+                "id": f"label:{label.get('label_id') or temp_id}",
+                "kind": "label",
+                "name": label.get("product_name") or item.get("canonical_name") or "Packaged item",
+                "source": "label",
+                "source_id": label.get("label_id"),
+                "source_label": "Nutrition label",
+                "per_100g": label_macros,
+                "baseline_oil_g_per_100g": 0.0,
+                "oil_basis": "included",
+                "confidence": float(label.get("confidence") or 0.8),
+                "score": 1.0,
+            }
+            candidates = [label_candidate, *candidates]
+            best = label_candidate
+
         mass = _resolve_mass(
             stage1=stage1,
             item=item,
@@ -348,8 +423,14 @@ def run_stage2(
             kitchenware=kitchenware,
             nutrition=nutrition,
         )
+        if leftover_fraction < 1.0:
+            mass["eaten_fraction"] = round(
+                clamp(float(mass["eaten_fraction"]) * leftover_fraction, 0.0, 1.0), 3
+            )
         warnings.extend(mass["warnings"])
         flags = list(mass["flags"])
+        if leftover_fraction < 1.0:
+            flags.append("leftover_adjustment")
 
         if best is None or float(best["score"]) < LOW_SCORE:
             tier = "unresolved"
@@ -390,9 +471,13 @@ def run_stage2(
             )
             per_100g = best.get("per_100g") or {}
             tier = (
-                "personal"
-                if best.get("source") == "personal"
-                else ("recipe" if best.get("kind") == "recipe" else "food")
+                "label"
+                if best.get("kind") == "label"
+                else (
+                    "personal"
+                    if best.get("source") == "personal"
+                    else ("recipe" if best.get("kind") == "recipe" else "food")
+                )
             )
             grounded_item = {
                 "temp_id": temp_id,

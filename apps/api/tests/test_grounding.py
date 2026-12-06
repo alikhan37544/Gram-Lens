@@ -288,6 +288,59 @@ def test_mass_priority_and_kitchenware(settings: Settings) -> None:
     assert by_id["i4"]["eaten_fraction"] == 0.5
 
 
+def test_label_nutrition_and_leftovers_are_used(settings: Settings) -> None:
+    user, meal = seed_meal(settings)
+    stage1 = stage1_payload(
+        [stage1_item("i1", "unmatched packaged bar", label_id="lab1")],
+        label_ocr=[
+            {
+                "label_id": "lab1",
+                "item_temp_id": "i1",
+                "photo_id": "p1",
+                "present": True,
+                "product_name": "Protein bar",
+                "brand": "Test",
+                "net_weight_g": 60.0,
+                "serving_size_g": 60.0,
+                "servings_per_pack": 1.0,
+                "per_100g": {
+                    "energy_kcal": 400.0,
+                    "protein_g": 30.0,
+                    "carb_g": 40.0,
+                    "fat_g": 12.0,
+                    "fiber_g": 8.0,
+                    "sugar_g": 5.0,
+                    "sodium_mg": 300.0,
+                    "sat_fat_g": 3.0,
+                    "trans_fat_g": 0.0,
+                },
+                "per_serving": {},
+                "energy_basis": "kcal",
+                "fraction_eaten": None,
+                "confidence": 0.95,
+                "raw_text": "fixture",
+            }
+        ],
+        leftovers={"present": True, "fraction_eaten": 0.8, "notes": "half left"},
+    )
+    with database.transaction(settings) as conn:
+        kitchenware = repo.list_kitchenware(conn, user["id"])
+        result = run_stage2(
+            conn,
+            settings,
+            user_id=user["id"],
+            meal_id=meal["id"],
+            stage1=stage1,
+            metadata={},
+            kitchenware=kitchenware,
+        )
+    item = result["items"][0]
+    assert item["source"] == "label"
+    assert item["per_100g"]["energy_kcal"] == 400.0
+    assert item["eaten_fraction"] == 0.8
+    assert "leftover_adjustment" in item["flags"]
+
+
 def test_nutrition_db_missing_returns_unresolved(settings: Settings) -> None:
     settings = settings.model_copy(update={"nutrition_db_path": settings.data_dir / "missing.db"})
     user, meal = seed_meal(settings)
