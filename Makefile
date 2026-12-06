@@ -3,8 +3,9 @@ SHELL := /bin/bash
 
 PY := uv run
 WEB := pnpm --filter @gramlens/web
+BUN ?= $(HOME)/.bun/bin/bun
 
-.PHONY: help install data seed dev dev-api dev-web test test-api test-web lint lint-api lint-web check smoke-providers eval migrate auth-password build clean
+.PHONY: help install data seed dev dev-api dev-web test test-api test-web lint lint-api lint-web check smoke-providers eval migrate auth-password build clean android-typecheck android-build
 
 help:
 	@echo "GramLens targets:"
@@ -18,6 +19,8 @@ help:
 	@echo "  make eval             Gold-set metrics/regression gate"
 	@echo "  make migrate          Apply Alembic migrations"
 	@echo "  make auth-password    Generate an Argon2id hash for APP_PASSWORD_HASH"
+	@echo "  make android-typecheck Typecheck the NitroUI Android client"
+	@echo "  make android-build    Build the Android debug APK"
 
 install:
 	uv sync
@@ -76,6 +79,12 @@ auth-password:
 
 build:
 	$(WEB) build
+
+android-typecheck:
+	cd apps/android && $(BUN) run typecheck
+
+android-build:
+	cd apps/android && $(BUN) run android --build-only
 
 clean:
 	rm -rf .pytest_cache .ruff_cache .mypy_cache apps/web/.next
