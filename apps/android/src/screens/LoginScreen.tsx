@@ -49,16 +49,14 @@ export function LoginScreen() {
 
   async function saveServer() {
     setServerNote('')
-    const normalized = serverDraft.trim()
-    if (!/^https?:\/\//i.test(normalized)) {
-      setServerNote('Use a full URL beginning with http:// or https://')
-      return
-    }
     setBusy(true)
     try {
-      await changeBaseUrl(normalized)
+      const saved = await changeBaseUrl(serverDraft)
+      setServerDraft(saved)
       setServerNote('Server updated.')
       setShowServer(false)
+    } catch (caught) {
+      setServerNote(caught instanceof Error ? caught.message : 'Could not switch servers.')
     } finally {
       setBusy(false)
     }
@@ -124,7 +122,7 @@ export function LoginScreen() {
               <View layout={{ gap: 10 }}>
                 <Field
                   label="API base URL"
-                  help="Android emulator: http://10.0.2.2:8000/api. Physical device: the computer's LAN IP, for example http://192.168.1.20:8000/api."
+                  help="Android emulator: http://10.0.2.2:8000/api. Physical device: the computer's LAN IP, for example http://192.168.1.20:8000/api. Must end in /api; the app checks /api/health before saving."
                 >
                   <TextInput
                     defaultValue={serverDraft}

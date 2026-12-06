@@ -2,6 +2,7 @@ import { Image, Text, View } from 'nitro-ui-renderer'
 import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { AppProvider, useApp } from './state/AppContext'
 import { LoginScreen } from './screens/LoginScreen'
+import { ServerUnreachableScreen } from './screens/ServerUnreachableScreen'
 import { MainScreen } from './screens/MainScreen'
 import { ProcessingScreen } from './screens/ProcessingScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
@@ -44,6 +45,7 @@ function Root() {
 
   if (status === 'loading') return <Splash />
   if (status === 'anonymous') return <LoginScreen />
+  if (status === 'unreachable') return <ServerUnreachableScreen />
 
   return (
     <NavigationContainer>

@@ -6,31 +6,48 @@ import { MMKV } from 'nitro-mmkv'
  */
 const store = new MMKV({ id: 'gramlens' })
 
-const DEFAULT_API_BASE = 'http://10.0.2.2:8000/api'
+export const DEFAULT_API_BASE = 'http://10.0.2.2:8000/api'
 
-export function normalizeApiBase(value: string): string {
-  const trimmed = value.trim().replace(/\/+$/, '')
-  if (!trimmed) return DEFAULT_API_BASE
-  if (!/^https?:\/\/[^/\s]+/i.test(trimmed)) return DEFAULT_API_BASE
-  return trimmed
+export type ApiBaseResult = { ok: true; value: string } | { ok: false; error: string }
+
+/**
+ * Validates a user-entered API base. A bare host gets `/api` appended; any
+ * other path is rejected instead of being replaced by the emulator default.
+ */
+export function normalizeApiBase(value: string): ApiBaseResult {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return { ok: false, error: 'Enter the server address, for example http://10.0.2.2:8000/api.' }
+  }
+  const withoutSlash = trimmed.replace(/\/+$/, '')
+  const match = /^(https?):\/\/([^/?#\s]+)(\/[^?#\s]*)?$/i.exec(withoutSlash)
+  if (!match) {
+    return { ok: false, error: 'Use a full http:// or https:// address without spaces.' }
+  }
+  const path = match[3] ?? ''
+  if (!path || path === '/') return { ok: true, value: `${withoutSlash}/api` }
+  if (path.toLowerCase() === '/api') return { ok: true, value: `${match[1].toLowerCase()}://${match[2]}/api` }
+  return {
+    ok: false,
+    error: 'The address must end in /api (for example http://192.168.1.20:8000/api).',
+  }
 }
 
 export function getApiBase(): string {
-  return normalizeApiBase(store.getString('api_base') ?? DEFAULT_API_BASE)
+  const stored = store.getString('api_base')
+  if (!stored) return DEFAULT_API_BASE
+  const normalized = normalizeApiBase(stored)
+  // Stored values are validated before saving; legacy bare hosts get /api.
+  return normalized.ok ? normalized.value : DEFAULT_API_BASE
 }
 
+/** Saves an already validated base. Throws rather than silently falling back. */
 export function setApiBase(value: string): string {
   const normalized = normalizeApiBase(value)
-  store.set('api_base', normalized)
-  return normalized
+  if (!normalized.ok) throw new Error(normalized.error)
+  store.set('api_base', normalized.value)
+  return normalized.value
 }
-
-export function resetApiBase(): string {
-  store.remove('api_base')
-  return DEFAULT_API_BASE
-}
-
-export { DEFAULT_API_BASE }
 
 export function readString(key: string, fallback = ''): string {
   return store.getString(key) ?? fallback
@@ -45,17 +62,5 @@ export function readBool(key: string, fallback = false): boolean {
 }
 
 export function writeBool(key: string, value: boolean): void {
-  store.set(key, value)
-}
-
-export function removeKey(key: string): void {
-  store.remove(key)
-}
-
-export function readNumber(key: string, fallback = 0): number {
-  return store.getNumber(key) ?? fallback
-}
-
-export function writeNumber(key: string, value: number): void {
   store.set(key, value)
 }

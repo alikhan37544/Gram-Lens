@@ -1,9 +1,4 @@
-import {
-  getApiBase,
-  normalizeApiBase,
-  readString,
-  writeString,
-} from '../lib/storage'
+import { getApiBase, readString, writeString } from '../lib/storage'
 import type {
   AnalyzeResponse,
   ApiErrorBody,
@@ -134,13 +129,28 @@ function isUnsafe(method: string): boolean {
   return !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())
 }
 
+/**
+ * The app registers this once in AppContext. A 401 (expired session) clears
+ * the cookie jar and returns to the login screen instead of dead-ending every
+ * screen with "Authentication required."
+ */
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
 export type RequestOptions = {
   method?: string
   body?: unknown
   headers?: Record<string, string>
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+  retryOnCsrf = true,
+): Promise<T> {
   const base = getApiBase()
   const method = (options.method ?? 'GET').toUpperCase()
   const headers: Record<string, string> = {
@@ -190,15 +200,60 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!response.ok) {
     const body = payload as ApiErrorBody | undefined
+    const code = body?.error?.code ?? `http_${response.status}`
+
+    if (response.status === 401) {
+      unauthorizedHandler?.()
+    }
+
+    // A stale CSRF token (server restart or rotated secret) fails once; refresh
+    // and replay the write exactly once. Never loop.
+    if (response.status === 403 && retryOnCsrf && isUnsafe(method)) {
+      let refreshed = false
+      try {
+        await refreshCsrf()
+        refreshed = true
+      } catch {
+        // Surface the original 403; the refresh failure adds no useful detail.
+      }
+      if (refreshed) return apiRequest<T>(path, options, false)
+    }
+
     throw new ApiError(
       response.status,
-      body?.error?.code ?? `http_${response.status}`,
+      code,
       body?.error?.message ?? `Request failed (HTTP ${response.status}).`,
       body?.error?.retryable ?? (response.status >= 500 || response.status === 429),
       body?.error?.request_id,
     )
   }
   return payload as T
+}
+
+/** Reachability probe for a not-yet-saved base URL. Never writes the setting. */
+export async function probeServer(base: string): Promise<void> {
+  let response: NativeFetchResponse
+  try {
+    response = await nativeFetch(`${base}/health`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      'network_error',
+      `Could not reach ${base}. Check the address and that the API is running.`,
+      true,
+    )
+  }
+  await response.text()
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      'health_failed',
+      `${base} answered HTTP ${response.status}. Check that this is the GramLens API.`,
+    )
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -363,8 +418,4 @@ export async function analyzeMeal(input: AnalyzeInput): Promise<AnalyzeResponse>
     method: 'POST',
     body: form,
   })
-}
-
-export function normalizeBaseForDisplay(value: string): string {
-  return normalizeApiBase(value)
 }
