@@ -4,7 +4,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type ChangeEvent,
   type MouseEvent,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -14,12 +13,14 @@ import { Disclaimer } from "@/components/Disclaimer";
 import { FoodSearchSheet } from "@/components/FoodSearchSheet";
 import {
   AlertIcon,
+  CheckIcon,
   ChevronLeftIcon,
   ClockIcon,
   InfoIcon,
   LeafIcon,
   LockIcon,
   PlusIcon,
+  RefreshIcon,
   SearchIcon,
   SparklesIcon,
   TrashIcon,
@@ -34,6 +35,7 @@ import {
   getMeal,
   getProfile,
   patchMeal,
+  repeatMeal,
 } from "@/lib/api";
 import { FLASH_STORAGE_KEY } from "@/lib/constants";
 import { newId } from "@/lib/ids";
@@ -72,7 +74,6 @@ import type {
 } from "@/lib/types";
 import styles from "./review.module.css";
 
-type ItemOilChoice = OilLevel | "meal";
 type SheetMode = "swap" | "add" | null;
 
 interface EditableItem {
@@ -100,7 +101,6 @@ interface EditableItem {
   flags: string[];
   evidence: string | null;
   foodId: string | null;
-  oilLevelOverride: ItemOilChoice;
   removed: boolean;
   isNew: boolean;
   isSwapped: boolean;
@@ -158,7 +158,6 @@ function toEditableItems(meal: Meal): EditableItem[] {
     flags: item.flags ?? [],
     evidence: item.evidence ?? null,
     foodId: item.source_id ?? null,
-    oilLevelOverride: "meal",
     removed: false,
     isNew: false,
     isSwapped: false,
@@ -256,6 +255,7 @@ export function MealReview({ mealId }: { mealId: string }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [repeating, setRepeating] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [checking, setChecking] = useState(false);
   const [sheetMode, setSheetMode] = useState<SheetMode>(null);
@@ -406,8 +406,7 @@ export function MealReview({ mealId }: { mealId: string }) {
         flags: food.source === "label" ? ["label_used"] : [],
         evidence: "Added by you from food search.",
         foodId: food.id,
-        oilLevelOverride: "meal",
-        removed: false,
+            removed: false,
         isNew: true,
         isSwapped: false,
       };
@@ -598,10 +597,6 @@ export function MealReview({ mealId }: { mealId: string }) {
           patch.food_id = item.foodId;
           changed = true;
         }
-        if (item.oilLevelOverride !== "meal") {
-          patch.oil_level = item.oilLevelOverride;
-          changed = true;
-        }
         return changed ? [patch] : [];
       });
 
@@ -627,6 +622,30 @@ export function MealReview({ mealId }: { mealId: string }) {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const repeat = async () => {
+    if (!meal || repeating) return;
+    setRepeating(true);
+    setSaveError("");
+    try {
+      const copy = await repeatMeal(meal.id);
+      try {
+        window.sessionStorage.setItem(
+          FLASH_STORAGE_KEY,
+          "Logged again. Edit today's copy if the portion was different.",
+        );
+      } catch {
+        // Storage may be disabled; navigation still works.
+      }
+      router.push(`/meals/${copy.id}`);
+    } catch (repeatFailure) {
+      setSaveError(
+        friendlyApiError(repeatFailure, "Couldn't log this meal again."),
+      );
+    } finally {
+      setRepeating(false);
     }
   };
 
@@ -901,21 +920,39 @@ export function MealReview({ mealId }: { mealId: string }) {
           </p>
         ) : null}
         {!dirty ? (
-          <button
-            type="button"
-            className={`btn btnPrimary btnBlock ${styles.summarySave}`}
-            onClick={() => void save()}
-            disabled={saving || meal.status === "saved"}
-          >
-            {saving ? "Saving…" : meal.status === "saved" ? "Saved" : "Save meal"}
-          </button>
+          meal.status === "saved" ? (
+            <>
+              <p className={styles.savedRow}>
+                <CheckIcon size={16} />
+                <span>Saved. All changes are stored.</span>
+              </p>
+              <button
+                type="button"
+                className={`btn btnSecondary btnBlock ${styles.repeatButton}`}
+                onClick={() => void repeat()}
+                disabled={repeating}
+              >
+                <RefreshIcon size={17} />
+                {repeating ? "Logging…" : "Log this again"}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={`btn btnPrimary btnBlock ${styles.summarySave}`}
+              onClick={() => void save()}
+              disabled={saving}
+            >
+              {saving ? "Saving…" : "Save meal"}
+            </button>
+          )
         ) : null}
       </section>
 
       <section className={`card ${styles.oilCard}`} aria-labelledby="oil-heading">
         <div className={styles.oilHead}>
           <div>
-            <p className="kicker">Hidden fat, made explicit</p>
+            <p className="kicker">Dish level</p>
             <h2 id="oil-heading" className={styles.sectionTitle}>
               Oil &amp; richness
             </h2>
@@ -1137,20 +1174,27 @@ export function MealReview({ mealId }: { mealId: string }) {
                         </div>
                       )}
 
-                      {item.evidence ? (
-                        <p className={styles.evidence}>&ldquo;{item.evidence}&rdquo;</p>
-                      ) : null}
-
-                      {item.flags.some((flag) => flag !== "unresolved") ? (
-                        <div className={styles.flagRow}>
-                          {item.flags
-                            .filter((flag) => flag !== "unresolved")
-                            .map((flag) => (
-                              <span key={flag} className="badge badgeNeutral">
-                                {flagLabel(flag)}
-                              </span>
-                            ))}
-                        </div>
+                      {item.evidence ||
+                      item.flags.some((flag) => flag !== "unresolved") ? (
+                        <details className={styles.whyBlock}>
+                          <summary>Why this number?</summary>
+                          {item.evidence ? (
+                            <p className={styles.evidence}>
+                              &ldquo;{item.evidence}&rdquo;
+                            </p>
+                          ) : null}
+                          {item.flags.some((flag) => flag !== "unresolved") ? (
+                            <div className={styles.flagRow}>
+                              {item.flags
+                                .filter((flag) => flag !== "unresolved")
+                                .map((flag) => (
+                                  <span key={flag} className="badge badgeNeutral">
+                                    {flagLabel(flag)}
+                                  </span>
+                                ))}
+                            </div>
+                          ) : null}
+                        </details>
                       ) : null}
 
                       <div className={styles.portion}>
@@ -1266,30 +1310,6 @@ export function MealReview({ mealId }: { mealId: string }) {
                           <SearchIcon size={15} />
                           {unresolved ? "Find food" : "Change food"}
                         </button>
-                        {unresolved ? (
-                          <span className="tiny muted">Oil is set after matching</span>
-                        ) : !isLabelLikeSource(item.source) ? (
-                          <label className={styles.oilSelect}>
-                            <span>Oil</span>
-                            <select
-                              value={item.oilLevelOverride}
-                              onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                                updateItem(item.key, {
-                                  oilLevelOverride: event.target
-                                    .value as ItemOilChoice,
-                                })
-                              }
-                              aria-label={`Oil level for ${item.name}`}
-                            >
-                              <option value="meal">Use meal level</option>
-                              <option value="light">Home light</option>
-                              <option value="standard">Standard</option>
-                              <option value="rich">Restaurant heavy</option>
-                            </select>
-                          </label>
-                        ) : (
-                          <span className="tiny muted">Oil included in label</span>
-                        )}
                       </div>
                     </>
                   )}

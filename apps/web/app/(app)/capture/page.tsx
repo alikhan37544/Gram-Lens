@@ -54,12 +54,6 @@ interface DraftPhoto {
   role: PhotoRole;
 }
 
-const OIL_OPTIONS: { value: OilLevel; label: string; hint: string }[] = [
-  { value: "light", label: "Home light", hint: "Less oil" },
-  { value: "standard", label: "Standard", hint: "Usual" },
-  { value: "rich", label: "Restaurant heavy", hint: "Rich" },
-];
-
 const SCALE_OPTIONS: { value: ScaleMode; label: string; hint: string }[] = [
   { value: "auto", label: "Auto", hint: "Use a scale if visible" },
   { value: "manual", label: "Manual", hint: "Type a weight" },
@@ -112,7 +106,6 @@ export default function CapturePage() {
   const mainGalleryRef = useRef<HTMLInputElement>(null);
   const evidenceInputRef = useRef<HTMLInputElement>(null);
   const pendingRoleRef = useRef<PhotoRole>("angle_45");
-  const oilTouchedRef = useRef(false);
   const previewUrls = useRef<Set<string>>(new Set());
   const idempotencyRef = useRef<{
     key: string;
@@ -170,10 +163,7 @@ export default function CapturePage() {
             );
           }
         }
-        if (
-          profileResult.status === "fulfilled" &&
-          !oilTouchedRef.current
-        ) {
+        if (profileResult.status === "fulfilled") {
           setOilLevel(oilLevelFrom(profileResult.value.oil_default));
         }
       },
@@ -632,12 +622,8 @@ export default function CapturePage() {
   return (
     <div className={`${styles.page} fadeIn`}>
       <header className={styles.header}>
-        <p className="pageKicker">Step 1 of 2</p>
         <h1 className="pageTitle">Log a meal</h1>
-        <p className="pageSubtitle">
-          A top-down photo is the default. Add a 45° angle, a scale close-up, or a label
-          only when it helps.
-        </p>
+        <p className="pageSubtitle">Top-down is enough.</p>
       </header>
 
       {submitError ? (
@@ -669,10 +655,9 @@ export default function CapturePage() {
                 Photos
               </h2>
               <p className="helpText">
-                1 photo is enough. Evidence roles are not “more angles = better.”
+                One photo. Add more only if you have them.
               </p>
             </div>
-            <span className="badge badgeNeutral">{allPhotos.length}/4</span>
           </div>
 
           <input
@@ -752,8 +737,8 @@ export default function CapturePage() {
           <div className={styles.evidenceBlock}>
             <div className={styles.evidenceHead}>
               <div>
-                <h3 className={styles.evidenceTitle}>Optional evidence</h3>
-                <p className="helpText">Use only what you actually have.</p>
+                <h3 className={styles.evidenceTitle}>More evidence</h3>
+                <p className="helpText">Only if you have it.</p>
               </div>
             </div>
 
@@ -849,44 +834,21 @@ export default function CapturePage() {
               onChange={(event) => setNote(event.target.value)}
               maxLength={500}
               placeholder="Maa's dal, 1 katori; 2 rotis; less oil"
-              rows={3}
+              rows={2}
             />
             <div className="spread">
-              <p className="helpText">
-                Portions, brand, or how it was cooked all help matching.
-              </p>
+              <p className="helpText">Portions, brand, or cooking style help.</p>
               <span className="tiny muted">{note.length}/500</span>
             </div>
           </div>
 
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Oil or ghee level</legend>
-            <div className="segmented" role="radiogroup" aria-label="Oil level">
-              {OIL_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={oilLevel === option.value}
-                  className="segment"
-                  onClick={() => {
-                    oilTouchedRef.current = true;
-                    setOilLevel(option.value);
-                  }}
-                >
-                  {option.label}
-                  <small>{option.hint}</small>
-                </button>
-              ))}
-            </div>
-            <p className="helpText">
-              Oil is added as a dish-level delta, never double-counted. It is the biggest
-              hidden source of error.
-            </p>
-          </fieldset>
-
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Scale mode</legend>
+          <details className={styles.portionDetails}>
+            <summary className={styles.portionSummary}>
+              <span>Portion help</span>
+              <span className="tiny muted">scale, weights, katori</span>
+            </summary>
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.legend}>Scale mode</legend>
             <div className="chipRow" role="radiogroup" aria-label="Scale mode">
               {SCALE_OPTIONS.map((option) => (
                 <button
@@ -901,17 +863,17 @@ export default function CapturePage() {
                 </button>
               ))}
             </div>
-            <p className="helpText">
-              {scaleMode === "auto"
-                ? "We'll use a scale reading if one is visible; otherwise kitchenware presets."
-                : scaleMode === "manual"
-                  ? "Type the weights you measured. The scale stays optional."
-                  : scaleMode === "cumulative"
-                    ? "Readings are totals after each item is added; deltas are calculated."
-                    : scaleMode === "direct"
-                      ? "Each reading is the weight of that item on its own."
-                      : "No scale — use katori, bowl, plate, and roti presets."}
-            </p>
+              <p className="helpText">
+                {scaleMode === "auto"
+                  ? "Use a scale if one is visible; otherwise katori and plate presets."
+                  : scaleMode === "manual"
+                    ? "Type the weights you measured."
+                    : scaleMode === "cumulative"
+                      ? "Readings are totals after each item is added."
+                      : scaleMode === "direct"
+                        ? "Each reading is the weight of one item."
+                        : "No scale — use katori, bowl, plate, and roti presets."}
+              </p>
 
             {scaleMode === "manual" ? (
               <div className={styles.weights}>
@@ -966,10 +928,10 @@ export default function CapturePage() {
                 </button>
               </div>
             ) : null}
-          </fieldset>
+            </fieldset>
 
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Kitchenware anchors</legend>
+            <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>What did you use?</legend>
             {kitchenware.length > 0 ? (
               <>
                 <div className="chipRow">
@@ -983,13 +945,11 @@ export default function CapturePage() {
                     >
                       <span className="chipDot" aria-hidden="true" />
                       {item.label}
-                      {item.volume_ml ? ` · ${item.volume_ml} ml` : ""}
                     </button>
                   ))}
                 </div>
                 <p className="helpText">
-                  Select only the vessels in this photo. Fill fractions are editable in
-                  Settings.
+                  Select only the vessels in this photo.
                 </p>
               </>
             ) : (
@@ -998,10 +958,11 @@ export default function CapturePage() {
                   "No kitchenware presets yet. The analysis will fall back to visual portions."}
               </p>
             )}
-          </fieldset>
+            </fieldset>
+          </details>
         </section>
 
-        {allPhotos.length === 0 ? (
+        {process.env.NEXT_PUBLIC_DEV_TOOLS === "1" && allPhotos.length === 0 ? (
           <section className={`card ${styles.demoCard}`} aria-labelledby="demo-heading">
             <div className={styles.demoHead}>
               <span className={styles.demoIcon} aria-hidden="true">
@@ -1059,14 +1020,15 @@ export default function CapturePage() {
               ? uploadStage === "preparing"
                 ? "Preparing photos…"
                 : "Uploading…"
-              : "Analyze meal"}
+              : allPhotos.length === 0
+                ? "Add a photo first"
+                : allPhotos.length > 1
+                  ? `Analyze ${allPhotos.length} photos`
+                  : "Analyze photo"}
           </button>
           <p className={styles.submitNote}>
-            Photos are re-encoded to a 1024–1280 px long edge and stripped of GPS before
-            upload. Nothing is saved to your log until you review it.
-          </p>
-          <p className={styles.submitNote}>
-            <Link href="/privacy">How photos are processed</Link>
+            Photos are compressed and location-stripped. Nothing is saved until you
+            review it. <Link href="/privacy">How photos are processed</Link>
           </p>
         </div>
       </form>
