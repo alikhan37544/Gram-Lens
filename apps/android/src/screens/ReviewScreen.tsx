@@ -262,7 +262,7 @@ function ItemCard({
         </View>
       ) : (
         <Text fontSize={11} fontWeight="bold" color={colors.brand}>
-          Tap to adjust portion and oil
+          Tap to adjust portion
         </Text>
       )}
     </Card>
@@ -602,6 +602,17 @@ export function ReviewScreen({
         </View>
       ) : null}
 
+      {meal.status === 'saved' ? (
+        <View layout={{ marginTop: 14 }}>
+          <Button
+            label={repeating ? 'Logging again…' : 'Log this again'}
+            variant="secondary"
+            disabled={saving || deleting || repeating}
+            onPress={logAgain}
+          />
+        </View>
+      ) : null}
+
       <SectionTitle>Items</SectionTitle>
       <View layout={{ gap: 10 }}>
         {items.map((item) => (
@@ -634,14 +645,6 @@ export function ReviewScreen({
           onPress={save}
           disabled={saving || deleting || repeating}
         />
-        {meal.status === 'saved' ? (
-          <Button
-            label={repeating ? 'Logging again…' : 'Log this again'}
-            variant="secondary"
-            disabled={saving || deleting || repeating}
-            onPress={logAgain}
-          />
-        ) : null}
         <Button
           label="Discard changes"
           variant="secondary"
