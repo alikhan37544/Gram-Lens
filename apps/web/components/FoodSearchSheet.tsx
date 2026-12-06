@@ -13,12 +13,14 @@ export function FoodSearchSheet({
   open,
   mode,
   initialQuery = "",
+  hiddenCalories = false,
   onClose,
   onSelect,
 }: {
   open: boolean;
   mode: "swap" | "add";
   initialQuery?: string;
+  hiddenCalories?: boolean;
   onClose: () => void;
   onSelect: (food: FoodSearchItem) => void;
 }) {
@@ -161,8 +163,14 @@ export function FoodSearchSheet({
                       </span>
                     </span>
                     <span className={styles.resultKcal}>
-                      {typeof kcal === "number" ? formatKcal(kcal) : "—"}
-                      <span className={styles.per}>/100 g</span>
+                      {hiddenCalories
+                        ? "Hidden"
+                        : typeof kcal === "number"
+                          ? formatKcal(kcal)
+                          : "—"}
+                      {hiddenCalories ? null : (
+                        <span className={styles.per}>/100 g</span>
+                      )}
                     </span>
                   </button>
                 </li>

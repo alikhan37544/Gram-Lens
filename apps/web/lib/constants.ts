@@ -4,6 +4,7 @@ export const APP_VERSION = "0.1.0";
 export const DEFAULT_GOAL_KCAL = 2000;
 
 export const PAUSED_STORAGE_KEY = "gramlens.dashboard_paused";
+export const HIDE_CALORIES_STORAGE_KEY = "gramlens.hide_calories";
 export const FLASH_STORAGE_KEY = "gramlens.flash";
 
 export const DISCLAIMER_SHORT =

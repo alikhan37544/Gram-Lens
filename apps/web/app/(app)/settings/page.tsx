@@ -32,6 +32,7 @@ import {
   CRISIS_NOTE,
   DEFAULT_GOAL_KCAL,
   ED_COPY,
+  HIDE_CALORIES_STORAGE_KEY,
   PAUSED_STORAGE_KEY,
 } from "@/lib/constants";
 import { oilLevelHint } from "@/lib/format";
@@ -154,6 +155,14 @@ export default function SettingsPage() {
         hide_calories: hideCalories,
       });
       setProfile(updated);
+      try {
+        window.localStorage.setItem(
+          HIDE_CALORIES_STORAGE_KEY,
+          hideCalories ? "1" : "0",
+        );
+      } catch {
+        // Storage may be unavailable.
+      }
       setSaveMessage("Settings saved.");
     } catch (saveFailure) {
       setSaveError(
@@ -198,11 +207,20 @@ export default function SettingsPage() {
     setLocalStorageFlag(PAUSED_STORAGE_KEY, !paused);
   };
 
+  const clearAppCaches = () => {
+    try {
+      navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_CACHES" });
+    } catch {
+      // Service workers may be unavailable; sign-out still succeeds.
+    }
+  };
+
   const signOut = async () => {
     setLoggingOut(true);
     setLogoutError("");
     try {
       await logout();
+      clearAppCaches();
       router.push("/login");
     } catch (logoutFailure) {
       setLogoutError(
@@ -227,6 +245,7 @@ export default function SettingsPage() {
     setDeleteError("");
     try {
       await deleteAccount(deletePassword, confirmation);
+      clearAppCaches();
       router.push("/login");
     } catch (deleteFailure) {
       if (deleteFailure instanceof ApiError && deleteFailure.status === 403) {

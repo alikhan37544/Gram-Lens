@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+
+import { HIDE_CALORIES_STORAGE_KEY } from "./constants";
 
 const STORAGE_EVENT = "gramlens-storage";
 
@@ -25,6 +27,41 @@ export function useLocalStorageFlag(key: string): boolean {
   const getServerSnapshot = useCallback(() => false, []);
 
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/**
+ * Calorie visibility fails closed: while the profile is unknown, keep the
+ * last explicit choice; default to hidden if there is no choice yet.
+ */
+export function useHideCalories(
+  profileLoaded: boolean,
+  profileValue: boolean | null | undefined,
+): boolean {
+  const localHidden = useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return window.localStorage.getItem(HIDE_CALORIES_STORAGE_KEY) !== "0";
+      } catch {
+        return true;
+      }
+    },
+    () => true,
+  );
+
+  useEffect(() => {
+    if (!profileLoaded) return;
+    try {
+      window.localStorage.setItem(
+        HIDE_CALORIES_STORAGE_KEY,
+        profileValue === true ? "1" : "0",
+      );
+    } catch {
+      // Storage may be unavailable.
+    }
+  }, [profileLoaded, profileValue]);
+
+  return profileLoaded ? profileValue === true : localHidden;
 }
 
 export function setLocalStorageFlag(key: string, value: boolean): void {

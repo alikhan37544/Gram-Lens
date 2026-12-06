@@ -6,9 +6,8 @@
  * - never /api/* (analysis and saved data require a connection)
  * - no offline queue, background sync, or push notifications
  */
-const CACHE_NAME = "gramlens-shell-v1";
+const CACHE_NAME = "gramlens-shell-v2";
 const PRECACHE = [
-  "/",
   "/offline",
   "/manifest.webmanifest",
   "/icons/icon.svg",
@@ -43,6 +42,19 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data && event.data.type === "CLEAR_CACHES") {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((key) => key.startsWith("gramlens-"))
+              .map((key) => caches.delete(key)),
+          ),
+        ),
+    );
+  }
 });
 
 function isStaticAsset(url) {
@@ -67,17 +79,9 @@ async function cacheFirst(request) {
 
 async function networkFirstNavigation(request) {
   try {
-    const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(CACHE_NAME);
-      cache.put(request, response.clone());
-    }
-    return response;
+    // Authenticated HTML is never written to Cache Storage.
+    return await fetch(request);
   } catch {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    const shell = await caches.match("/");
-    if (shell) return shell;
     const offline = await caches.match("/offline");
     if (offline) return offline;
     return new Response("You're offline — analysis needs a connection.", {
