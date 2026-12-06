@@ -1,0 +1,298 @@
+# GramLens — Handoff
+
+**Updated:** 2026-12-06  
+**Status:** plan/config only. No application code. **`make`/`uvicorn` commands in this repo do not work yet** — they are the Phase 1 scaffold contract. Do not expect a runnable app until the first implementation commit.  
+**Owner:** single user; personal-first MVP.
+
+Read in this order:
+
+1. `docs/GRAMLENS_PLAN.md` — full research-grounded plan.
+2. `docs/HANDOFF.md` — this file.
+3. `AGENTS.md` — provider contract + coding guardrails.
+4. `docs/BUILD.md` — implementation contract for the scaffold.
+5. `docs/ENV.md` — env matrix, provider details, validation, security.
+6. `docs/API.md` + `packages/contracts/stage1.schema.json` + `docs/DB.md` — executable contracts.
+7. `docs/EVAL.md` + `docs/DATASET.md` + `docs/DATASETS.md` — gold set, metrics, verified public data.
+8. `docs/DECISIONS.md` — ADRs and locked decisions.
+
+---
+
+## 1. Current repo contents
+
+```text
+Gram-Lens/
+├── .env                 # local, gitignored, mode 600; real provider keys (rotate!)
+├── .env.example         # canonical template (fallback off)
+├── .dockerignore
+├── .gitignore
+├── README.md
+├── AGENTS.md
+├── LICENSE
+├── NOTICE
+├── packages/contracts/{stage1.schema.json,README.md,examples/stage1.example.json}
+├── data/README.md
+├── evals/gold/{README.md,manifest.schema.json,example.csv}
+└── docs/
+    ├── GRAMLENS_PLAN.md
+    ├── ENV.md
+    ├── API.md
+    ├── DB.md
+    ├── EVAL.md
+    ├── OPEN_QUESTIONS.md
+    ├── HANDOFF.md       # this file
+    ├── DECISIONS.md
+    ├── RUNBOOK.md
+    ├── PRIVACY.md
+    ├── TERMS.md
+    ├── MEDICAL_DISCLAIMER.md
+    └── ED_GUARDRAILS.md
+```
+
+**Does not exist yet:** `apps/`, `packages/` runtime code, `data/build`, `scripts/`, tests, CI, Dockerfile, `fly.toml`, `Makefile`, `pyproject.toml`, `package.json`.
+
+**Git state:** no baseline commit yet; every file is untracked. After rotating keys and running a secret scan (`gitleaks`/`trufflehog`), create the initial commit. Do not commit `.env`, `data/private`, photos, or `evals/gold` data.
+
+---
+
+## 2. Verified provider facts (2026-12-06)
+
+### DeepInfra — primary
+
+- Base URL: `https://api.deepinfra.com/v1/openai`
+- Model: `deepseek-ai/DeepSeek-V4.1-Flash-1017`
+- OpenAI-compatible Chat Completions; vision; JSON Schema; `reasoning_effort="none"`; prompt caching.
+- **No `detail` parameter.**
+- Images: JPEG/PNG/WebP, ≤20MB, base64 or URL.
+- Pricing: promo $0.098/$0.294/$0.003 per 1M; list $0.20/$0.60/$0.006.
+- Privacy: ZDR default for ordinary directly hosted inference; no training on API data; US-based data centers; confirm processing boundary; exceptions for batch/cache/support.
+- Smoke test: 2×1024×768 images + JSON Schema → correct OCR JSON, **1,016 prompt / 34 completion tokens**, ~**$0.0001096** promo.
+
+### MiMo Token Plan — fallback 1
+
+- Base URL: `https://token-plan-sgp.xiaomimimo.com/v1`
+- Model: **`mimo-v2.6-flash`** (NOT `mimo-2.6-flash`; that returns HTTP 400).
+- Vision + JSON Schema + `reasoning_effort="none"` verified; 1024×768 = **768 image tokens**.
+- Prompt caching observed.
+- Credit-based/coding-tool terms; personal fallback/A-B only, not a public backend.
+- Smoke test: **797 prompt / 19 completion tokens**, correct OCR JSON.
+
+### OpenCode Go — fallback 2 (DeepSeek only)
+
+- Base URL: `https://opencode.ai/inference/go/openai/v1`
+- Model: **`deepseek-v4.1-flash`** — only this model. Reject any other Go model.
+- Headers: `Authorization: Bearer ...`, stable `x-opencode-session`, `User-Agent: gramlens/<version>`.
+- Vision + JSON Schema + `reasoning_effort="none"` verified; 1024×768 = **518 prompt / 13 completion tokens**.
+- Billed against Go allowance (`usage.opencode.billing_source="go"`, `usage.opencode.allowance`).
+- Go is a coding-agent subscription; traffic is monitored for abuse. Personal low-volume fallback only; not a public app backend.
+- Go model list reports DeepSeek `training: false`, `zdr: true`; ZDR agreement renewed monthly through 2026-12-31 (verify current terms).
+
+### Search
+
+- `SEARCH_PROVIDER=none` for MVP. None of the three VLM providers is a search provider.
+- Add a separate search provider later only for branded/restaurant items; cap it.
+
+---
+
+## 3. Known mess / cleanup checklist
+
+1. **Rotate all three keys.** DeepInfra, MiMo, and OpenCode Go keys are in `.env` and have been read by agent/tool transcripts. Revoke/rotate them; put new values only in `.env`. Never print them.
+2. **Fallback is opt-in.** The committed template uses `VLM_FALLBACK_CHAIN=none`, `ALLOW_FALLBACKS=false`, `ALLOW_OPENCODE_GO=false`. The owner's personal `.env` currently enables `mimo,opencode_go`; that is an explicit owner-only choice. Any shared/deployed instance must default to none and show the consent screen. Do not leave old single-fallback/search placeholders; only `VLM_FALLBACK_CHAIN` and `SEARCH_PROVIDER` are canonical.
+3. **Remove old unverified claims.** Tax and personal payment/card advice have been removed from `docs/ENV.md`; do not reintroduce them. Keep provider/privacy claims tied to official documentation.
+4. **Split envs when scaffolding.** Root `.env` for scripts; `apps/api/.env` for server secrets; `apps/web/.env.local` for `NEXT_PUBLIC_*` only.
+5. **Add config validation.** Allow empty fallback chain and `SEARCH_PROVIDER=none`; fail only when a selected provider lacks its key. Reject `OPENCODE_GO_MODEL != deepseek-v4.1-flash`.
+6. **Pin provider contracts.** No `detail`; JSON Schema; `reasoning_effort="none"`; `max_tokens` explicit; 1024px images; 20MB max.
+7. **Add tests before UI.** Provider smoke tests, schema validation, scale/label parsers, math invariants, matcher QA.
+
+---
+
+## 4. What the MVP must do
+
+- Android Chrome PWA; single user.
+- 1 top-down photo default; 45° on demand/accuracy mode; optional scale/label close-up.
+- Optional second photo: 45° when needed/accuracy mode; optional scale LCD or label close-up.
+- Optional manual weight; sanity-check against visual/label; never block.
+- Kitchenware presets (plate/katori/bowl/roti/glass/spoon) with saved overrides.
+- Indian recipe/preset grounding; private INDB/IFCT optional; USDA + curated staples baseline.
+- Oil/richness as an **extra delta** over recipe baseline; no double counting.
+- Review cards with portion chips, gram sliders, confidence; “Looks right” saves.
+- Eval store: raw photos, raw VLM JSON, grounding trace, initial prediction, final correction, versions, tokens/cost/latency.
+- Deploy, backups, export/delete, privacy/terms, medical/allergen disclaimer, ED guardrails (Phase 1 exit).
+
+**Out of MVP:** barcode, offline sync, health sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native app, geometry volume, ingredient-level recipe builder.
+
+---
+
+## 5. First implementation commit (Phase 1 scaffold)
+
+Before any UI, create a runnable vertical slice:
+
+- `pyproject.toml` (uv), `package.json`/`pnpm-lock.yaml`, `Makefile` with `dev/test/lint/eval/smoke-providers`.
+- `apps/api/app/{main,config,auth}.py`, `routes/`, `stages/`, `providers/`, `db/`, `prompts/`, migrations.
+- `apps/api/providers/base.py` + one OpenAI-compatible adapter; mock provider for tests.
+- `packages/contracts/stage1.schema.json` (already present) + `tests/contract/` generated-schema equality test.
+- `tests/fixtures/providers/*.json` recorded responses; no paid calls in tests.
+- `make smoke-providers` that lists models and runs one tiny JSON/vision request per configured provider, printing no keys.
+- CI: lint, typecheck, unit/property tests, contract tests, secret scan, dependency scan.
+- A first end-to-end test: fixture photos + mocked provider → Stage 1 → Stage 2 → Stage 3 → saved meal.
+
+Do not build the PWA until this slice runs.
+
+---
+
+## 6. Next tasks in order
+
+### Phase 0 — provider + accuracy spike (3–5 days)
+
+1. Rotate keys; verify each provider with a tiny JSON/vision smoke test; record usage. No paid loops.
+2. Validate `packages/contracts/stage1.schema.json` against `examples/stage1.example.json`; use it for all provider calls.
+3. Build `scripts/spike/analyze.py` (throwaway): images + note → provider → parsed JSON + cost/allowance.
+4. Build `scripts/spike/ocr.py`: 20 scale crops (seven-seg + VLM) and 10 label crops (VLM/OCR).
+5. Build `scripts/spike/eval.py`: predictions vs gold CSV; calculate MAPE/MAE/CIs.
+6. Capture 10–20 benchmark meals; weigh where practical; record recipe/portion data for unweighed meals.
+7. Run 1 vs 2 images × 2 prompts × DeepInfra/MiMo; OpenCode Go as fallback check only.
+8. Measure prompt/output tokens and latency for 1/2/3/4 images on each provider.
+9. Decide primary model, image default, prompt version, and whether fallbacks stay enabled; no hybrid in Phase 0.
+
+**Exit:** `docs/BENCHMARK.md` with numbers + a clear decision; no production UI yet.
+
+### Phase 1 — core MVP (2 weeks)
+
+- Monorepo scaffold; FastAPI + Next.js PWA; SQLite; auth; provider adapter + contract tests.
+- USDA + curated Indian staples; matcher v1; private INDB/IFCT if available.
+- Stage 1/2/3 + async jobs/progress (idempotency, heartbeat, 30s deadline).
+- Capture/review/save; 1-photo default; kitchenware presets; manual weight first, scale OCR if time; oil toggle.
+- Privacy/terms/medical/allergen disclaimer + ED guardrails; export/delete + deletion tests.
+- Eval logging; deploy; backups.
+
+**Exit:** 10 real meals end-to-end; <15s review; no hard failures; cost <$0.0015/meal list; export/delete verified.
+
+### Phase 2 — accuracy/UX hardening (3–4 weeks)
+
+- Matcher v2 + preparation compatibility + aliases.
+- Recipe/portion presets; fill-fraction/density table; confidence ranges.
+- Label OCR + validation; scale sanity checks; evidence fusion.
+- 30–50 meal gold set with 10 held out; metrics + CIs; prompt/model tuning; error taxonomy.
+- Personal cache/correction learning.
+
+**Exit:** meet accuracy gates in plan §5.3; hold-out MAPE within target; wrong-match rate <5% on a 20-meal review sample; two weeks of daily use.
+
+### Phase 3 — polish/reliability (1–2 weeks)
+
+- Optional TOTP; retention/backup-expiry hardening.
+- Backups + restore drill; monitoring/alerts; cost dashboard.
+- Accessibility, dark mode, large touch targets, device matrix.
+- Documentation/runbook; onboarding.
+
+---
+
+## 7. File map to create next
+
+```text
+apps/
+  api/
+    app/
+      main.py
+      config.py
+      auth.py
+      routes/
+      stages/
+        stage1_perception.py
+        stage2_grounding.py
+        stage3_math.py
+        stage4_eval.py
+      providers/
+        base.py
+        openai_compatible.py
+        deepinfra.py
+        mimo.py
+        opencode_go.py
+      db/
+      prompts/
+    tests/
+  web/
+    app/
+    components/
+    lib/
+packages/
+  contracts/        # JSON Schema + generated TS types + fixtures
+  core/             # client-safe units/formatting/compression helpers
+data/
+  public/           # curated redistributable Indian staples
+  private/          # INDB/IFCT/local gold (gitignored)
+  build/            # DuckDB/SQLite pipeline
+evals/
+  gold/             # private weighed meals
+  benchmarks/
+  scripts/
+scripts/
+  spike/
+docs/
+```
+
+---
+
+## 8. Env checklist
+
+Required for the default path (no fallbacks, no search):
+
+```dotenv
+APP_ENV=development
+APP_PASSWORD_HASH=...
+SESSION_SECRET=...
+DATABASE_URL=sqlite:///./data/app.db   # Fly: sqlite:////data/app.db
+DATA_DIR=./data
+VLM_PROVIDER=deepinfra
+DEEPINFRA_API_KEY=...
+DEEPINFRA_BASE_URL=https://api.deepinfra.com/v1/openai
+DEEPINFRA_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
+VLM_REASONING_EFFORT=none
+VLM_MAX_OUTPUT_TOKENS=1600
+VLM_MAX_RETRIES=1
+VLM_FALLBACK_CHAIN=none
+ALLOW_FALLBACKS=false
+ALLOW_OPENCODE_GO=false
+SEARCH_PROVIDER=none
+DAILY_COST_CAP_USD=0.50
+MONTHLY_COST_CAP_USD=10.00
+MAX_COST_PER_MEAL_USD=0.005
+VLM_TOTAL_TIMEOUT_SECONDS=30
+```
+
+Optional fallback additions (only after consent):
+
+```dotenv
+VLM_FALLBACK_CHAIN=mimo,opencode_go
+ALLOW_FALLBACKS=true
+ALLOW_OPENCODE_GO=true
+MIMO_API_KEY=...
+MIMO_BASE_URL=https://token-plan-sgp.xiaomimimo.com/v1
+MIMO_MODEL=mimo-v2.6-flash
+OPENCODE_GO_API_KEY=...
+OPENCODE_GO_BASE_URL=https://opencode.ai/inference/go/openai/v1
+OPENCODE_GO_MODEL=deepseek-v4.1-flash
+OPENCODE_GO_USER_AGENT=gramlens/0.1
+```
+
+Full matrix, validation, and troubleshooting: `docs/ENV.md`.
+
+---
+
+## 9. Open questions for the owner
+
+**Single source:** `docs/OPEN_QUESTIONS.md`. Phase 1 blockers: rotate all keys; DeepInfra monthly cap; hosting/domain; private/personal INDB/IFCT; export/delete in Phase 1. Phase 0 blockers: fallback opt-in/consent; gold-set availability; kitchenware measurements. Keep `SEARCH_PROVIDER=none` unless a search key/cap is added.
+
+---
+
+## 10. Do not do this
+
+- Do not commit `.env` or keys.
+- Do not send `detail` to any provider.
+- Do not use `mimo-2.6-flash`.
+- Do not route OpenCode Go to any model except `deepseek-v4.1-flash`.
+- Do not make MiMo/Go the primary or public backend.
+- Do not add web search without a key, cap, and privacy disclosure.
+- Do not leave `max_tokens` unset.
+- Do not add MVP scope from the “out” list.
+- Do not change accuracy behavior without the gold-set regression gate.
+
+**Next gate:** Phase 0. No production UI until the benchmark report exists.
