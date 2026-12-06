@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "gramlensnative"
+  ],
+  "apple": {
+    "moduleName": "GramLensNative"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "gramlensnative"
+    ],
+    "cxxLibName": "GramLensNative"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
