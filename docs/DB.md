@@ -14,6 +14,12 @@ IDs are UUID strings unless noted. Timestamps are ISO-8601 UTC text. JSON column
 ## app.db
 
 ```sql
+CREATE TABLE app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+-- schema_version, owner_deleted
+
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE,
@@ -209,6 +215,7 @@ CREATE TABLE jobs (
   id TEXT PRIMARY KEY,
   meal_id TEXT NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
   idempotency_key TEXT NOT NULL,
+  payload_hash TEXT,
   status TEXT NOT NULL,
   stage TEXT,
   progress REAL NOT NULL DEFAULT 0,
@@ -261,6 +268,8 @@ CREATE TABLE foods (
   source_url TEXT,
   license TEXT,
   confidence REAL,
+  baseline_oil_g_per_100g REAL NOT NULL DEFAULT 0,
+  oil_basis TEXT NOT NULL DEFAULT 'unknown',
   updated_at TEXT
 );
 CREATE INDEX idx_foods_name ON foods(name);

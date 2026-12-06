@@ -131,6 +131,8 @@ def build_nutrition_db(path: Path) -> Path:
           source_url TEXT,
           license TEXT,
           confidence REAL,
+          baseline_oil_g_per_100g REAL NOT NULL DEFAULT 0,
+          oil_basis TEXT NOT NULL DEFAULT 'unknown',
           updated_at TEXT
         );
         CREATE TABLE food_aliases (
@@ -300,6 +302,8 @@ def build_nutrition_db(path: Path) -> Path:
             2.7,
             0.2,
             0.95,
+            0.0,
+            "none",
         ),
         (
             "food:paneer",
@@ -323,6 +327,8 @@ def build_nutrition_db(path: Path) -> Path:
             13.0,
             0.8,
             0.9,
+            0.0,
+            "none",
         ),
         (
             "food:banana",
@@ -346,14 +352,16 @@ def build_nutrition_db(path: Path) -> Path:
             0.1,
             0.0,
             0.95,
+            0.0,
+            "none",
         ),
     ]
     conn.executemany(
         "INSERT INTO foods(id, source, source_id, name, brand, aliases_text, category, "
         "serving_size_g, density_g_ml, state, preparation, energy_kcal_100g, protein_g_100g, "
         "carb_g_100g, fat_g_100g, fiber_g_100g, sugar_g_100g, sodium_mg_100g, "
-        "sat_fat_g_100g, trans_fat_g_100g, confidence) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "sat_fat_g_100g, trans_fat_g_100g, confidence, baseline_oil_g_per_100g, oil_basis) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         foods,
     )
     conn.executemany(

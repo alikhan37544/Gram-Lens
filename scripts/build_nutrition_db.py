@@ -84,6 +84,8 @@ CREATE TABLE foods (
   source_url TEXT,
   license TEXT,
   confidence REAL,
+  baseline_oil_g_per_100g REAL NOT NULL DEFAULT 0,
+  oil_basis TEXT NOT NULL DEFAULT 'unknown',
   updated_at TEXT
 );
 CREATE INDEX idx_foods_name ON foods(name);
@@ -758,6 +760,8 @@ def food_row(record: dict[str, Any], built_at: str) -> tuple[Any, ...]:
         record.get("source_url") or "",
         record.get("license") or "",
         as_float(record.get("confidence")),
+        as_float(record.get("baseline_oil_g_per_100g")) or 0.0,
+        record.get("oil_basis") or "unknown",
         built_at,
     )
 
@@ -770,8 +774,12 @@ def insert_foods(conn: sqlite3.Connection, records: list[dict[str, Any]], built_
       energy_kcal_100g, protein_g_100g, carb_g_100g, fat_g_100g,
       fiber_g_100g, sugar_g_100g, sodium_mg_100g,
       sat_fat_g_100g, trans_fat_g_100g, cholesterol_mg_100g,
-      micros_json, allergens_json, source_url, license, confidence, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      micros_json, allergens_json, source_url, license, confidence,
+      baseline_oil_g_per_100g, oil_basis, updated_at
+    ) VALUES (
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    )
     """
     conn.executemany(sql, [food_row(record, built_at) for record in records])
 

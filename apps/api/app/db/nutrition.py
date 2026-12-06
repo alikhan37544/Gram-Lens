@@ -95,17 +95,40 @@ def food_per_100g(row: sqlite3.Row | dict[str, Any]) -> dict[str, float]:
 
 
 def recipe_per_100g(row: sqlite3.Row | dict[str, Any]) -> dict[str, float]:
+    qa = json_loads(row_value(row, "qa_json"), {}) or {}
     return _macros(
         row["energy_kcal_100g"],
         row["protein_g_100g"],
         row["carb_g_100g"],
         row["fat_g_100g"],
         row["fiber_g_100g"],
-        None,
+        qa.get("sugar_g_100g"),
         row["sodium_mg_100g"],
-        None,
-        None,
+        qa.get("sat_fat_g_100g"),
+        qa.get("trans_fat_g_100g"),
     )
+
+
+def _relevance(query: str, candidate: dict[str, Any]) -> float:
+    """Cheap deterministic ranking for merged recipe/food search results."""
+    q = normalize_name(query)
+    if not q:
+        return 0.5
+    name = normalize_name(str(candidate.get("name") or ""))
+    aliases = [normalize_name(str(a)) for a in candidate.get("aliases") or []]
+    if q == name:
+        return 1.0
+    if name.startswith(q) or q.startswith(name):
+        return 0.92
+    tokens = set(_tokens(query))
+    name_tokens = set(name.split())
+    alias_tokens = {tok for alias in aliases for tok in alias.split()}
+    if tokens and tokens <= name_tokens:
+        return 0.88
+    if tokens and tokens <= alias_tokens:
+        return 0.78
+    overlap = len(tokens & (name_tokens | alias_tokens)) / max(1, len(tokens))
+    return 0.5 + 0.25 * overlap
 
 
 def row_value(row: sqlite3.Row | dict[str, Any], key: str, default: Any = None) -> Any:
@@ -302,9 +325,8 @@ class NutritionDB:
                 continue
             seen.add(candidate["id"])
             merged.append(candidate)
-            if len(merged) >= limit:
-                break
-        return merged
+        merged.sort(key=lambda item: (-_relevance(query, item), item["name"].lower()))
+        return merged[:limit]
 
     def density_for(self, name: str) -> tuple[float, bool, str]:
         """Return (density g/ml, estimated?, basis)."""
@@ -344,8 +366,8 @@ class NutritionDB:
             "per_100g": food_per_100g(row),
             "serving_grams": row_value(row, "serving_size_g"),
             "density_g_ml": row_value(row, "density_g_ml"),
-            "baseline_oil_g_per_100g": None,
-            "oil_basis": "unknown",
+            "baseline_oil_g_per_100g": row_value(row, "baseline_oil_g_per_100g"),
+            "oil_basis": row_value(row, "oil_basis") or "unknown",
             "confidence": row_value(row, "confidence"),
             "state": row_value(row, "state"),
             "preparation": row_value(row, "preparation"),
@@ -355,6 +377,7 @@ class NutritionDB:
 
     @staticmethod
     def _recipe_candidate(row: dict[str, Any]) -> dict[str, Any]:
+        qa = json_loads(row_value(row, "qa_json"), {}) or {}
         return {
             "id": row["id"],
             "kind": "recipe",
@@ -365,7 +388,7 @@ class NutritionDB:
             "source_label": source_label(row["source"]),
             "per_100g": recipe_per_100g(row),
             "serving_grams": row_value(row, "serving_grams"),
-            "density_g_ml": None,
+            "density_g_ml": qa.get("density_g_ml"),
             "baseline_oil_g_per_100g": row_value(row, "baseline_oil_g_per_100g"),
             "oil_basis": row_value(row, "oil_basis") or "included",
             "confidence": 0.85,
