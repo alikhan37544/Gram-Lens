@@ -37,7 +37,7 @@ Read in this order:
 
 - Capture draft survives tab switches; photo preview uses NitroUI `ImageFactory`; upload retries pin `eaten_at` and recover from `idempotency_conflict`; server URL changes probe `/api/health`; 401/403 recovery; read-only processing state; repeat action; per-item oil override removed (oil is dish-level).
 
-**Verified:** `uv run pytest` (113), web vitest (24), web lint/build, Android `tsc`, debug + release APK builds, emulator release login and Today. No paid provider call.
+**Verified:** `uv run pytest` (113), web vitest (24), web lint/build, Android `tsc`, debug + release APK builds, and an Android 36 emulator run of the release build: login, Today, saved-meal review, and one-tap repeat. No paid provider call.
 
 **Still open:** server-side session revocation on logout; gold-set eval; live provider benchmark; production signing; cost ledger independent of deleted meals.
 

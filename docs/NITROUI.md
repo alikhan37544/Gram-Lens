@@ -13,7 +13,7 @@
 ## Build evidence
 
 - Upstream `apps/example` Release APK built successfully on x86-64 Linux: arm64, 28,464 KB, ~14 MB stripped `libNitroUIRuntime.so`, 3m41s with cached dependencies.
-- GramLens debug APK: 93 MB (arm64 + x86_64); unsigned release APK: ~55 MB both ABIs / ~31 MB per ABI. Runtime smoke passed on an Android 36 x86_64 emulator against the local mock API: session persistence, demo meal, photo picker → analyze → job → review, save, hide-calories, goals, export, and release login.
+- GramLens debug APK: 93 MB (arm64 + x86_64); unsigned release APK: ~55 MB both ABIs / ~31 MB per ABI. Runtime smoke passed on an Android 36 x86_64 emulator against the local mock API: session persistence, demo meal, photo picker → analyze → job → review, save, hide-calories, goals, export, and release login. The hardened build was re-run on the same emulator: login, Today, saved-meal review, repeat, photo preview, and server-url probing.
 - Device install on the physical Pixel was blocked because it went offline.
 
 ### Device findings beyond the table
@@ -27,7 +27,7 @@
 | Gap | Evidence | App-local mitigation |
 |---|---|---|
 | **Android has no cookie jar** | `nitro-networking` builds Cronet without a cookie store (`CronetTransport.kt:27-33`); global fetch has no `credentials`; issue #1232 | Explicit cookie jar in app-private MMKV, manual `Cookie` header, CSRF cookie mirrored. API unchanged. **Not encrypted at rest.** |
-| **No camera/photo picker** | No package or permission helper; runtime manifest only has `INTERNET` | `Modules/GramLensNative`: Android Photo Picker (`PickVisualMedia`) returning a bounded JPEG. CameraX/guide overlay is follow-up work. |
+| **No camera/photo picker** | No package or permission helper; runtime manifest only has `INTERNET` | `Modules/GramLensNative`: Android Photo Picker (`PickVisualMedia`) returning a bounded 1600 px JPEG, previewed through `ImageFactory.loadFromFileAsync`. CameraX/guide overlay is follow-up work. |
 | **TextInput lacks secure entry / keyboard type / autoFocus** | `TextInputProps.ts:8-25`; issues #905, #953, #1028 | Native masked password dialog via the same module; numeric grams use plain text for now. |
 | **No shared/disk image cache** | Per-view `ImageLoader`; PRs #831/#833/#834 open | Keep meal-history rows image-light for MVP; one photo preview is fine. |
 | **No accessibility props** | Issues #838/#861/#862/#874 | Native labels are limited; do not claim TalkBack completeness. |
