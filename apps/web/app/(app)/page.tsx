@@ -11,7 +11,6 @@ import { MealListSkeleton } from "@/components/Skeletons";
 import {
   ApiError,
   friendlyApiError,
-  getMeal,
   getProfile,
   getToday,
 } from "@/lib/api";
@@ -83,25 +82,10 @@ export default function TodayPage() {
           return;
         }
 
-        const base = todayResult.value;
         if (!cancelled) {
-          setToday(base);
+          setToday(todayResult.value);
           setLoading(false);
         }
-
-        // Today's summaries omit per-meal ranges and item counts. Fetch the
-        // few full meals in parallel so cards can show the honest range.
-        const detailed = await Promise.all(
-          base.meals.map(async (summary) => {
-            try {
-              const full = await getMeal(summary.id);
-              return { ...summary, ...full };
-            } catch {
-              return summary;
-            }
-          }),
-        );
-        if (!cancelled) setToday({ ...base, meals: detailed });
       } catch (loadFailure) {
         if (!cancelled) {
           setError(

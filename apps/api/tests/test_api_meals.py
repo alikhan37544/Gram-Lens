@@ -83,9 +83,13 @@ def test_today_and_list(client: TestClient) -> None:
     assert any(meal["id"] == meal_id for meal in body["meals"])
     assert body["totals"]["kcal"] > 0
     assert body["totals_range"]["kcal"][0] <= body["totals"]["kcal"]
+    summary = next(meal for meal in body["meals"] if meal["id"] == meal_id)
+    assert summary["item_count"] >= 1
+    assert summary["totals_range"]["kcal"][0] <= summary["totals"]["kcal"]
     listed = client.get("/api/meals", params={"limit": 10}).json()["meals"]
     assert listed[0]["id"] == meal_id
     assert listed[0]["photo_url"].startswith("/api/photos/")
+    assert listed[0]["totals_range"]["kcal"][1] >= listed[0]["totals"]["kcal"]
 
 
 def test_delete_meal_soft_deletes_and_purges_children(client: TestClient) -> None:

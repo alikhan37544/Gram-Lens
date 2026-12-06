@@ -162,7 +162,9 @@ class MealSummary(BaseModel):
     cost_usd: float = 0.0
     latency_ms: int | None = None
     photo_url: str | None = None
+    item_count: int = 0
     totals: Totals
+    totals_range: dict[str, list[float]] = Field(default_factory=dict)
 
 
 class MealsResponse(BaseModel):

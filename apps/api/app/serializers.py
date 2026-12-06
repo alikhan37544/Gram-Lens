@@ -205,6 +205,12 @@ def serialize_summary(
         }
         confidence = 0.0
     photos = repo.list_meal_photos(conn, meal["id"])
+    stored_range = json_loads(meal.get("totals_range_json"), {}) or {}
+    totals_range = {
+        key: [round(float(values[0] or 0), 1), round(float(values[1] or 0), 1)]
+        for key, values in stored_range.items()
+        if isinstance(values, list) and len(values) == 2
+    }
     return {
         "id": meal["id"],
         "status": _status(meal),
@@ -218,7 +224,9 @@ def serialize_summary(
         "cost_usd": round(float(meal.get("cost_usd") or 0), 8),
         "latency_ms": meal.get("latency_ms"),
         "photo_url": f"/api/photos/{photos[0]['id']}" if photos else None,
+        "item_count": len(item_rows),
         "totals": {key: round(float(value or 0), 1) for key, value in totals.items()},
+        "totals_range": totals_range,
     }
 
 
