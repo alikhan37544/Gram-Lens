@@ -545,7 +545,17 @@ def today(
     with database.read_connection(settings) as conn:
         meals = repo.list_meals_for_date(conn, user["id"], local_date)
         summaries = [serialize_summary(conn, meal, settings) for meal in meals]
-        totals, totals_range = totals_from_meals(summaries, meals)
+    # Only confirmed meals contribute to the day's total. Drafts stay visible
+    # so they can be finished, but counting them before the review gate would
+    # let an unsaved or partially grounded meal move the budget.
+    counted = [
+        (summary, meal)
+        for summary, meal in zip(summaries, meals, strict=False)
+        if summary["status"] == "saved"
+    ]
+    totals, totals_range = totals_from_meals(
+        [summary for summary, _ in counted], [meal for _, meal in counted]
+    )
     return TodayResponse(meals=summaries, totals=totals, totals_range=totals_range)
 
 

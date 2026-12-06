@@ -111,7 +111,7 @@ Body: final `items[]`, `oil_level`, `note`, `kitchenware_overrides`, `eaten_at`.
 
 ### `GET /api/meals/today?tz=Asia/Kolkata`
 
-Returns meals for the user’s local day plus totals/ranges.
+Returns meals for the user’s local day plus totals/ranges. Draft, processing, and failed meals are listed so they can be finished, but only `saved` meals contribute to `totals`/`totals_range`; an unsaved draft cannot move the day’s budget.
 
 ### `DELETE /api/meals/{meal_id}`
 

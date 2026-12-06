@@ -82,12 +82,21 @@ def test_today_and_list(client: TestClient) -> None:
     today = client.get("/api/meals/today", params={"tz": "Asia/Kolkata"})
     assert today.status_code == 200
     body = today.json()
-    assert any(meal["id"] == meal_id for meal in body["meals"])
-    assert body["totals"]["kcal"] > 0
-    assert body["totals_range"]["kcal"][0] <= body["totals"]["kcal"]
     summary = next(meal for meal in body["meals"] if meal["id"] == meal_id)
+    assert summary["status"] == "review"
     assert summary["item_count"] >= 1
     assert summary["totals_range"]["kcal"][0] <= summary["totals"]["kcal"]
+    # A draft is visible but does not move the day's total before the review gate.
+    assert body["totals"]["kcal"] == 0
+    saved = client.patch(
+        f"/api/meals/{meal_id}",
+        json={"status": "saved"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert saved.status_code == 200, saved.text
+    body = client.get("/api/meals/today", params={"tz": "Asia/Kolkata"}).json()
+    assert body["totals"]["kcal"] > 0
+    assert body["totals_range"]["kcal"][0] <= body["totals"]["kcal"]
     listed = client.get("/api/meals", params={"limit": 10}).json()["meals"]
     assert listed[0]["id"] == meal_id
     assert listed[0]["photo_url"].startswith("/api/photos/")

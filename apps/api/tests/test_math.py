@@ -123,6 +123,14 @@ def test_energy_check() -> None:
     assert mismatch
 
 
+def test_energy_check_allows_a_few_kcal_of_fiber_rounding() -> None:
+    # Spinach: USDA 23 kcal vs 4P+4C+9F ~29.5 kcal. The 6.5 kcal gap is
+    # fiber/rounding, not a bad row; flagging it would put energy_mismatch on
+    # every high-fiber vegetable.
+    mismatch, _ = energy_check(per100(23, 2.86, 3.63, 0.39, fiber=2.2))
+    assert not mismatch
+
+
 def test_item_calories_include_one_oil_delta_only() -> None:
     computed = compute_item(
         item(

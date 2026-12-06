@@ -140,7 +140,10 @@ def energy_check(per_100g: dict[str, Any] | None) -> tuple[bool, float]:
     derived = 4.0 * protein + 4.0 * carb + 9.0 * fat
     if labeled <= 0 or derived <= 0:
         return False, derived
-    return abs(derived - labeled) / labeled > 0.20, derived
+    # A 20% relative check alone flags every high-fiber vegetable: spinach is
+    # 23 kcal but 4P+4C+9F gives ~29 kcal. A few kcal of fiber/rounding is not
+    # a data error, so allow 8 kcal absolute before flagging.
+    return abs(derived - labeled) > max(8.0, labeled * 0.20), derived
 
 
 def _grams_bounds(grams: float, grams_range: list[float] | None) -> tuple[float, float]:
@@ -274,7 +277,7 @@ def _assemble(
     if mismatch:
         all_flags.add("energy_mismatch")
         all_warnings.append(
-            "Label energy does not match 4P+4C+9F; the label value is shown."
+            "Published energy does not match 4P+4C+9F; the published value is shown."
         )
     if derived and _macro(per_100g, "energy_kcal") <= 0:
         all_warnings.append("Energy was missing; macros are shown without a calorie value.")

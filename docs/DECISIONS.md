@@ -193,3 +193,27 @@
 **Consequences:** One-tap logging without cost; no new model error; the copy can still be edited. The original remains the evidence record.
 
 ---
+
+## ADR-018 — Cover common foods locally; never count a draft in Today
+
+**Context:** On 2026-12-06 a five-plate Nutrition5k smoke test exposed a coverage
+failure, not a perception failure. The VLM named apple, cauliflower, corn,
+chicken, eggs, broccoli, potatoes and fruit correctly, but the 30-row Indian seed
+database resolved only 2 of 22 detected items (9%); four plates totaled 0 kcal.
+The same run showed `energy_mismatch` on every high-fiber vegetable, and Today
+counted unsaved review drafts in the day’s total.
+
+**Decision:** Ship a curated 53-food USDA FoodData Central SR Legacy core
+(`data/public/usda_core.json`, CC0) for common fruit, vegetables, proteins,
+grains, dairy, nuts and fats. Normalize parenthetical descriptors, simple
+plurals, and cut words (“sliced”, “diced”, “grated”) in matching; add explicit
+aliases for common VLM phrasing. Allow an 8 kcal absolute energy-identity gap so
+low-energy vegetables are not flagged as bad data. Only `saved` meals contribute
+to Today’s totals; drafts remain visible but do not move the budget.
+
+**Consequences:** Grounding replay coverage rose from 9% to 95% (21/22 items).
+End-to-end on the same five plates, all items resolved; median calorie APE was
+31.5%, and 4/5 predicted ranges contained the Nutrition5k label. This is a
+USDA-lineage smoke test, not independent accuracy and not an Indian claim:
+portions remain the dominant error, and one plate with chicken hidden under a
+salad could not be seen. The next gate is still a weighed Indian gold set.
