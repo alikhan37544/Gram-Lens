@@ -112,7 +112,11 @@ export default function CapturePage() {
   const evidenceInputRef = useRef<HTMLInputElement>(null);
   const pendingRoleRef = useRef<PhotoRole>("angle_45");
   const previewUrls = useRef<Set<string>>(new Set());
-  const idempotencyRef = useRef<{ key: string; fingerprint: string } | null>(null);
+  const idempotencyRef = useRef<{
+    key: string;
+    fingerprint: string;
+    eatenAt: string;
+  } | null>(null);
 
   const [mainPhoto, setMainPhoto] = useState<DraftPhoto | null>(null);
   const [evidence, setEvidence] = useState<DraftPhoto[]>([]);
@@ -325,14 +329,6 @@ export default function CapturePage() {
       ),
     });
 
-  const idempotencyKey = (): string => {
-    const fingerprint = draftFingerprint();
-    if (!idempotencyRef.current || idempotencyRef.current.fingerprint !== fingerprint) {
-      idempotencyRef.current = { key: newId("idem"), fingerprint };
-    }
-    return idempotencyRef.current.key;
-  };
-
   const submit = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     if (submitting) return;
@@ -340,6 +336,18 @@ export default function CapturePage() {
       setSubmitError("Add a top-down photo first, or try the demo meal.");
       return;
     }
+
+    // The idempotency payload hash includes metadata (including eaten_at) and
+    // photo bytes. Keep both stable across retries of the same draft.
+    const fingerprint = draftFingerprint();
+    if (!idempotencyRef.current || idempotencyRef.current.fingerprint !== fingerprint) {
+      idempotencyRef.current = {
+        key: newId("idem"),
+        fingerprint,
+        eatenAt: new Date().toISOString(),
+      };
+    }
+    const submission = idempotencyRef.current;
 
     setSubmitError("");
     setFileError("");
@@ -382,7 +390,7 @@ export default function CapturePage() {
 
       const metadata = {
         note: note.trim(),
-        eaten_at: new Date().toISOString(),
+        eaten_at: submission.eatenAt,
         photos: prepared.map((photo, index) => ({
           photo_id: `p${index + 1}`,
           role: photo.role,
@@ -390,7 +398,7 @@ export default function CapturePage() {
         scale_mode: scaleMode,
         manual_weights: scaleMode === "manual" ? weights : [],
         kitchenware_ids: selectedKitchenware,
-        idempotency_key: idempotencyKey(),
+        idempotency_key: submission.key,
       };
 
       form.append("metadata", JSON.stringify(metadata));

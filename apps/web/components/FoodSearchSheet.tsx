@@ -94,6 +94,7 @@ export function FoodSearchSheet({
           value={query}
           onChange={(event) => changeQuery(event.target.value)}
           aria-label="Search foods"
+          maxLength={120}
           autoComplete="off"
           enterKeyHint="search"
         />

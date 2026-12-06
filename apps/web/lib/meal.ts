@@ -18,12 +18,20 @@ export function mealKcalRange(meal: MealSummary): [number, number] | null {
   return Array.isArray(range) && range.length === 2 ? range : null;
 }
 
+function preferThumbnail(url: string | null): string | null {
+  if (!url) return null;
+  if (url.startsWith("/api/photos/") && !url.includes("thumb=")) {
+    return `${url}${url.includes("?") ? "&" : "?"}thumb=1`;
+  }
+  return url;
+}
+
 export function mealThumbnail(meal: MealSummary): string | null {
-  if (meal.thumbnail_url) return meal.thumbnail_url;
-  if (meal.photo_url) return meal.photo_url;
+  if (meal.thumbnail_url) return preferThumbnail(meal.thumbnail_url);
+  if (meal.photo_url) return preferThumbnail(meal.photo_url);
   const photos = meal.photos ?? [];
   const top = photos.find((photo) => photo.role === "top_down") ?? photos[0];
-  return top?.thumbnail_url ?? top?.url ?? null;
+  return preferThumbnail(top?.thumbnail_url ?? top?.url ?? null);
 }
 
 export function mealItemCount(meal: MealSummary): number | null {
@@ -65,6 +73,10 @@ export function oilLevelFrom(value: string | null | undefined): OilLevel {
   return value === "light" || value === "rich" ? value : "standard";
 }
 
+export function isLabelLikeSource(source: string | null | undefined): boolean {
+  return source === "label" || source === "packaged";
+}
+
 export function sourceLabel(
   source: string | null | undefined,
   fallback: string | null | undefined = null,
@@ -100,6 +112,8 @@ export function providerLabel(provider: string | null | undefined): string {
       return "OpenCode Go";
     case "mock":
       return "Mock provider";
+    case "demo":
+      return "Demo data";
     default:
       return provider ? provider.replace(/_/g, " ") : "Provider not recorded";
   }

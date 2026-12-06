@@ -11,6 +11,7 @@ import { MealListSkeleton } from "@/components/Skeletons";
 import {
   ApiError,
   friendlyApiError,
+  getMeal,
   getProfile,
   getToday,
 } from "@/lib/api";
@@ -66,21 +67,46 @@ export default function TodayPage() {
     let cancelled = false;
     const timeZone = clientTimeZone();
 
-    Promise.allSettled([getToday(timeZone), getProfile()])
-      .then(([todayResult, profileResult]) => {
+    (async () => {
+      try {
+        const [todayResult, profileResult] = await Promise.allSettled([
+          getToday(timeZone),
+          getProfile(),
+        ]);
         if (cancelled) return;
+
         if (profileResult.status === "fulfilled") setProfile(profileResult.value);
-        if (todayResult.status === "fulfilled") {
-          setToday(todayResult.value);
-        } else {
+        if (todayResult.status === "rejected") {
           const reason = todayResult.reason;
           if (reason instanceof ApiError && reason.status === 401) return;
           setError(friendlyApiError(reason, "Couldn't load today's log."));
+          return;
         }
-      })
-      .finally(() => {
+
+        const base = todayResult.value;
+        // Today's summaries omit per-meal ranges and item counts. Fetch the
+        // few full meals in parallel so cards can show the honest range.
+        const detailed = await Promise.all(
+          base.meals.map(async (summary) => {
+            try {
+              const full = await getMeal(summary.id);
+              return { ...summary, ...full };
+            } catch {
+              return summary;
+            }
+          }),
+        );
+        if (!cancelled) setToday({ ...base, meals: detailed });
+      } catch (loadFailure) {
+        if (!cancelled) {
+          setError(
+            friendlyApiError(loadFailure, "Couldn't load today's log."),
+          );
+        }
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -93,12 +119,19 @@ export default function TodayPage() {
 
   const hideCalories = profile?.hide_calories === true;
   const goalValue =
-    profile?.goals?.kcal ?? profile?.goal_kcal ?? DEFAULT_GOAL_KCAL;
+    profile?.goals?.kcal ??
+    profile?.goals?.energy_kcal ??
+    profile?.goal_kcal ??
+    DEFAULT_GOAL_KCAL;
   const goal = Number.isFinite(goalValue) && goalValue > 0 ? goalValue : DEFAULT_GOAL_KCAL;
-  const hasOwnGoal = Boolean(profile?.goals?.kcal ?? profile?.goal_kcal);
+  const hasOwnGoal = Boolean(
+    profile?.goals?.kcal ?? profile?.goals?.energy_kcal ?? profile?.goal_kcal,
+  );
   const proteinGoal = profile?.goals?.protein_g ?? profile?.protein_goal_g ?? 0;
   const totals = today?.totals ?? EMPTY_TOTALS;
-  const range = today?.totals_range?.kcal ?? null;
+  const rawRange = today?.totals_range?.kcal ?? null;
+  const range =
+    rawRange && (rawRange[0] > 0 || rawRange[1] > 0) ? rawRange : null;
   const meals = [...(today?.meals ?? [])].sort((a, b) => {
     const aTime = a.eaten_at ? new Date(a.eaten_at).getTime() : 0;
     const bTime = b.eaten_at ? new Date(b.eaten_at).getTime() : 0;

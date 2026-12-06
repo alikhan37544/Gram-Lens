@@ -53,6 +53,7 @@ import {
 } from "@/lib/format";
 import {
   flagLabel,
+  isLabelLikeSource,
   oilDeltaGrams,
   oilLevelFrom,
   providerLabel,
@@ -536,7 +537,7 @@ export function MealReview({ mealId }: { mealId: string }) {
   const activeItems = items.filter((item) => !item.removed);
   const allLabelItems =
     activeItems.length > 0 &&
-    activeItems.every((item) => item.source === "label");
+    activeItems.every((item) => isLabelLikeSource(item.source));
 
   const sortedItems = useMemo(() => {
     return [...items].sort((a, b) => {
@@ -950,7 +951,7 @@ export function MealReview({ mealId }: { mealId: string }) {
             ? "This meal is label-based, so oil is already included. The toggle is disabled to avoid double counting."
             : "Oil is a dish-level delta over the recipe baseline. Changing the level recalculates this number when you save."}
         </p>
-        {meal.items.some((item) => item.source === "label") && !allLabelItems ? (
+        {meal.items.some((item) => isLabelLikeSource(item.source)) && !allLabelItems ? (
           <p className="helpText">
             Label items are not oil-adjusted; the app will not add oil twice.
           </p>
@@ -1255,7 +1256,7 @@ export function MealReview({ mealId }: { mealId: string }) {
                           <SearchIcon size={15} />
                           {unresolved ? "Find food" : "Change food"}
                         </button>
-                        {item.source !== "label" ? (
+                        {!isLabelLikeSource(item.source) ? (
                           <label className={styles.oilSelect}>
                             <span>Oil</span>
                             <select
