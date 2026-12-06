@@ -271,6 +271,8 @@ export default function TodayPage() {
         </div>
       ) : (
         <>
+          {meals.length > 0 ? (
+          <>
           <section className={`card ${styles.todayCard}`} aria-labelledby="today-summary">
             <div className={styles.cardTop}>
               <div>
@@ -329,6 +331,8 @@ export default function TodayPage() {
               Log a meal
             </Link>
           </div>
+          </>
+          ) : null}
 
           {repeatError ? (
             <div className="inlineError" role="alert" style={{ marginTop: 12 }}>
