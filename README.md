@@ -51,7 +51,9 @@ See `docs/DATASET.md`, `docs/DATASETS.md`, and `docs/EVAL.md`.
 
 ## Security
 
-`.env` is gitignored and mode `600`. The original provider keys were exposed in earlier transcripts; **rotate all three** before live use. Never commit `.env`, `Photo-Samples/`, `data/private/`, gold data, or databases.
+`.env` is gitignored and mode `600`. The original provider keys were exposed in earlier transcripts; **rotate all three** before live use. Never commit `.env`, `secrets/`, `Photo-Samples/`, `data/private/`, gold data, or databases.
+
+The local login guide and a private copy of the env live in **gitignored** `secrets/` (`README.md` has the password; `app.env` is the backup). That folder is also excluded from Docker and repo scans.
 
 ## Docs
 

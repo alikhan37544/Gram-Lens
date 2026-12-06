@@ -29,6 +29,7 @@ SKIP_DIRS = {
     "Pods",
     "data",
     "evals/gold",
+    "secrets",
 }
 
 
