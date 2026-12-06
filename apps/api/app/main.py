@@ -67,7 +67,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.login_limiter = RateLimiter(limit=5, window_seconds=60)
-    app.state.analyze_limiter = RateLimiter(limit=10, window_seconds=3600)
+    app.state.analyze_limiter = RateLimiter(
+        limit=settings.analyze_rate_limit_per_hour, window_seconds=3600
+    )
 
     app.add_middleware(
         CORSMiddleware,

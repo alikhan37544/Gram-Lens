@@ -128,6 +128,9 @@ SEARCH_PROVIDER=none
 DAILY_COST_CAP_USD=0.50
 MONTHLY_COST_CAP_USD=10.00
 MAX_COST_PER_MEAL_USD=0.005
+
+# Per-user analyze rate limit (default 10/hour). Raise only for a local benchmark.
+ANALYZE_RATE_LIMIT_PER_HOUR=10
 ```
 
 **Template vs personal `.env`:** the committed template keeps fallbacks off. The owner’s personal `.env` may enable `mimo,opencode_go`; do not copy that into a shared/deployed instance without the consent screen and both allow flags. `SEARCH_PROVIDER=none` is the default.

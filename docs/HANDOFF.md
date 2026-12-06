@@ -39,13 +39,39 @@ Read in this order:
 
 **Deployment (2026-12-06):** one Fly app `gramlens` in the personal org, region `sin`, 512 MB machine with `auto_stop_machines="suspend"`, 1 GB encrypted volume, three Fly secrets (`APP_PASSWORD_HASH`, `SESSION_SECRET`, `DEEPINFRA_API_KEY`). Next.js standalone and Uvicorn share one container; Fly exposes only port 3000. Live checks passed: HTTPS/HSTS/CSP, login, Today, review, repeat, export, hard delete, logout revocation, and an Android-browser (Playwright) session. Health: `GET /api/health`.
 
-**Verified:** `uv run pytest` (124), web vitest (24), ruff/eslint/typecheck/web build, repo scan, Fly remote image build + deploy. Android `tsc` + debug/release APK builds and an Android 36 emulator run against the production API: sign-in, Today, a real Nutrition5k photo, analysis, review (245 kcal, range 155–370). Live provider calls were limited to the five-plate Nutrition5k smoke, one reanalysis, and three owner-photo checks, ~$0.02 total.
+**Verified:** `uv run pytest` (130), web vitest (24), ruff/eslint/typecheck/web build, repo scan, Fly remote image build + deploy. A 100-dish Nutrition5k harness dry run with the mock provider passed 100/100 (no upload, job, or metric failures). Android `tsc` + debug/release APK builds and an Android 36 emulator run against the production API: sign-in, Today, a real Nutrition5k photo, analysis, review (245 kcal, range 155–370). Live provider calls were limited to the five-plate Nutrition5k smoke, one reanalysis, and three owner-photo checks, ~$0.02 total.
 
 **Android release:** [android-v1.0.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0), 56 MB universal APK, `app.gramlens` 1.0, signed with the release key stored only in gitignored `secrets/gramlens-release.jks` / `secrets/android-signing.env`. Hosted API is the default. Updates must use the same key.
 
 **Current limits (personal use):** Fly Free one 512 MB machine + 1 GB encrypted volume, suspend on idle; worst case ~$4.83/mo before egress, well under the $5 allowance. DeepInfra app caps: $0.10/day, $1.00/month, $0.01/meal. Photo disk: ~900 MB free (roughly 4,000+ compressed photos). GitHub release asset 56 MB. No managed Postgres, dedicated IP, or second machine.
 
-**Still open:** rotate the exposed DeepInfra key (the deployed secret is the old key); weighed Indian gold set; full live provider benchmark; off-box backup/restore rehearsal; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
+**Benchmark prep (2026-12-06):** expanded `data/public/usda_core.json` from 56 to **98 foods** with 42 generic FDC SR Legacy rows chosen from the Nutrition5k **train** split (pizza, sausage, fish, berries, grains, condiments). Test-split coverage improved from **29.4% unmatched calories to 2.8%**; median dish coverage is 100%; 94% of dishes have >=80% of calories grounded. `data/nutrition.db` rebuilt to **130 rows** (111 foods + 19 recipe mirrors; 19 recipes). Added `scripts/eval_n5k.py` (offline self-test plus local end-to-end harness), `ANALYZE_RATE_LIMIT_PER_HOUR` (default 10; raise only on a throwaway local instance), and data/metric tests. **No paid benchmark calls yet** — the real 100-dish run is blocked on rotating the exposed DeepInfra key.
+
+**Benchmark runbook (after key rotation):**
+
+```bash
+# 1. Put the rotated key in a throwaway local env (never commit it).
+#    /tmp/opencode/bench.env is already seeded; change VLM_PROVIDER to deepinfra
+#    and DEEPINFRA_API_KEY to the new key.
+
+# 2. Start a local API on a spare port (production stays untouched).
+ENV_FILE=/tmp/opencode/bench.env uv run uvicorn app.main:app \
+  --app-dir apps/api --host 127.0.0.1 --port 8010
+
+# 3. Run the first 100 official depth-test dishes.
+uv run python scripts/eval_n5k.py \
+  --base-url http://127.0.0.1:8010 \
+  --images-dir /tmp/opencode/n5k100/overhead \
+  --metadata /tmp/opencode/n5k/dish_metadata_cafe1.csv \
+  --ids /tmp/opencode/n5k/depth_test_ids.txt \
+  --nutrition-db data/nutrition.db \
+  --env-file /tmp/opencode/bench.env \
+  --limit 100 --out /tmp/opencode/n5k100_results.json
+```
+
+The first 100 RGB images live in `/tmp/opencode/n5k100` (40 MB); the metadata SHA-256 is `881df31f…a960`. The harness reports calorie MAPE/MAE with bootstrap CIs, mass MAPE, macro MAE, range coverage, unresolved items, attempts>1, cost, and wall/p50/p95 latency. It is a local-only harness; do not point it at the production app.
+
+**Still open:** rotate the exposed DeepInfra key (the deployed secret is the old key) so the 100-dish run can start; weighed Indian gold set; full live provider benchmark; off-box backup/restore rehearsal; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
 
 ---
 

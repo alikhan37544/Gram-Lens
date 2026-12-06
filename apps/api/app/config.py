@@ -137,6 +137,10 @@ class Settings(BaseSettings):
     monthly_cost_cap_usd: float = 10.00
     max_cost_per_meal_usd: float = 0.005
 
+    # Per-user analyze rate limit. Keep the shipped default at 10/hour; raise
+    # it only on a throwaway local instance used for a dataset benchmark.
+    analyze_rate_limit_per_hour: int = 10
+
     # Jobs / demo
     run_jobs_inline: bool = False
     allow_demo: bool = True
@@ -268,6 +272,8 @@ class Settings(BaseSettings):
             raise ValueError("DAILY_COST_CAP_USD cannot exceed MONTHLY_COST_CAP_USD")
         if self.max_cost_per_meal_usd > self.daily_cost_cap_usd:
             raise ValueError("MAX_COST_PER_MEAL_USD cannot exceed DAILY_COST_CAP_USD")
+        if not 1 <= self.analyze_rate_limit_per_hour <= 1000:
+            raise ValueError("ANALYZE_RATE_LIMIT_PER_HOUR must be between 1 and 1000")
         for name in (
             "deepinfra_price_input_per_m",
             "deepinfra_price_output_per_m",

@@ -135,6 +135,35 @@ are **not weighed**; use them for grounding/UX failure discovery, never MAPE.
   245 kcal (range 155–370) against a 220.3 kcal label, then reached review with
   4 items. This is a UI/plumbing check, not an accuracy claim.
 
+### 6.3 Nutrition5k 100-dish canary (prepared 2026-12-06)
+
+The five-plate run above was a smoke. The next run is the first **100** official
+depth-test dishes. Before running it, the USDA core was expanded from 56 to 98
+foods with 42 generic SR Legacy rows selected from the **train** split (never
+the test split): pizza, sausage, fish, berries, grains, condiments, and common
+prepared foods. Coverage on the 507-dish test split:
+
+| Metric | Before | After |
+|---|---:|---:|
+| Ground-truth calories unmatched | 29.4% | **2.8%** |
+| Median dish calorie coverage | 89.8% | **100%** |
+| Dishes with >=80% calories grounded | 59% | **94%** |
+
+This is still **US cafeteria food with USDA-lineage labels**. It is a method
+and regression benchmark, not independent accuracy and not an Indian claim.
+
+Harness: `scripts/eval_n5k.py`. It runs against a throwaway local API, uploads
+one overhead RGB image per dish, polls the analysis job, and records the review
+draft. It reports calorie MAPE/MAE with 95% bootstrap CIs, MdAPE, within
+±10/20/25%, range coverage, mass MAPE, macro MAE, unresolved items, attempts>1,
+cost, and p50/p95 latency. The first 100 RGB images are 40 MB; the metadata
+SHA-256 is `881df31f…a960`. The harness was dry-run 100/100 with the mock
+provider; **no paid calls have been made yet**. The real run is blocked on
+rotating the exposed DeepInfra key.
+
+Use the local `ANALYZE_RATE_LIMIT_PER_HOUR` override (default 10) only on the
+throwaway benchmark instance; never raise it on the hosted app.
+
 ---
 
 ## 7. Benchmark report
