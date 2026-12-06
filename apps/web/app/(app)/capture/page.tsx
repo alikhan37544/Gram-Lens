@@ -33,6 +33,7 @@ import {
 } from "@/lib/api";
 import { clamp } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { providerLabel } from "@/lib/meal";
 import { MAX_PHOTO_BYTES, prepareImage } from "@/lib/image";
 import type {
   Job,
@@ -168,6 +169,7 @@ export default function CapturePage() {
 
   useEffect(() => {
     if (!jobId) return;
+    window.scrollTo({ top: 0 });
     let cancelled = false;
     let timer: number | undefined;
     let failures = 0;
@@ -522,7 +524,7 @@ export default function CapturePage() {
               <div className={styles.progressHead}>
                 <span className={`badge ${jobState?.provider ? "badgeBrand" : "badgeNeutral"}`}>
                   {jobState?.provider
-                    ? `Provider: ${jobState.provider.replace(/_/g, " ")}`
+                    ? `Provider: ${providerLabel(jobState.provider)}`
                     : "Queued"}
                 </span>
                 <span className="tiny muted">
