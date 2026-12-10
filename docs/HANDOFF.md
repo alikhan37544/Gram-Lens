@@ -71,6 +71,16 @@ uv run python scripts/eval_n5k.py \
   --limit 100 --out /tmp/opencode/n5k100_results.json
 ```
 
+The metadata/IDs are re-downloadable from the official GCS bucket if `/tmp` is cleared:
+
+```bash
+mkdir -p /tmp/opencode/n5k
+curl -o /tmp/opencode/n5k/dish_metadata_cafe1.csv \
+  https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/metadata/dish_metadata_cafe1.csv
+curl -o /tmp/opencode/n5k/depth_test_ids.txt \
+  https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/dish_ids/splits/depth_test_ids.txt
+```
+
 The first 100 RGB images live in `/tmp/opencode/n5k100` (40 MB); the metadata SHA-256 is `881df31f…a960`. The harness reports calorie MAPE/MAE with bootstrap CIs, mass MAPE, macro MAE, range coverage, unresolved items, attempts>1, cost, and wall/p50/p95 latency. It is a local-only harness; do not point it at the production app.
 
 **Still open:** rotate the exposed DeepInfra key (the deployed secret is the old key) so the 100-dish run can start; weighed Indian gold set; full live provider benchmark; off-box backup/restore rehearsal; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
