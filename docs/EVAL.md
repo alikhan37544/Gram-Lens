@@ -180,11 +180,11 @@ ingredient names, 129,521.8 kcal of label energy):
 | Grounding outcome | Calories | Share |
 |---|---:|---:|
 | Matched to some local record (default) | 128,946.4 | **99.6%** |
-| Unresolved (no candidate above the floor) | 575.4 | **0.4%** |
+| Unresolved (no candidate above the floor) | 549.5 | **0.4%** |
 
-Match-quality classes over ingredient occurrences were: 3,046 high-confidence,
-21 medium, 24 low-confidence, and 171 with no candidate. The no-candidate
-remainder is almost entirely herbs (parsley, thyme, oregano), bok choy, and
+Match-quality classes over ingredient occurrences were: 3,128 high-confidence,
+21 medium, 24 low-confidence, and 89 with no candidate. The no-candidate
+remainder is almost entirely dried herbs (thyme, oregano), bok choy, and
 Nutrition5k's `deprecated` placeholder. This measures **groundability**, not
 whether the chosen record is the nutritionally correct one; the medium/low
 cases are flagged for review and are not evidence of calorie accuracy.
