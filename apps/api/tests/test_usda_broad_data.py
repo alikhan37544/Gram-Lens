@@ -59,6 +59,18 @@ def test_broad_snapshot_covers_common_names_and_indian_dishes() -> None:
     assert any("naan" in alias.casefold() for alias in naan["aliases"])
 
 
+def test_oil_basis_reflects_the_published_food() -> None:
+    foods = _payload(BROAD)["foods"]
+    by_name = {food["name"]: food for food in foods}
+
+    # Plain cooked rice has no added fat; Stage 3 must not invent an oil delta.
+    rice = by_name["Rice, white, long-grain, regular, enriched, cooked"]
+    assert rice["oil_basis"] == "none"
+    # FNDDS mixed dishes are as-eaten and include their cooking fat.
+    assert by_name["Samosa"]["oil_basis"] == "included"
+    assert by_name["Bread, naan"]["oil_basis"] == "included"
+
+
 def test_alias_generation_does_not_turn_qualifiers_into_food_names() -> None:
     import sys
 
