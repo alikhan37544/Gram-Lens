@@ -127,6 +127,8 @@ export function flagLabel(flag: string): string {
       return "Label used";
     case "volume_estimated":
       return "Volume estimated";
+    case "portion_conflict":
+      return "Portion conflict";
     default:
       return flag.replace(/_/g, " ");
   }

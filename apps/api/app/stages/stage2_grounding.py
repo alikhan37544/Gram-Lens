@@ -120,6 +120,7 @@ _PROCESSING_WORDS = {
     "dessert",
     "domino",
     "dried",
+    "dry",
     "evaporated",
     "fast",
     "filling",
@@ -131,6 +132,7 @@ _PROCESSING_WORDS = {
     "imitation",
     "industry",
     "instant",
+    "juice",
     "kfc",
     "king",
     "latte",
@@ -141,6 +143,7 @@ _PROCESSING_WORDS = {
     "mixture",
     "mix",
     "mocha",
+    "nectar",
     "pie",
     "pizza",
     "powder",
@@ -167,6 +170,11 @@ _PROCESSING_WORDS = {
     "wendy",
     "bun",
 }
+
+# Words that change what the food *is*, not how it was cooked.  "Chicken,
+# meatless" is a legume product; it must not outrank real chicken merely
+# because the VLM guessed a different cooking method.
+_SUBSTITUTE_WORDS = {"imitation", "meatless", "mock", "substitute"}
 
 
 def _concept_tokens(text: str) -> set[str]:
@@ -255,13 +263,9 @@ def _compatibility_penalty(item: dict[str, Any], candidate: dict[str, Any]) -> f
             "fruits and fruit juices",
         }:
             penalty += 0.25
-    item_prep = (item.get("preparation") or "unknown").lower()
-    cand_prep = (candidate.get("preparation") or "unknown").lower()
-    if "unknown" not in {item_prep, cand_prep} and item_prep != cand_prep:
-        if {item_prep, cand_prep} & {"fried", "sauteed"}:
-            penalty += 0.18
-        else:
-            penalty += 0.08
+    # Preparation is review context, not a lexical penalty.  The VLM's guess
+    # is often wrong ("sauteed" for raw fruit), and penalising a known
+    # preparation made unknown/processed records outrank real food.
     return penalty
 
 
@@ -279,7 +283,10 @@ def _processing_penalty(query: str, candidate_name: str) -> float:
     c = _concept_tokens(candidate_name)
     extras = c - q
     bad = len(extras & _PROCESSING_WORDS)
-    return 0.045 * min(3, bad)
+    penalty = 0.045 * min(3, bad)
+    substitutes = extras & _SUBSTITUTE_WORDS
+    penalty += 0.12 * min(2, len(substitutes))
+    return penalty
 
 
 def _item_queries(item: dict[str, Any]) -> list[str]:
@@ -296,6 +303,28 @@ def _item_queries(item: dict[str, Any]) -> list[str]:
         seen.add(key)
         names.append(raw.strip())
     return names[:5]
+
+
+def _plural_query(value: str) -> str:
+    """Cheap plural form for retrieval ("blackberry" → "blackberries")."""
+
+    tokens = normalize_name(value).split()
+    if not tokens:
+        return value
+    last = tokens[-1]
+    if last.endswith(("ies", "oes")):
+        return value
+    if last.endswith("s") and not last.endswith("ss"):
+        return value
+    if last.endswith("y") and len(last) > 3:
+        last = last[:-1] + "ies"
+    elif last.endswith(("s", "x", "ch", "sh")) or (
+        last.endswith("o") and not last.endswith("oo")
+    ):
+        last = last + "es"
+    else:
+        last = last + "s"
+    return " ".join([*tokens[:-1], last])
 
 
 def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | None:
@@ -323,6 +352,17 @@ def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | 
         return None
     score = base - _compatibility_penalty(item, candidate)
     score -= _processing_penalty(best_query, candidate_name)
+    # A long mixed-dish name must not win just because one generated alias is
+    # a short fragment ("dark-green leafy") that matches a broad query.
+    # Prefer the food itself over a composite that merely contains the words.
+    query_concepts = _concept_tokens(best_query)
+    candidate_concepts = _concept_tokens(candidate_name)
+    extra_concepts = candidate_concepts - query_concepts
+    structured = candidate_name.count(",") >= 2 or " and " in candidate_name.casefold()
+    if structured and len(extra_concepts) >= 3:
+        score -= min(0.30, 0.05 * (len(extra_concepts) - 2))
+    elif not structured and len(extra_concepts) >= 6:
+        score -= min(0.30, 0.05 * (len(extra_concepts) - 5))
     query_tokens = normalize_name(best_query).split()
     if len(query_tokens) >= 2:
         # The last content word is usually the dish head ("aloo paratha",
@@ -684,7 +724,7 @@ def _nutrition_candidates(
     for value in _item_queries(item) or [query]:
         concepts = _concept_tokens(value)
         expanded = " ".join(sorted(concepts)) if concepts else value
-        for term in (value, expanded):
+        for term in (value, expanded, _plural_query(value)):
             if normalize_name(term) and term not in terms:
                 terms.append(term)
     raw: list[dict[str, Any]] = []
@@ -890,7 +930,11 @@ def _kitchenware_match(
             return item.get("type") == "katori" or "katori" in str(item.get("id"))
         return item.get("type") == wanted_type
 
-    for item in [*preferred, *kitchenware]:
+    # Only a vessel the user actually selected (or that Stage 1 explicitly
+    # anchored to) is evidence.  Falling back to the first glass in the
+    # kitchenware list invented a 250 ml vessel for a square bowl and turned
+    # 120 g of cantaloupe into 2.8 kg.
+    for item in preferred:
         if matches(item):
             return item
     return None
@@ -963,28 +1007,74 @@ def _resolve_mass(
         }
 
     unit_hint = str(item.get("unit_hint") or "unknown")
-    kitchen_item = _kitchenware_match(
-        kitchenware, metadata.get("kitchenware_ids") or [], unit_hint
-    )
+    kitchenware_ids = [str(value) for value in (metadata.get("kitchenware_ids") or [])]
+    anchor_id = (stage1.get("reference_anchor") or {}).get("kitchenware_id")
+    if isinstance(anchor_id, str) and anchor_id and anchor_id not in kitchenware_ids:
+        kitchenware_ids.append(anchor_id)
+    kitchen_item = _kitchenware_match(kitchenware, kitchenware_ids, unit_hint)
     if kitchen_item:
-        count = float(item.get("count") or 1.0)
+        count = max(1.0, float(item.get("count") or 1.0))
         density, estimated, density_basis = nutrition.density_for(
             str(item.get("canonical_name") or "")
         )
         volume = float(kitchen_item["volume_ml"]) * float(
             kitchen_item.get("fill_fraction") or 0.8
         )
-        grams = volume * density * max(1.0, count)
+        base = volume * density
+        multiplier = 1.0
+        if unit_hint in {"tbsp", "tsp"} and count > 1:
+            # Four tablespoons of oil is four spoon-volumes.
+            multiplier = min(20.0, count)
+        elif unit_hint in {"katori", "bowl"} and 1 < count <= 6:
+            # A count of pieces inside one bowl ("14 cubes") is not 14 bowls.
+            # Apply the count only when it is closer to the visual mass.
+            counted = base * count
+            if visual_grams > 0 and abs(counted - visual_grams) < abs(
+                base - visual_grams
+            ):
+                multiplier = count
+        grams = base * multiplier
+        visual_low = float(visual_range[0]) if visual_range else 0.0
+        visual_high = float(visual_range[1]) if visual_range else 0.0
+        conflict = (
+            visual_grams > 0
+            and visual_high > 0
+            and not (visual_low * 0.33 <= grams <= visual_high * 3.0)
+        )
+        if conflict:
+            # A vessel estimate that is wildly incompatible with the VLM's
+            # own mass is not evidence.  Keep the visual mass and tell the
+            # reviewer why; never turn a small bowl into kilograms.
+            warnings.append(
+                "Kitchenware volume and the visual mass estimate disagree; "
+                "keeping the visual estimate."
+            )
+            flags.append("portion_conflict")
+            return {
+                "grams": round(visual_grams, 1),
+                "grams_range": [
+                    round(visual_low, 1),
+                    round(visual_high, 1),
+                ],
+                "grams_source": "vlm",
+                "eaten_fraction": fraction,
+                "evidence": str(
+                    item.get("evidence") or "Visual estimate from photos."
+                ),
+                "warnings": warnings,
+                "flags": flags,
+            }
         uncertainty = 0.25 if estimated else 0.15
         if estimated:
             flags.append("density_estimated")
+        vessel_text = f"{multiplier:g} x " if multiplier != 1.0 else ""
         return {
             "grams": round(grams, 1),
             "grams_range": _grams_range(grams, uncertainty),
             "grams_source": "kitchenware",
             "eaten_fraction": fraction,
             "evidence": (
-                f"{count:g} x {kitchen_item['label']} at "
+                f"{vessel_text}{kitchen_item['label']} at "
                 f"{float(kitchen_item.get('fill_fraction') or 0.8):.2f} fill; "
                 f"density {density:.2f} g/ml ({density_basis})."
             ),

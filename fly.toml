@@ -24,6 +24,9 @@ primary_region = "sin"
   DAILY_COST_CAP_USD = "0.10"
   MONTHLY_COST_CAP_USD = "1.00"
   MAX_COST_PER_MEAL_USD = "0.01"
+  VLM_TIMEOUT_SECONDS = "20"
+  VLM_TOTAL_TIMEOUT_SECONDS = "45"
+  DEEPINFRA_TIMEOUT_SECONDS = "20"
 
 [[mounts]]
   source = "gramlens_data"

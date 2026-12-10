@@ -10,16 +10,26 @@ from app.stages.stage2_grounding import _kitchenware_match
 
 
 def test_katori_resolves_to_150ml_not_the_300ml_bowl() -> None:
-    found = _kitchenware_match(PRESET_KITCHENWARE, [], "katori")
+    found = _kitchenware_match(
+        PRESET_KITCHENWARE, ["katori_steel_150"], "katori"
+    )
     assert found is not None
     assert found["id"] == "katori_steel_150"
     assert found["volume_ml"] == 150.0
 
 
 def test_bowl_still_resolves_to_the_bowl() -> None:
-    found = _kitchenware_match(PRESET_KITCHENWARE, [], "bowl")
+    found = _kitchenware_match(
+        PRESET_KITCHENWARE, ["bowl_ceramic_300"], "bowl"
+    )
     assert found is not None
     assert found["id"] == "bowl_ceramic_300"
+
+
+def test_no_selected_vessel_does_not_invent_one() -> None:
+    # The VLM often says "cup" for a handful of fruit.  Without a user-selected
+    # vessel, there is no volume evidence; fall back to the visual mass.
+    assert _kitchenware_match(PRESET_KITCHENWARE, [], "cup") is None
 
 
 def test_exact_food_beats_composite_with_matching_token() -> None:
@@ -184,3 +194,208 @@ def test_local_name_can_disambiguate_a_generic_canonical_name() -> None:
         "preparation": "unknown",
     }
     assert score_candidate(item, whole) > score_candidate(item, white)
+
+
+class _FakeNutrition:
+    def density_for(self, name: str) -> tuple[float, bool, str]:
+        return 0.9, True, "generic category"
+
+
+def test_no_selected_vessel_keeps_the_visual_mass() -> None:
+    from app.stages.stage2_grounding import _resolve_mass
+
+    item = {
+        "canonical_name": "cantaloupe",
+        "grams": 120.0,
+        "grams_range": [80.0, 170.0],
+        "unit_hint": "cup",
+        "count": 14,
+        "eaten_fraction": 1.0,
+        "evidence": "About 14 cubes.",
+    }
+    mass = _resolve_mass(
+        stage1={},
+        item=item,
+        metadata={},
+        kitchenware=PRESET_KITCHENWARE,
+        nutrition=_FakeNutrition(),
+        used_manual=set(),
+    )
+    assert mass["grams"] == 120.0
+    assert mass["grams_source"] == "vlm"
+
+
+def test_cube_count_is_not_multiplied_by_a_glass_volume() -> None:
+    from app.stages.stage2_grounding import _resolve_mass
+
+    item = {
+        "canonical_name": "cantaloupe",
+        "grams": 120.0,
+        "grams_range": [80.0, 170.0],
+        "unit_hint": "cup",
+        "count": 14,
+        "eaten_fraction": 1.0,
+        "evidence": "About 14 cubes.",
+    }
+    mass = _resolve_mass(
+        stage1={},
+        item=item,
+        metadata={"kitchenware_ids": ["glass_250"]},
+        kitchenware=PRESET_KITCHENWARE,
+        nutrition=_FakeNutrition(),
+        used_manual=set(),
+    )
+    assert mass["grams"] < 500.0
+    assert mass["grams_source"] == "kitchenware"
+
+
+def test_vessel_volume_conflict_falls_back_to_visual_mass() -> None:
+    from app.stages.stage2_grounding import _resolve_mass
+
+    item = {
+        "canonical_name": "cantaloupe",
+        "grams": 20.0,
+        "grams_range": [10.0, 30.0],
+        "unit_hint": "katori",
+        "count": 1,
+        "eaten_fraction": 1.0,
+        "evidence": "A few cubes.",
+    }
+    mass = _resolve_mass(
+        stage1={},
+        item=item,
+        metadata={"kitchenware_ids": ["katori_steel_150"]},
+        kitchenware=PRESET_KITCHENWARE,
+        nutrition=_FakeNutrition(),
+        used_manual=set(),
+    )
+    assert mass["grams"] == 20.0
+    assert mass["grams_source"] == "vlm"
+    assert "portion_conflict" in mass["flags"]
+
+
+def test_chicken_beats_meatless_even_when_vlm_guesses_sauteed() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    item = {
+        "canonical_name": "chicken",
+        "state": "cooked",
+        "preparation": "sauteed",
+    }
+    real = {
+        "name": "Chicken breast",
+        "source": "usda",
+        "kind": "food",
+        "state": "cooked",
+        "preparation": "roasted",
+        "confidence": 0.95,
+        "aliases": ["chicken", "cooked chicken breast"],
+    }
+    meatless = {
+        "name": "Chicken, meatless",
+        "source": "usda",
+        "kind": "food",
+        "state": None,
+        "preparation": None,
+        "confidence": 0.92,
+        "aliases": ["chicken"],
+    }
+    assert score_candidate(item, real) > score_candidate(item, meatless)
+
+
+def test_raw_fruit_beats_juice_when_vlm_guesses_sauteed() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    item = {
+        "canonical_name": "watermelon",
+        "state": "raw",
+        "preparation": "sauteed",
+    }
+    raw = {
+        "name": "Watermelon",
+        "source": "usda",
+        "kind": "food",
+        "state": "raw",
+        "preparation": "raw",
+        "confidence": 1.0,
+        "aliases": [],
+    }
+    juice = {
+        "name": "Watermelon juice, 100%",
+        "source": "usda",
+        "kind": "food",
+        "state": None,
+        "preparation": None,
+        "confidence": 1.0,
+        "aliases": [],
+    }
+    assert score_candidate(item, raw) > score_candidate(item, juice)
+
+
+def test_composite_dish_does_not_beat_cooked_greens() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    item = {
+        "canonical_name": "cooked leafy greens",
+        "state": "cooked",
+        "preparation": "steamed",
+    }
+    greens = {
+        "name": "Greens, fresh, cooked, no added fat",
+        "source": "usda",
+        "kind": "food",
+        "state": "cooked",
+        "preparation": "cooked",
+        "confidence": 0.9,
+        "aliases": ["cooked greens", "greens"],
+    }
+    composite = {
+        "name": (
+            "Beef, rice, and vegetables excluding carrots, broccoli, "
+            "and dark-green leafy; gravy"
+        ),
+        "source": "usda",
+        "kind": "food",
+        "state": "cooked",
+        "preparation": "cooked",
+        "confidence": 0.9,
+        "aliases": ["dark-green leafy", "greens"],
+    }
+    assert score_candidate(item, greens) > score_candidate(item, composite)
+
+
+def test_plural_retrieval_variant() -> None:
+    from app.stages.stage2_grounding import _plural_query
+
+    assert _plural_query("blackberry") == "blackberries"
+    assert _plural_query("raspberry") == "raspberries"
+    assert _plural_query("tomato") == "tomatoes"
+
+
+def test_bhurji_alias_prefers_scrambled_egg() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    item = {
+        "canonical_name": "egg bhurji",
+        "state": "cooked",
+        "preparation": "boiled",
+    }
+    scrambled = {
+        "name": "Scrambled eggs",
+        "source": "usda",
+        "kind": "food",
+        "state": "cooked",
+        "preparation": "scrambled",
+        "confidence": 0.95,
+        "aliases": ["scrambled egg", "anda bhurji", "bhurji"],
+    }
+    boiled = {
+        "name": "Boiled egg",
+        "source": "gramlens_curated",
+        "kind": "food",
+        "state": "cooked",
+        "preparation": "boiled",
+        "confidence": 0.95,
+        "aliases": ["egg", "anda", "boiled egg"],
+    }
+    assert score_candidate(item, scrambled) > score_candidate(item, boiled)

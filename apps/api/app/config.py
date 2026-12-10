@@ -93,9 +93,9 @@ class Settings(BaseSettings):
     vlm_reasoning_effort: str = "none"
     vlm_max_output_tokens: int = 1600
     vlm_temperature: float = 0.2
-    vlm_timeout_seconds: int = 12
+    vlm_timeout_seconds: int = 20
     vlm_max_retries: int = 1
-    vlm_total_timeout_seconds: int = 30
+    vlm_total_timeout_seconds: int = 45
 
     # DeepInfra
     deepinfra_api_key: SecretStr | None = None
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     deepinfra_model: str = DEEPINFRA_MODEL
     deepinfra_service_tier: str = "standard"
     deepinfra_prompt_cache_key: str = "gramlens-stage1-v1"
-    deepinfra_timeout_seconds: float = 12
+    deepinfra_timeout_seconds: float = 20
     deepinfra_price_input_per_m: float = 0.20
     deepinfra_price_output_per_m: float = 0.60
     deepinfra_price_cached_per_m: float = 0.006
