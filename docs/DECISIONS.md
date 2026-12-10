@@ -229,3 +229,31 @@ fish, berries, grains, condiments), taking the core to 98 foods. Test-set
 coverage is now 2.8% unmatched calories, median dish coverage 100%, and 94% of
 dishes have >=80% of calories grounded. These rows are method-validation data,
 not Indian recipe priors.
+
+---
+
+## ADR-019 — Broad USDA coverage plus a visible closest-match default
+
+**Context:** A user photo of bread and eggs exposed a product failure: the VLM
+identified ordinary foods, but the small database did not contain the exact
+phrase, so the item became unresolved and counted as 0 kcal until the user
+manually searched. The small core was also fragile for common Indian dishes and
+US prepared foods.
+
+**Decision:** Ship a deterministic USDA SR Legacy + FNDDS snapshot
+(`data/public/usda_broad.json.gz`, 12,849 rows, CC0) alongside the curated core
+and Indian dishes, plus generated search aliases. Match with exact names and
+aliases first, then typo-tolerant token scoring and a small food ontology. When
+no record clears the acceptance threshold, choose the closest local record down
+to 0.30 and flag it `confirm_match` (and `approximate_match` below 0.65); use a
+category fallback for recognizable foods with no lexical hit. Only <0.30 with no
+fallback remains `unresolved` at 0 kcal. Branded items never receive an invented
+generic brand.
+
+**Consequences:** The default review draft now contains a plausible local food
+instead of an empty row, which is what the user asked for, but low-confidence
+rows are explicitly marked and must remain one tap from a swap. Offline
+Nutrition5k coverage rose to 99.6% of label calories (0.4% unresolved), which is
+a groundability metric, not correctness. The broad snapshot is 1.1 MB gzipped,
+the built DB is ~30 MB, and match quality still depends on the quality of the
+USDA description and the VLM's item name.

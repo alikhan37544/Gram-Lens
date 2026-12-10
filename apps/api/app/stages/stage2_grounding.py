@@ -15,6 +15,11 @@ from app.utils import clamp, name_tokens, new_id, normalize_name, utc_now_iso
 
 ACCEPT_SCORE = 0.82
 LOW_SCORE = 0.65
+# Below LOW_SCORE we still choose the closest record rather than silently
+# zeroing a real food.  The item is flagged "confirm_match"/"approximate_match"
+# and the review screen can show it as a best guess.  Only a match below this
+# floor, with no category fallback, stays unresolved.
+MIN_CHOOSE_SCORE = 0.30
 
 # VLMs often append a short explanation: "dal (lentil curry)", "roti
 # (whole-wheat flatbread)". The base name is the part a cook would recognise;
@@ -45,18 +50,173 @@ def _singular(token: str) -> str:
     return token
 
 
+# A tiny Indian/English food ontology.  This is deliberately not a generic
+# thesaurus: only swaps that keep the food identity (or are the closest safe
+# fallback) belong here.  A wrong synonym is worse than an unresolved item.
+_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "aloo": ("potato",),
+    "anda": ("egg",),
+    "aubergine": ("eggplant",),
+    "baingan": ("eggplant",),
+    "bhindi": ("okra",),
+    "brinjal": ("eggplant",),
+    "capsicum": ("pepper",),
+    "chana": ("chickpea",),
+    "chappatti": ("chapati",),
+    "chapatti": ("chapati",),
+    "cheeni": ("sugar",),
+    "chole": ("chickpea",),
+    "coke": ("soft", "drink"),
+    "cola": ("soft", "drink"),
+    "courgette": ("zucchini",),
+    "curd": ("yogurt",),
+    "dahi": ("yogurt",),
+    "doodh": ("milk",),
+    "garbanzo": ("chickpea",),
+    "ghee": ("clarified", "butter"),
+    "gobi": ("cauliflower",),
+    "groundnut": ("peanut",),
+    "gur": ("jaggery",),
+    "kela": ("banana",),
+    "maize": ("corn",),
+    "matar": ("peas",),
+    "moongphali": ("peanut",),
+    "omelet": ("omelette",),
+    "paneer": ("paneer",),
+    "prawn": ("shrimp",),
+    "prawns": ("shrimp",),
+    "pyaaz": ("onion",),
+    "pyaz": ("onion",),
+    "sarson": ("mustard",),
+    "shahad": ("honey",),
+    "shimla": ("pepper",),
+    "soda": ("soft", "drink"),
+    "tamatar": ("tomato",),
+    "tel": ("oil",),
+    "wholewheat": ("whole", "wheat"),
+    "yoghurt": ("yogurt",),
+    "biscuit": ("cookie",),
+    "biscuits": ("cookie",),
+    "burger": ("hamburger",),
+}
+
+# Extra words that usually mean a more processed/composite record.  They are
+# penalised only when they are not in the user's own query, so "frozen yogurt"
+# still matches frozen yogurt.
+_PROCESSING_WORDS = {
+    "applebee",
+    "babyfood",
+    "bottled",
+    "cake",
+    "canned",
+    "candy",
+    "cappuccino",
+    "commercially",
+    "condensed",
+    "cookie",
+    "cracker",
+    "dehydrated",
+    "denny",
+    "dessert",
+    "domino",
+    "dried",
+    "evaporated",
+    "fast",
+    "filling",
+    "flavored",
+    "flavoured",
+    "friday",
+    "frozen",
+    "iced",
+    "imitation",
+    "industry",
+    "instant",
+    "kfc",
+    "king",
+    "latte",
+    "lunch",
+    "macchiato",
+    "mcdonald",
+    "mcdonalds",
+    "mixture",
+    "mix",
+    "mocha",
+    "pie",
+    "pizza",
+    "powder",
+    "powdered",
+    "prepared",
+    "pudding",
+    "ready",
+    "refrigerated",
+    "restaurant",
+    "roll",
+    "salad",
+    "sandwich",
+    "sauce",
+    "school",
+    "snack",
+    "soup",
+    "starbucks",
+    "stew",
+    "strudel",
+    "substitute",
+    "sweetened",
+    "taco",
+    "topping",
+    "wendy",
+    "bun",
+}
+
+
+def _concept_tokens(text: str) -> set[str]:
+    """Normalize a name into comparable food-concept tokens."""
+
+    tokens = {_singular(token) for token in name_tokens(text)}
+    concepts: set[str] = set()
+    for token in tokens:
+        concepts.update(_SYNONYMS.get(token, (token,)))
+    return concepts
+
+
 def _pair_score(q: set[str], c: set[str]) -> float:
     if not q or not c:
         return 0.0
     if q == c:
         return 1.0
     intersection = q & c
-    if not intersection:
-        return 0.0
-    coverage = len(intersection) / len(q)
-    jaccard = len(intersection) / len(q | c)
     sequence = SequenceMatcher(None, " ".join(sorted(q)), " ".join(sorted(c))).ratio()
-    return 0.55 * coverage + 0.30 * sequence + 0.15 * jaccard
+    if not intersection:
+        # A high whole-string ratio catches typos such as "chiken curry".
+        return 0.72 * sequence if sequence >= 0.82 else 0.0
+    coverage = len(intersection) / len(q)
+    reverse = len(intersection) / len(c)
+    jaccard = len(intersection) / len(q | c)
+    if q <= c:
+        # The query is a broader head noun ("bread" vs "bread, whole-wheat").
+        # Reward it, but keep very composite names below an exact match.
+        return min(0.97, 0.88 + 0.08 * len(q) / len(c))
+    if c <= q:
+        # The query is more specific than the record ("grilled chicken
+        # breast" vs "chicken breast"); still useful, with a lower ceiling.
+        return min(0.90, 0.72 + 0.12 * len(c) / len(q))
+    return min(
+        0.88,
+        0.50 * coverage + 0.20 * reverse + 0.20 * sequence + 0.10 * jaccard,
+    )
+
+
+def _variant_score(query: str, candidate: str, *, alias: bool = False) -> float:
+    q = _concept_tokens(query)
+    c = _concept_tokens(candidate)
+    if not q or not c:
+        return 0.0
+    score = _pair_score(q, c)
+    if alias:
+        # An exact alias is strong evidence; a fuzzy alias is weaker.  The cap
+        # keeps a record's own name ahead of someone else's alias.
+        score = 0.97 if score >= 0.999 else min(0.96, score * 0.96)
+    return score
 
 
 def token_score(query: str, candidate_name: str, aliases: list[str] | None = None) -> float:
@@ -70,18 +230,11 @@ def token_score(query: str, candidate_name: str, aliases: list[str] | None = Non
 
     best = 0.0
     for variant_query in queries:
-        q = name_tokens(variant_query)
-        if not q:
+        if not _concept_tokens(variant_query):
             continue
-        q_singular = {_singular(token) for token in q}
-        for variant in [candidate_name, *(aliases or [])]:
-            c = name_tokens(variant)
-            if not c:
-                continue
-            best = max(best, _pair_score(q, c))
-            if q_singular:
-                c_singular = {_singular(token) for token in c}
-                best = max(best, _pair_score(q_singular, c_singular))
+        best = max(best, _variant_score(variant_query, candidate_name))
+        for alias in aliases or []:
+            best = max(best, _variant_score(variant_query, str(alias), alias=True))
     return best
 
 
@@ -90,9 +243,18 @@ def _compatibility_penalty(item: dict[str, Any], candidate: dict[str, Any]) -> f
     item_state = (item.get("state") or "unknown").lower()
     cand_state = (candidate.get("state") or "unknown").lower()
     # Only raw-vs-ready is a real incompatibility. "fresh"/"liquid"/"packaged"
-    # and "cooked" can describe the same ready-to-eat food.
+    # and "cooked" can describe the same ready-to-eat food.  Produce is the
+    # exception: a raw apple is still the right record for an apple in a meal.
     if {item_state, cand_state} == {"raw", "cooked"}:
-        penalty += 0.25
+        category = str(candidate.get("category") or "").casefold()
+        if category not in {
+            "fruit",
+            "vegetable",
+            "apples",
+            "vegetables and vegetable products",
+            "fruits and fruit juices",
+        }:
+            penalty += 0.25
     item_prep = (item.get("preparation") or "unknown").lower()
     cand_prep = (candidate.get("preparation") or "unknown").lower()
     if "unknown" not in {item_prep, cand_prep} and item_prep != cand_prep:
@@ -101,6 +263,23 @@ def _compatibility_penalty(item: dict[str, Any], candidate: dict[str, Any]) -> f
         else:
             penalty += 0.08
     return penalty
+
+
+def _source_priority(candidate: dict[str, Any]) -> int:
+    return {
+        "personal": 4,
+        "gramlens_curated": 3,
+        "usda": 2,
+        "demo": 1,
+    }.get(str(candidate.get("source") or ""), 0)
+
+
+def _processing_penalty(query: str, candidate_name: str) -> float:
+    q = _concept_tokens(query)
+    c = _concept_tokens(candidate_name)
+    extras = c - q
+    bad = len(extras & _PROCESSING_WORDS)
+    return 0.045 * min(3, bad)
 
 
 def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | None:
@@ -113,19 +292,36 @@ def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | 
             return None
         if normalize_name(brand) != normalize_name(candidate_brand):
             return None
+    query = str(item.get("canonical_name") or "")
+    candidate_name = str(candidate.get("name") or "")
     base = token_score(
-        str(item.get("canonical_name") or ""),
-        str(candidate.get("name") or ""),
+        query,
+        candidate_name,
         [str(alias) for alias in candidate.get("aliases") or []],
     )
     if base <= 0:
         return None
     score = base - _compatibility_penalty(item, candidate)
+    score -= _processing_penalty(query, candidate_name)
+    query_tokens = normalize_name(query).split()
+    if len(query_tokens) >= 2:
+        # The last content word is usually the dish head ("aloo paratha",
+        # "chicken biryani").  A candidate that only matches the modifier
+        # ("boiled potato" for aloo paratha) is a much weaker answer.
+        head = _singular(query_tokens[-1])
+        candidate_concepts = _concept_tokens(candidate_name)
+        for alias in candidate.get("aliases") or []:
+            candidate_concepts |= _concept_tokens(str(alias))
+        if head not in candidate_concepts:
+            score -= 0.12
     source = str(candidate.get("source") or "")
     if source == "gramlens_curated":
-        score += 0.03
+        score += 0.035
     elif source == "usda":
-        score += 0.015
+        score += 0.005
+        confidence = candidate.get("confidence")
+        if isinstance(confidence, (int, float)):
+            score += (float(confidence) - 0.90) * 0.08
     if candidate.get("kind") == "recipe":
         score += 0.02
     if brand and candidate_brand and normalize_name(brand) == normalize_name(candidate_brand):
@@ -136,8 +332,7 @@ def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | 
 def _personal_candidates(
     conn: sqlite3.Connection, user_id: str, item: dict[str, Any]
 ) -> list[dict[str, Any]]:
-    query = str(item.get("canonical_name") or "")
-    rows = repo.search_personal_foods(conn, user_id, query, limit=8)
+    rows = repo.list_personal_foods(conn, user_id, limit=500)
     from app.utils import json_loads
 
     candidates: list[dict[str, Any]] = []
@@ -169,20 +364,336 @@ def _personal_candidates(
     return candidates
 
 
+# Category words are used only when lexical matching found no usable record.
+# The fallback is always flagged for review; it never silently becomes truth.
+_CATEGORY_TERMS: dict[str, set[str]] = {
+    "egg": {"egg", "eggs", "omelette", "omelet", "bhurji", "frittata", "quiche"},
+    "dairy": {
+        "milk",
+        "doodh",
+        "curd",
+        "dahi",
+        "yogurt",
+        "yoghurt",
+        "paneer",
+        "cheese",
+        "cream",
+        "butter",
+        "ghee",
+    },
+    "chicken": {"chicken", "murgh"},
+    "meat": {"mutton", "lamb", "goat", "beef", "pork", "bacon", "sausage", "ham"},
+    "fish": {"fish", "salmon", "tuna", "cod", "prawn", "prawns", "shrimp", "crab"},
+    "bread": {
+        "bread",
+        "toast",
+        "bun",
+        "bagel",
+        "baguette",
+        "naan",
+        "roti",
+        "chapati",
+        "chappatti",
+        "paratha",
+        "pita",
+        "tortilla",
+        "wrap",
+        "croissant",
+        "muffin",
+        "sourdough",
+        "brioche",
+    },
+    "rice": {"rice", "biryani", "biriyani", "pilaf", "pulao", "risotto"},
+    "pasta": {"pasta", "noodle", "noodles", "spaghetti", "macaroni", "penne", "ramen"},
+    "potato": {"potato", "aloo", "fries", "chips"},
+    "dal": {
+        "dal",
+        "daal",
+        "lentil",
+        "lentils",
+        "rajma",
+        "chole",
+        "chana",
+        "chickpea",
+        "chickpeas",
+        "beans",
+    },
+    "vegetable": {
+        "vegetable",
+        "vegetables",
+        "sabzi",
+        "curry",
+        "bhaji",
+        "palak",
+        "spinach",
+        "cauliflower",
+        "gobi",
+        "okra",
+        "bhindi",
+        "brinjal",
+        "eggplant",
+        "aubergine",
+        "lauki",
+        "karela",
+        "beans",
+        "peas",
+    },
+    "fruit": {
+        "apple",
+        "banana",
+        "mango",
+        "orange",
+        "grapes",
+        "berries",
+        "fruit",
+        "watermelon",
+        "melon",
+        "pineapple",
+        "pear",
+    },
+    "sweet": {
+        "sugar",
+        "honey",
+        "jaggery",
+        "chocolate",
+        "cake",
+        "cookie",
+        "biscuit",
+        "dessert",
+        "sweet",
+        "halwa",
+        "barfi",
+        "kheer",
+    },
+    "beverage": {
+        "tea",
+        "coffee",
+        "juice",
+        "soda",
+        "cola",
+        "coke",
+        "drink",
+        "water",
+        "lassi",
+        "shake",
+    },
+    "oil": {"oil", "ghee", "butter"},
+    "snack": {"samosa", "pakora", "momo", "momos", "chips", "namkeen", "bhujia", "cutlet"},
+}
+_CATEGORY_PRIORITY = [
+    "egg",
+    "chicken",
+    "meat",
+    "fish",
+    "dairy",
+    "bread",
+    "rice",
+    "pasta",
+    "potato",
+    "dal",
+    "snack",
+    "vegetable",
+    "fruit",
+    "sweet",
+    "beverage",
+    "oil",
+]
+_CATEGORY_QUERY = {
+    "egg": "egg",
+    "dairy": "milk",
+    "chicken": "chicken breast",
+    "meat": "beef",
+    "fish": "fish",
+    "bread": "bread",
+    "rice": "cooked rice",
+    "pasta": "cooked pasta",
+    "potato": "boiled potato",
+    "dal": "dal",
+    "vegetable": "mixed vegetable",
+    "fruit": "apple",
+    "sweet": "sugar",
+    "beverage": "tea",
+    "oil": "cooking oil",
+    "snack": "samosa",
+}
+_TERM_QUERY = {
+    "paneer": "paneer",
+    "cheese": "cheddar cheese",
+    "curd": "curd",
+    "dahi": "curd",
+    "yogurt": "curd",
+    "yoghurt": "curd",
+    "milk": "milk",
+    "doodh": "milk",
+    "butter": "butter",
+    "ghee": "ghee",
+    "naan": "naan",
+    "roti": "roti",
+    "chapati": "roti",
+    "paratha": "paratha",
+    "rice": "cooked rice",
+    "aloo": "boiled potato",
+    "potato": "boiled potato",
+    "chicken": "chicken breast",
+    "fish": "fish",
+    "egg": "egg",
+    "coke": "soft drink",
+    "cola": "soft drink",
+    "soda": "soft drink",
+    "momo": "dumpling",
+    "momos": "dumpling",
+    "bhaji": "mixed vegetable",
+}
+
+
+def _match_categories(query: str) -> list[str]:
+    tokens = set(normalize_name(query).split())
+    found: list[str] = []
+    for category in _CATEGORY_PRIORITY:
+        if tokens & _CATEGORY_TERMS[category]:
+            found.append(category)
+    return found
+
+
+def _fallback_query(query: str, category: str) -> str:
+    tokens = set(normalize_name(query).split())
+    for token in tokens:
+        if token in _TERM_QUERY and token in _CATEGORY_TERMS[category]:
+            return _TERM_QUERY[token]
+    # Prefer the most specific category word actually present in the query:
+    # "sourdough loaf" should search sourdough, not generic bread.
+    generic = {"bread", "curry", "sabzi", "bhaji", "vegetable", "fruit", "food", "dish"}
+    specific = [
+        token
+        for token in tokens
+        if token in _CATEGORY_TERMS[category] and token not in generic
+    ]
+    if specific:
+        return max(specific, key=len)
+    return _CATEGORY_QUERY[category]
+
+
+def _category_fallback(
+    nutrition: NutritionDB, item: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Return the closest generic record for a recognizable food category."""
+
+    # A generic fallback has no brand, so it must never stand in for a
+    # branded/packaged item.  Branded items stay unresolved until searched.
+    if (item.get("brand") or "").strip():
+        return None
+    query = str(item.get("canonical_name") or "")
+    for category in _match_categories(query):
+        preferred = _fallback_query(query, category)
+        terms = [preferred]
+        if preferred != _CATEGORY_QUERY[category]:
+            terms.append(_CATEGORY_QUERY[category])
+        for term in terms:
+            probe = {**item, "canonical_name": term, "brand": None}
+            raw = [
+                *nutrition.recipe_candidates(term, limit=40),
+                *nutrition.search_foods(term, limit=80),
+            ]
+            scored: list[dict[str, Any]] = []
+            for candidate in raw:
+                score = score_candidate(probe, candidate)
+                if score is None:
+                    continue
+                scored.append(
+                    {
+                        **candidate,
+                        "score": score,
+                        "fallback": True,
+                        "fallback_category": category,
+                        "fallback_query": term,
+                    }
+                )
+            if not scored:
+                continue
+            scored.sort(
+                key=lambda cand: (
+                    -float(cand["score"]),
+                    -_source_priority(cand),
+                    len(str(cand.get("name") or "")),
+                )
+            )
+            chosen = scored[0]
+            # Fallback confidence is intentionally below a real lexical match:
+            # the user sees "approximate match" and can swap it in one tap.
+            chosen["score"] = round(min(0.60, 0.50 + 0.04 * float(chosen["score"])), 4)
+            return chosen
+    return None
+
+
+def _candidate_category_hit(candidate: dict[str, Any], categories: list[str]) -> bool:
+    concepts = _concept_tokens(str(candidate.get("name") or ""))
+    for alias in candidate.get("aliases") or []:
+        concepts |= _concept_tokens(str(alias))
+    if str(candidate.get("category") or ""):
+        concepts |= _concept_tokens(str(candidate.get("category") or ""))
+    return any(concepts & _CATEGORY_TERMS[category] for category in categories)
+
+
+def _candidate_rank(candidate: dict[str, Any], query: str) -> tuple:
+    name = str(candidate.get("name") or "")
+    q = _concept_tokens(query)
+    c = _concept_tokens(name)
+    extra = len(c - q)
+    return (
+        -float(candidate.get("score") or 0.0),
+        -_source_priority(candidate),
+        extra,
+        -float(candidate.get("confidence") or 0.0),
+        len(name),
+        name.casefold(),
+    )
+
+
 def _nutrition_candidates(
     nutrition: NutritionDB, item: dict[str, Any]
 ) -> list[dict[str, Any]]:
     query = str(item.get("canonical_name") or "")
-    raw = [
-        *nutrition.recipe_candidates(query, limit=20),
-        *nutrition.search_foods(query, limit=20),
-    ]
+    concepts = _concept_tokens(query)
+    expanded = " ".join(sorted(concepts)) if concepts else query
+    terms = [query]
+    if expanded and normalize_name(expanded) != normalize_name(query):
+        terms.append(expanded)
+    raw: list[dict[str, Any]] = []
+    for term in terms:
+        raw.extend(nutrition.recipe_candidates(term, limit=80))
+        raw.extend(nutrition.search_foods(term, limit=300))
     scored: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for candidate in raw:
+        candidate_id = str(candidate.get("id") or "")
+        if candidate_id and candidate_id in seen:
+            continue
         score = score_candidate(item, candidate)
-        if score is not None:
-            scored.append({**candidate, "score": score})
-    scored.sort(key=lambda cand: cand["score"], reverse=True)
+        if score is None:
+            continue
+        if candidate_id:
+            seen.add(candidate_id)
+        scored.append({**candidate, "score": score})
+    scored.sort(key=lambda cand: _candidate_rank(cand, query))
+    categories = _match_categories(query)
+    need_fallback = not scored or float(scored[0]["score"]) < LOW_SCORE
+    if categories and scored:
+        primary = categories[0]
+        compatible = [
+            candidate for candidate in scored if _candidate_category_hit(candidate, [primary])
+        ]
+        if compatible:
+            scored = compatible
+            need_fallback = float(scored[0]["score"]) < LOW_SCORE
+        else:
+            # A "sourdough loaf" must not win by matching "beef ... loaf".
+            scored = []
+            need_fallback = True
+    if need_fallback:
+        fallback = _category_fallback(nutrition, item)
+        if fallback is not None:
+            scored.append(fallback)
+            scored.sort(key=lambda cand: _candidate_rank(cand, query))
     return scored
 
 
@@ -469,6 +980,9 @@ def _candidate_summary(candidate: dict[str, Any]) -> dict[str, Any]:
         "kind": candidate.get("kind"),
         "source": candidate.get("source"),
         "score": candidate.get("score"),
+        "fallback": bool(candidate.get("fallback")),
+        "fallback_category": candidate.get("fallback_category"),
+        "fallback_query": candidate.get("fallback_query"),
     }
 
 
@@ -495,9 +1009,11 @@ def run_stage2(
         temp_id = str(item.get("temp_id") or new_id("temp"))
         personal = _personal_candidates(conn, user_id, item)
         nutrition_candidates = _nutrition_candidates(nutrition, item)
+        query = str(item.get("canonical_name") or "")
         candidates = sorted(
-            [*personal, *nutrition_candidates], key=lambda cand: cand["score"], reverse=True
-        )[:5]
+            [*personal, *nutrition_candidates],
+            key=lambda cand: _candidate_rank(cand, query),
+        )[:8]
         best = candidates[0] if candidates else None
 
         label = _find_label(stage1, item)
@@ -543,7 +1059,7 @@ def run_stage2(
         if leftover_fraction < 1.0:
             flags.append("leftover_adjustment")
 
-        if best is None or float(best["score"]) < LOW_SCORE:
+        if best is None or float(best["score"]) < MIN_CHOOSE_SCORE:
             tier = "unresolved"
             grounded_item = {
                 "temp_id": temp_id,
@@ -577,6 +1093,14 @@ def run_stage2(
             accepted = score >= ACCEPT_SCORE
             if not accepted:
                 flags.append("confirm_match")
+            if best.get("fallback"):
+                flags.extend(["confirm_match", "approximate_match"])
+            elif score < LOW_SCORE:
+                flags.append("approximate_match")
+            if len(candidates) > 1:
+                runner_up = float(candidates[1].get("score") or 0.0)
+                if not best.get("fallback") and abs(score - runner_up) <= 0.015:
+                    flags.append("ambiguous_match")
             confidence = round(
                 clamp(0.55 * score + 0.45 * float(item.get("confidence") or 0.6)), 2
             )
@@ -585,16 +1109,34 @@ def run_stage2(
                 "label"
                 if best.get("kind") == "label"
                 else (
-                    "personal"
-                    if best.get("source") == "personal"
-                    else ("recipe" if best.get("kind") == "recipe" else "food")
+                    "fallback"
+                    if best.get("fallback")
+                    else (
+                        "personal"
+                        if best.get("source") == "personal"
+                        else ("recipe" if best.get("kind") == "recipe" else "food")
+                    )
                 )
             )
+            query_name = str(item.get("canonical_name") or "")
+            matched_name = str(best.get("name") or query_name)
+            if best.get("fallback"):
+                match_note = (
+                    f'No exact record for "{query_name}"; used the closest '
+                    f'{best.get("fallback_category")} record, "{matched_name}".'
+                )
+            elif not accepted:
+                match_note = (
+                    f'Best local match for "{query_name}" is "{matched_name}" '
+                    f"(score {score:.2f}); check it."
+                )
+            else:
+                match_note = f'Matched "{query_name}" to "{matched_name}".'
             grounded_item = {
                 "temp_id": temp_id,
                 "query": item.get("canonical_name"),
-                "name": best.get("name") or item.get("canonical_name"),
-                "matched_name": best.get("name"),
+                "name": matched_name,
+                "matched_name": matched_name,
                 "source": best.get("source"),
                 "source_id": best.get("id") or best.get("source_id"),
                 "source_label": best.get("source_label")
@@ -613,7 +1155,7 @@ def run_stage2(
                 "brand": item.get("brand"),
                 "preparation": item.get("preparation"),
                 "gravy": item.get("gravy"),
-                "evidence": mass["evidence"],
+                "evidence": f"{mass['evidence']} {match_note}".strip(),
                 "flags": sorted(set(flags)),
             }
             if "oil_estimate" not in grounded_item["flags"] and (
@@ -621,6 +1163,11 @@ def run_stage2(
             ):
                 grounded_item["flags"] = sorted(
                     {*grounded_item["flags"], "oil_estimate"}
+                )
+            if best.get("fallback"):
+                warnings.append(
+                    f'No exact local record for {query_name}; using the closest '
+                    f'{best.get("fallback_category")} match, "{matched_name}".'
                 )
         grounded.append(grounded_item)
         repo.add_grounding_trace(

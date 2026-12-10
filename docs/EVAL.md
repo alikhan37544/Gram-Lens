@@ -164,6 +164,38 @@ rotating the exposed DeepInfra key.
 Use the local `ANALYZE_RATE_LIMIT_PER_HOUR` override (default 10) only on the
 throwaway benchmark instance; never raise it on the hosted app.
 
+### 6.4 Broad local DB + matcher coverage (offline, 2026-12-10)
+
+The grounding DB was expanded to **12,987 foods** (12,963 plain foods + 24
+recipe mirrors; 24 recipes) by adding a generated USDA SR Legacy + FNDDS
+snapshot (`data/public/usda_broad.json.gz`, 12,849 rows after excluding the 98
+curated core rows). The matcher was changed from “exact-ish match or zero” to
+“closest local record, with the uncertainty visible”: exact names/aliases,
+typo-tolerant token scoring, a small food ontology, and a flagged category
+fallback.
+
+Offline grounding over **all 507** Nutrition5k depth-test dishes (155 unique
+ingredient names, 129,521.8 kcal of label energy):
+
+| Grounding outcome | Calories | Share |
+|---|---:|---:|
+| Matched to some local record (default) | 128,946.4 | **99.6%** |
+| Unresolved (no candidate above the floor) | 575.4 | **0.4%** |
+
+Match-quality classes over ingredient occurrences were: 3,046 high-confidence,
+21 medium, 24 low-confidence, and 171 with no candidate. The no-candidate
+remainder is almost entirely herbs (parsley, thyme, oregano), bok choy, and
+Nutrition5k's `deprecated` placeholder. This measures **groundability**, not
+whether the chosen record is the nutritionally correct one; the medium/low
+cases are flagged for review and are not evidence of calorie accuracy.
+
+The same DB now returns sensible defaults for the reported failure mode:
+`bread` → White bread / Whole-wheat bread, `whole wheat bread` → Whole-wheat
+bread, `eggs` → Boiled egg, `aloo paratha` → Aloo paratha, `pav bhaji` → Pav
+bhaji, `momos` → Momos, and `coke` → Cola. This is still **US cafeteria food
+with USDA-lineage labels** and remains a method/regression benchmark, not an
+Indian home-cooked accuracy claim.
+
 ---
 
 ## 7. Benchmark report

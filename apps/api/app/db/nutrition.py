@@ -54,6 +54,12 @@ def _tokens(query: str) -> list[str]:
     return [tok for tok in _TOKEN.findall(normalize_name(query)) if len(tok) >= 2][:8]
 
 
+def _phrase(query: str) -> str:
+    """Lowercase/punctuation-normalized phrase without dropping stop words."""
+
+    return re.sub(r"[^a-z0-9]+", " ", (query or "").casefold()).strip()
+
+
 def _fts_query(query: str) -> str:
     tokens = _tokens(query)
     return " OR ".join(f'"{tok}"*' for tok in tokens)
@@ -109,28 +115,43 @@ def recipe_per_100g(row: sqlite3.Row | dict[str, Any]) -> dict[str, float]:
     )
 
 
+def _source_priority(candidate: dict[str, Any]) -> int:
+    return {
+        "personal": 4,
+        "gramlens_curated": 3,
+        "usda": 2,
+        "demo": 1,
+    }.get(str(candidate.get("source") or ""), 0)
+
+
+def _extra_tokens(query: str, candidate: dict[str, Any]) -> int:
+    q = set(_tokens(query))
+    c = set(_tokens(str(candidate.get("name") or "")))
+    return len(c - q)
+
+
 def _relevance(query: str, candidate: dict[str, Any]) -> float:
     """Cheap deterministic ranking for merged recipe/food search results."""
-    q = normalize_name(query)
+    q = _phrase(query)
     if not q:
         return 0.5
-    name = normalize_name(str(candidate.get("name") or ""))
-    aliases = [normalize_name(str(a)) for a in candidate.get("aliases") or []]
+    name = _phrase(str(candidate.get("name") or ""))
+    aliases = [_phrase(str(a)) for a in candidate.get("aliases") or []]
     if q == name:
         return 1.0
-    if name.startswith(q) or q.startswith(name):
-        return 0.92
     if q in aliases:
-        return 0.9
+        return 0.97
+    if name.startswith(q) or q.startswith(name):
+        return 0.94
     tokens = set(_tokens(query))
     name_tokens = set(name.split())
     alias_tokens = {tok for alias in aliases for tok in alias.split()}
     if tokens and tokens <= name_tokens:
-        return 0.88
+        return 0.90
     if tokens and tokens <= alias_tokens:
-        return 0.78
+        return 0.86
     overlap = len(tokens & (name_tokens | alias_tokens)) / max(1, len(tokens))
-    return 0.5 + 0.25 * overlap
+    return 0.5 + 0.35 * overlap
 
 
 def row_value(row: sqlite3.Row | dict[str, Any], key: str, default: Any = None) -> Any:
@@ -235,33 +256,82 @@ class NutritionDB:
             conn.close()
 
     def search_foods(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
+        """Retrieve a candidate pool for the matcher.
+
+        Exact name/alias hits and prefix hits come first, then FTS5 BM25
+        results.  The caller re-scores these candidates with the semantic
+        matcher, so recall matters more than this method's own ordering.
+        """
+
         conn = self._connect()
         if conn is None:
             return []
         try:
+            phrase = _phrase(query)
+            wanted = max(limit, 1)
+            pool_limit = max(wanted * 4, 120)
             rows: list[sqlite3.Row] = []
+            seen: set[str] = set()
+
+            def add(found: list[sqlite3.Row]) -> None:
+                for row in found:
+                    food_id = str(row["id"])
+                    if food_id in seen:
+                        continue
+                    seen.add(food_id)
+                    rows.append(row)
+
+            if phrase:
+                add(
+                    conn.execute(
+                        "SELECT f.* FROM foods f WHERE LOWER(f.name) = ? LIMIT ?",
+                        (phrase, pool_limit),
+                    ).fetchall()
+                )
+                add(
+                    conn.execute(
+                        "SELECT f.* FROM food_aliases a JOIN foods f ON f.id = a.food_id "
+                        "WHERE a.alias = ? COLLATE NOCASE "
+                        "ORDER BY CASE f.source WHEN 'gramlens_curated' THEN 0 "
+                        "WHEN 'usda' THEN 1 ELSE 2 END, "
+                        "f.confidence DESC, LENGTH(f.name), f.name LIMIT ?",
+                        (phrase, pool_limit),
+                    ).fetchall()
+                )
+                add(
+                    conn.execute(
+                        "SELECT f.* FROM foods f WHERE LOWER(f.name) LIKE ? "
+                        "ORDER BY LENGTH(f.name) LIMIT ?",
+                        (f"{phrase}%", pool_limit),
+                    ).fetchall()
+                )
+
             fts_query = _fts_query(query)
             if fts_query:
                 try:
-                    rows = conn.execute(
-                        "SELECT f.*, bm25(foods_fts) AS rank FROM foods_fts "
-                        "JOIN foods f ON f.rowid = foods_fts.rowid "
-                        "WHERE foods_fts MATCH ? ORDER BY rank LIMIT ?",
-                        (fts_query, limit),
-                    ).fetchall()
+                    add(
+                        conn.execute(
+                            "SELECT f.* FROM foods_fts "
+                            "JOIN foods f ON f.rowid = foods_fts.rowid "
+                            "WHERE foods_fts MATCH ? ORDER BY bm25(foods_fts) LIMIT ?",
+                            (fts_query, pool_limit),
+                        ).fetchall()
+                    )
                 except sqlite3.Error:
-                    rows = []
+                    pass
             if not rows:
                 tokens = _tokens(query)
                 if tokens:
                     clauses = " OR ".join("LOWER(f.name) LIKE ?" for _ in tokens)
                     params = [f"%{tok}%" for tok in tokens]
-                    rows = conn.execute(
-                        f"SELECT f.* FROM foods f WHERE {clauses} "
-                        "ORDER BY f.confidence DESC LIMIT ?",
-                        [*params, limit],
-                    ).fetchall()
-            return [self._food_candidate(dict(row)) for row in rows]
+                    add(
+                        conn.execute(
+                            f"SELECT f.* FROM foods f WHERE {clauses} "
+                            "ORDER BY f.confidence DESC LIMIT ?",
+                            [*params, pool_limit],
+                        ).fetchall()
+                    )
+            return [self._food_candidate(dict(row)) for row in rows[:pool_limit]]
         except sqlite3.Error as exc:
             logger.warning("nutrition food search failed: %s", exc)
             return []
@@ -327,7 +397,16 @@ class NutritionDB:
                 continue
             seen.add(candidate["id"])
             merged.append(candidate)
-        merged.sort(key=lambda item: (-_relevance(query, item), item["name"].lower()))
+        merged.sort(
+            key=lambda item: (
+                -_relevance(query, item),
+                -_source_priority(item),
+                -float(item.get("confidence") or 0.0),
+                _extra_tokens(query, item),
+                len(str(item.get("name") or "")),
+                str(item.get("name") or "").casefold(),
+            )
+        )
         return merged[:limit]
 
     def density_for(self, name: str) -> tuple[float, bool, str]:
@@ -360,6 +439,9 @@ class NutritionDB:
     @staticmethod
     def _food_candidate(row: dict[str, Any]) -> dict[str, Any]:
         aliases = row_value(row, "aliases_text") or ""
+        # New databases use " | " because commas are part of USDA names.
+        # Keep the comma fallback for older test fixtures/local databases.
+        separator = "|" if "|" in aliases else ","
         return {
             "id": row["id"],
             "kind": "food",
@@ -377,7 +459,7 @@ class NutritionDB:
             "state": row_value(row, "state"),
             "preparation": row_value(row, "preparation"),
             "category": row_value(row, "category"),
-            "aliases": [part for part in aliases.split(",") if part.strip()],
+            "aliases": [part.strip() for part in aliases.split(separator) if part.strip()],
         }
 
     @staticmethod

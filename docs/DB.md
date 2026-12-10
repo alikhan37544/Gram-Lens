@@ -281,6 +281,10 @@ CREATE INDEX idx_foods_name ON foods(name);
 CREATE INDEX idx_foods_brand ON foods(brand);
 CREATE INDEX idx_foods_source ON foods(source, source_id);
 
+-- aliases_text is a " | " separated list, not a comma list: USDA names such as
+-- "Bread, whole-wheat" contain commas. food_aliases holds the expanded rows used
+-- by exact-alias retrieval.
+
 CREATE TABLE food_aliases (
   food_id TEXT NOT NULL REFERENCES foods(id) ON DELETE CASCADE,
   alias TEXT NOT NULL,

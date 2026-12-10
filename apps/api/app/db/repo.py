@@ -965,9 +965,19 @@ def upsert_personal_food(
     return created
 
 
-def list_personal_foods(conn: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
+def list_personal_foods(
+    conn: sqlite3.Connection, user_id: str, limit: int = 500
+) -> list[dict[str, Any]]:
+    """All personal foods for a user, most-used first.
+
+    The personal cache is small (one person's corrections), so the grounder
+    can afford to score every row instead of relying on a SQL substring match.
+    """
+
     rows = conn.execute(
-        "SELECT * FROM personal_foods WHERE user_id = ? ORDER BY updated_at DESC", (user_id,)
+        "SELECT * FROM personal_foods WHERE user_id = ? "
+        "ORDER BY use_count DESC, last_used_at DESC, display_name LIMIT ?",
+        (user_id, limit),
     ).fetchall()
     return [dict(row) for row in rows]
 

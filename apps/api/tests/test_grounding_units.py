@@ -105,7 +105,9 @@ def test_shape_words_and_plurals_do_not_block_a_match() -> None:
     }
     assert score_candidate({"canonical_name": "watermelon, cubed"}, watermelon) == 1.0
     assert score_candidate({"canonical_name": "cherry tomatoes"}, tomato) == 1.0
-    assert score_candidate({"canonical_name": "green bell pepper, sliced"}, pepper) == 1.0
+    # Alias hits are intentionally capped just below a record's own name, so
+    # this is a very strong match rather than a perfect 1.0.
+    assert score_candidate({"canonical_name": "green bell pepper, sliced"}, pepper) >= 0.95
 
 
 def test_per_serving_label_can_derive_serving_size_from_net_weight() -> None:

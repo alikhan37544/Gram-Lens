@@ -181,6 +181,62 @@ def test_recipe_match_and_unresolved(settings: Settings) -> None:
     assert any("No confident local match" in warning for warning in result["warnings"])
 
 
+def test_bread_and_eggs_match_common_names(settings: Settings) -> None:
+    """The reported failure: a real bread/egg photo must ground without exact
+    database names or manual re-entry."""
+
+    user, meal = seed_meal(settings)
+    with database.transaction(settings) as conn:
+        kitchenware = repo.list_kitchenware(conn, user["id"])
+        result = run_stage2(
+            conn,
+            settings,
+            user_id=user["id"],
+            meal_id=meal["id"],
+            stage1=stage1_payload(
+                [
+                    stage1_item("i1", "bread", gravy="none"),
+                    stage1_item("i2", "eggs", gravy="none"),
+                ]
+            ),
+            metadata={},
+            kitchenware=kitchenware,
+        )
+    bread, eggs = result["items"]
+    assert bread["source"] == "usda"
+    assert bread["matched_name"] == "Whole-wheat bread"
+    assert bread["per_100g"]["energy_kcal"] == 250.0
+    assert "unresolved" not in bread["flags"]
+    assert eggs["source"] == "gramlens_curated"
+    assert eggs["matched_name"] == "Boiled egg"
+    assert "unresolved" not in eggs["flags"]
+
+
+def test_category_fallback_is_flagged_not_omitted(settings: Settings) -> None:
+    user, meal = seed_meal(settings)
+    with database.transaction(settings) as conn:
+        kitchenware = repo.list_kitchenware(conn, user["id"])
+        result = run_stage2(
+            conn,
+            settings,
+            user_id=user["id"],
+            meal_id=meal["id"],
+            stage1=stage1_payload(
+                [stage1_item("i1", "sourdough loaf", gravy="none")]
+            ),
+            metadata={},
+            kitchenware=kitchenware,
+        )
+    item = result["items"][0]
+    assert item["source"] == "usda"
+    assert item["matched_name"] == "Whole-wheat bread"
+    assert item["per_100g"] is not None
+    assert "approximate_match" in item["flags"]
+    assert "confirm_match" in item["flags"]
+    assert "unresolved" not in item["flags"]
+    assert any("closest bread" in warning for warning in result["warnings"])
+
+
 def test_brand_never_invented(settings: Settings) -> None:
     user, meal = seed_meal(settings)
     with database.transaction(settings) as conn:

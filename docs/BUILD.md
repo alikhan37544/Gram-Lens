@@ -210,10 +210,12 @@ Recompute Stage 3 for every item; store corrections; update personal cache on ac
 
 ### Stage 2
 
-- Personal cache → recipe match → food match → unresolved. No web.
-- Normalize names; FTS5 prefix/OR query; fuzzy token scoring; preparation/state compatibility; source priority.
-- Accept ≥0.82; 0.65–0.82 keep low confidence and flag `confirm_match`; <0.65 unresolved.
-- Record `grounding_traces` with candidates and chosen record.
+- Personal cache → recipe match → food match → closest category fallback → unresolved. No web.
+- Normalize names; exact name/alias retrieval plus FTS5 prefix/OR; fuzzy token scoring; a small food ontology (brinjal/aubergine/eggplant, curd/yogurt, chana/chickpea, etc.); preparation/state compatibility; source priority.
+- Accept ≥0.82. From 0.30–0.82 choose the closest record but flag `confirm_match`; below 0.65 also flag `approximate_match`. A recognized category with no usable lexical record gets a `fallback` candidate flagged `approximate_match` plus `confirm_match`. Only <0.30 with no category fallback is `unresolved` (0 kcal).
+- Exact aliases are strong evidence but are capped just below a record's own name, so an alias cannot beat the canonical record.
+- Branded items never receive a generic category fallback: an invented brand is worse than an unresolved row.
+- Record `grounding_traces` with candidates and chosen record; candidates carry `fallback`/category metadata.
 - Apply mass priority: scale reading > label net weight × fraction > manual weight > kitchenware volume × fill fraction × density > VLM grams.
 - Never invent a brand match.
 

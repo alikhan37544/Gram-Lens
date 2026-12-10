@@ -115,6 +115,10 @@ export function flagLabel(flag: string): string {
       return "Needs a match";
     case "confirm_match":
       return "Confirm match";
+    case "approximate_match":
+      return "Approximate match";
+    case "ambiguous_match":
+      return "Check alternatives";
     case "energy_mismatch":
       return "Energy mismatch";
     case "scale_used":

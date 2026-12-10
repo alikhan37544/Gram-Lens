@@ -395,7 +395,7 @@ Gram-Lens/
 - Candidate generation top 50 → scoring → top 5.
 - Scoring: token-set ratio, brand exact, category, preparation/state compatibility, source priority, popularity.
 - Reject incompatible preparations (steamed vs fried) and brand mismatches.
-- Accept top-1 if score ≥0.82 and compatible; 0.65–0.82 → ask user to choose; <0.65 → web/fallback.
+- Accept top-1 if score ≥0.82 and compatible; 0.30–0.82 → keep the closest local record but flag it for confirmation; recognized categories get a flagged generic fallback; <0.30 with no fallback → unresolved. No web in the MVP.
 - Batch ambiguous items into one text-only disambiguation call with top candidates.
 
 **Tier 2 — Recipe/portion resolver ($0):**

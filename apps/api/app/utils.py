@@ -20,6 +20,18 @@ _DROP_TOKENS = {
     "homemade",
     "fresh",
     "cooked",
+    # Generic labels carry no food identity; keeping them makes an unknown
+    # item match every composite row ("Kraft ... food ...").
+    "food",
+    "foods",
+    "dish",
+    "dishes",
+    "item",
+    "items",
+    "mystery",
+    "unknown",
+    "thing",
+    "stuff",
     # Shape/cut descriptors do not change composition; VLMs append them often.
     "sliced",
     "diced",
