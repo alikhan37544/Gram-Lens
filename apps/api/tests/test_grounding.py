@@ -195,17 +195,20 @@ def test_bread_and_eggs_match_common_names(settings: Settings) -> None:
             meal_id=meal["id"],
             stage1=stage1_payload(
                 [
-                    stage1_item("i1", "bread", gravy="none"),
-                    stage1_item("i2", "eggs", gravy="none"),
+                    stage1_item("i1", "whole wheat bread", gravy="none"),
+                    stage1_item("i2", "bread", gravy="none"),
+                    stage1_item("i3", "eggs", gravy="none"),
                 ]
             ),
             metadata={},
             kitchenware=kitchenware,
         )
-    bread, eggs = result["items"]
-    assert bread["source"] == "usda"
+    whole_wheat, bread, eggs = result["items"]
+    assert whole_wheat["source"] == "usda"
+    assert whole_wheat["matched_name"] == "Whole-wheat bread"
+    assert whole_wheat["per_100g"]["energy_kcal"] == 250.0
+    assert "unresolved" not in whole_wheat["flags"]
     assert bread["matched_name"] == "Whole-wheat bread"
-    assert bread["per_100g"]["energy_kcal"] == 250.0
     assert "unresolved" not in bread["flags"]
     assert eggs["source"] == "gramlens_curated"
     assert eggs["matched_name"] == "Boiled egg"
