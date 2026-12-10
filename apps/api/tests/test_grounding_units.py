@@ -160,3 +160,27 @@ def test_parenthetical_alias_can_carry_a_verbose_vlm_name() -> None:
         "state": "cooked",
     }
     assert score_candidate(item, candidate) >= LOW_SCORE
+
+
+def test_local_name_can_disambiguate_a_generic_canonical_name() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    white = {
+        "name": "White bread",
+        "source": "usda",
+        "kind": "food",
+        "aliases": ["bread", "white bread"],
+    }
+    whole = {
+        "name": "Whole-wheat bread",
+        "source": "usda",
+        "kind": "food",
+        "aliases": ["bread", "whole wheat bread"],
+    }
+    item = {
+        "canonical_name": "bread",
+        "local_names": ["whole wheat bread"],
+        "state": "cooked",
+        "preparation": "unknown",
+    }
+    assert score_candidate(item, whole) > score_candidate(item, white)

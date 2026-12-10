@@ -282,6 +282,22 @@ def _processing_penalty(query: str, candidate_name: str) -> float:
     return 0.045 * min(3, bad)
 
 
+def _item_queries(item: dict[str, Any]) -> list[str]:
+    """Canonical plus regional/local names; the VLM often supplies both."""
+
+    names: list[str] = []
+    seen: set[str] = set()
+    for raw in [item.get("canonical_name"), *(item.get("local_names") or [])]:
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        key = normalize_name(raw)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        names.append(raw.strip())
+    return names[:5]
+
+
 def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | None:
     """Score a food/recipe candidate; None means incompatible (reject)."""
 
@@ -292,26 +308,30 @@ def score_candidate(item: dict[str, Any], candidate: dict[str, Any]) -> float | 
             return None
         if normalize_name(brand) != normalize_name(candidate_brand):
             return None
-    query = str(item.get("canonical_name") or "")
     candidate_name = str(candidate.get("name") or "")
-    base = token_score(
-        query,
-        candidate_name,
-        [str(alias) for alias in candidate.get("aliases") or []],
-    )
+    aliases = [str(alias) for alias in candidate.get("aliases") or []]
+    queries = _item_queries(item)
+    if not queries:
+        return None
+    base = 0.0
+    best_query = queries[0]
+    for query in queries:
+        value = token_score(query, candidate_name, aliases)
+        if value > base:
+            base, best_query = value, query
     if base <= 0:
         return None
     score = base - _compatibility_penalty(item, candidate)
-    score -= _processing_penalty(query, candidate_name)
-    query_tokens = normalize_name(query).split()
+    score -= _processing_penalty(best_query, candidate_name)
+    query_tokens = normalize_name(best_query).split()
     if len(query_tokens) >= 2:
         # The last content word is usually the dish head ("aloo paratha",
         # "chicken biryani").  A candidate that only matches the modifier
         # ("boiled potato" for aloo paratha) is a much weaker answer.
         head = _singular(query_tokens[-1])
         candidate_concepts = _concept_tokens(candidate_name)
-        for alias in candidate.get("aliases") or []:
-            candidate_concepts |= _concept_tokens(str(alias))
+        for alias in aliases:
+            candidate_concepts |= _concept_tokens(alias)
         if head not in candidate_concepts:
             score -= 0.12
     source = str(candidate.get("source") or "")
@@ -430,6 +450,7 @@ _CATEGORY_TERMS: dict[str, set[str]] = {
         "gobi",
         "okra",
         "bhindi",
+        "baingan",
         "brinjal",
         "eggplant",
         "aubergine",
@@ -583,7 +604,13 @@ def _category_fallback(
     if (item.get("brand") or "").strip():
         return None
     query = str(item.get("canonical_name") or "")
-    for category in _match_categories(query):
+    queries = _item_queries(item) or [query]
+    categories: list[str] = []
+    for value in queries:
+        for category in _match_categories(value):
+            if category not in categories:
+                categories.append(category)
+    for category in categories:
         preferred = _fallback_query(query, category)
         terms = [preferred]
         if preferred != _CATEGORY_QUERY[category]:
@@ -653,11 +680,13 @@ def _nutrition_candidates(
     nutrition: NutritionDB, item: dict[str, Any]
 ) -> list[dict[str, Any]]:
     query = str(item.get("canonical_name") or "")
-    concepts = _concept_tokens(query)
-    expanded = " ".join(sorted(concepts)) if concepts else query
-    terms = [query]
-    if expanded and normalize_name(expanded) != normalize_name(query):
-        terms.append(expanded)
+    terms: list[str] = []
+    for value in _item_queries(item) or [query]:
+        concepts = _concept_tokens(value)
+        expanded = " ".join(sorted(concepts)) if concepts else value
+        for term in (value, expanded):
+            if normalize_name(term) and term not in terms:
+                terms.append(term)
     raw: list[dict[str, Any]] = []
     for term in terms:
         raw.extend(nutrition.recipe_candidates(term, limit=80))
@@ -675,7 +704,11 @@ def _nutrition_candidates(
             seen.add(candidate_id)
         scored.append({**candidate, "score": score})
     scored.sort(key=lambda cand: _candidate_rank(cand, query))
-    categories = _match_categories(query)
+    categories: list[str] = []
+    for value in _item_queries(item) or [query]:
+        for category in _match_categories(value):
+            if category not in categories:
+                categories.append(category)
     need_fallback = not scored or float(scored[0]["score"]) < LOW_SCORE
     if categories and scored:
         primary = categories[0]
