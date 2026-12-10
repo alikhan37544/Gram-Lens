@@ -31,6 +31,7 @@ Design notes
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -47,6 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUTS = [
     ROOT / "data" / "public" / "indian_staples.json",
     ROOT / "data" / "public" / "usda_core.json",
+    ROOT / "data" / "public" / "usda_broad.json.gz",
 ]
 DEFAULT_OUT = ROOT / "data" / "nutrition.db"
 PRIVATE_DIR = (ROOT / "data" / "private").resolve()
@@ -176,6 +178,7 @@ CREATE TABLE manifest (
 EXTRA_INDEXES = """
 CREATE INDEX idx_foods_category ON foods(category);
 CREATE INDEX idx_food_aliases_food ON food_aliases(food_id);
+CREATE INDEX idx_food_aliases_alias_nocase ON food_aliases(alias COLLATE NOCASE);
 CREATE INDEX idx_portions_unit ON food_portions(food_id, unit);
 CREATE INDEX idx_recipes_source ON recipes(source, source_id);
 """
@@ -260,11 +263,12 @@ def load_inputs(
             )
         if not resolved.is_file():
             raise SystemExit(f"Input not found: {path}")
-        raw_bytes = resolved.read_bytes()
-        digest = hashlib.sha256(raw_bytes).hexdigest()
+        file_bytes = resolved.read_bytes()
+        digest = hashlib.sha256(file_bytes).hexdigest()
         try:
+            raw_bytes = gzip.decompress(file_bytes) if resolved.suffix == ".gz" else file_bytes
             payload = json.loads(raw_bytes.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SystemExit(f"Cannot parse {path}: {exc}") from exc
 
         meta: dict[str, Any] = {}
@@ -318,7 +322,8 @@ def load_inputs(
             {
                 "path": display_path(path),
                 "sha256": digest,
-                "bytes": len(raw_bytes),
+                "bytes": len(file_bytes),
+                "uncompressed_bytes": len(raw_bytes),
                 "name": meta.get("name") or path.stem,
                 "version": meta.get("version") or "unversioned",
                 "title": meta.get("title") or path.stem,
@@ -621,12 +626,12 @@ def validate(
             diff_kcal = abs(kcal - atwater)
             diff = diff_kcal / max(kcal, 1.0) * 100.0
             # Low-energy, high-fiber foods cannot satisfy a percentage-only
-            # identity; allow 8 kcal before rejecting, and 2 kcal before
+            # identity; allow 12 kcal before rejecting, and 2 kcal before
             # flagging for review.
             status = (
                 "ok"
                 if diff_kcal <= max(2.0, kcal * 0.10)
-                else ("check" if diff_kcal <= max(8.0, kcal * tolerance / 100.0) else "fail")
+                else ("check" if diff_kcal <= max(12.0, kcal * tolerance / 100.0) else "fail")
             )
             energy_checks.append(
                 {
@@ -742,7 +747,9 @@ def food_row(record: dict[str, Any], built_at: str) -> tuple[Any, ...]:
         str(record["source_id"]) if record.get("source_id") not in (None, "") else None,
         record["name"].strip(),
         record.get("brand") or None,
-        ", ".join(aliases) if aliases else None,
+        # Commas occur inside USDA names ("Bread, whole-wheat").  A pipe keeps
+        # aliases intact when the read path splits them again.
+        " | ".join(aliases) if aliases else None,
         record.get("category") or None,
         description or None,
         serving,

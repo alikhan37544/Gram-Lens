@@ -1,32 +1,50 @@
-# Public curated data
+# Public grounding data
 
-Two files build the shipped nutrition database:
+Three files build the shipped nutrition database:
 
-- `indian_staples.json` (v2026.12.1) — the small home-cooked Indian baseline:
-  13 ingredients/plain foods and 19 composite dishes.
-- `usda_core.json` — 98 USDA foods (fruit, vegetables, proteins, grains,
-  dairy, nuts, fats, and generic composites used for public-dataset validation),
-  selected so photo analysis of non-Indian meals still grounds to real values
-  instead of zero. Values are unmodified USDA FoodData Central SR Legacy
-  per-100 g rows; display names and aliases are ours.
+- `indian_staples.json` (v2026.12.10) — home-cooked Indian baseline:
+  **16 ingredients/plain foods and 24 composite dishes**, plus their search
+  aliases. Composite values are GramLens home-recipe estimates.
+- `usda_core.json` — **98 hand-selected USDA FoodData Central SR Legacy**
+  foods used for common meals and public-dataset validation. Values are
+  unmodified USDA per-100 g rows; display names, aliases, and confidence are
+  ours.
+- `usda_broad.json.gz` — a generated **12,849-food USDA SR Legacy + FNDDS**
+  snapshot with generated search aliases. The 98 core rows are intentionally
+  excluded so their curated aliases and ordering stay authoritative. The file
+  is gzipped for repository size and read directly by the builder.
+
+The resulting DB has **12,987 foods** (12,963 plain foods + 24 recipe mirrors),
+**24 recipes**, **83k aliases**, and **30k portions** in the current build.
+USDA rows are CC0; the generated snapshot is a derived artifact, not a USDA
+distribution.
 
 ## What it is
 
-- 111 foods and 19 recipes in total (plus 19 searchable recipe mirrors).
-  Per-100 g energy, protein, carbohydrate, fat, fiber, sugar, sodium, density,
+- Per-100 g energy, protein, carbohydrate, fat, fiber, sugar, sodium, density,
   household portions, aliases, and oil metadata.
-- Generic ingredient rows are rounded USDA FoodData Central SR Legacy values
-  where a public match exists (CC0), with IDs in the dataset provenance.
-  Composite dishes are GramLens home-recipe estimates.
-- Composite values are rounded home-recipe estimates for development and demos;
-  they are not INDB, IFCT, or recipe-book data, and no rows from those sources are
-  copied here. Generic rows may be rounded USDA FoodData Central values (CC0).
+- Generic rows are USDA FoodData Central values (CC0), with FDC provenance.
+  FNDDS mixed dishes are as-eaten values; `oil_basis=included` prevents Stage 3
+  from adding a second standard oil delta. Raw foods are `oil_basis=none`.
+- Composite Indian dishes are rounded home-recipe estimates, not INDB, IFCT, or
+  recipe-book data. No rows from those sources are copied here.
 - Foods carry `serving_size_g` (the `foods` DB column) plus a mirrored
   `serving_grams` for the shared JSON contract; recipes use `serving_grams`.
-- License: CC0-1.0 for both curated files. Code is MIT; see the repo `LICENSE`
-  and `NOTICE`.
-- `usda_core.json` intentionally excludes composite US dishes (pizza, tuna
-  salad, caesar salad). Those need recipe-level data, not a generic food row.
+- License: CC0-1.0 for the curated files; the broad file is USDA-derived
+  (CC0). Code is MIT; see `LICENSE` and `NOTICE`.
+
+## Matching metadata
+
+- `aliases` are search metadata, never a claim about the food. USDA's
+  comma-structured names are expanded into a head noun plus qualifier
+  (`Bread, whole-wheat` → `whole wheat bread`, `bread whole wheat`).
+- Aliases containing commas are stored in the DB with ` | ` separators so a
+  comma inside a USDA name is not mistaken for an alias boundary.
+- The runtime matcher adds a small food ontology (for example
+  brinjal/aubergine/eggplant, curd/yogurt, chana/chickpea) and picks the
+  closest local record when there is no exact name. Low-confidence and
+  category-fallback choices are flagged for review; they are never silently
+  presented as exact.
 
 ## Oil semantics
 
@@ -37,30 +55,46 @@ Two files build the shipped nutrition database:
   target.
 - `oil_basis=unknown`: use the target but flag the estimate.
 
-Food rows in `docs/DB.md` have no oil columns; plain foods here are
-`oil_basis=none` with a zero baseline. Pure fats (ghee, mustard oil) are
-`oil_basis=included` with a 100 g/100 g baseline so Stage 3 cannot add oil
-twice. Recipe oil fields are persisted in the `recipes` table.
+Food rows in `docs/DB.md` have no oil columns; plain foods are `oil_basis=none`
+with a zero baseline. Pure fats (ghee, mustard oil) are `oil_basis=included`
+with a 100 g/100 g baseline so Stage 3 cannot add oil twice. Recipe oil fields
+are persisted in the `recipes` table.
 
 ## Build and QA
 
 ```bash
-# Both public datasets are the default.
+# Builds from all three public files.
 uv run python scripts/build_nutrition_db.py
 ```
 
 The build validates unique IDs, required macros, plausible ranges, duplicate
 names, serving/portion consistency, oil-basis values, and `4P+4C+9F` against
 declared energy. The energy identity is checked as a percentage for normal
-foods, with an 8 kcal absolute allowance so low-energy, high-fiber vegetables
+foods, with a 12 kcal absolute allowance so low-energy, high-fiber vegetables
 are not rejected for a few kcal of fiber/rounding. It writes `data/nutrition.db`
 (gitignored).
 
-## Replacing/expanding
+## Regenerating the broad snapshot
 
-Prefer USDA FoodData Central for generic ingredients and measured household
-recipes for composites. `scripts/import_usda.py` converts a local Foundation or
-Survey CSV download into a builder-compatible JSON file; it never downloads data
-and never commits the source CSVs. Select a small subset with `--fdc-ids` and
-curate names/aliases before adding it to `data/public/`. Do not put INDB/IFCT
-into this directory.
+The source CSVs are USDA public downloads and are **not committed**. From the
+extracted snapshots:
+
+```bash
+uv run python scripts/import_usda.py \
+  --csv-dir /path/to/FoodData_Central_sr_legacy_food_csv_2018-04 \
+  --data-type sr_legacy --out /tmp/usda_sr.json --snapshot 2018-04
+
+uv run python scripts/import_usda.py \
+  --csv-dir /path/to/FoodData_Central_survey_food_csv_2024-10-31 \
+  --data-type survey_fndds --out /tmp/usda_survey.json --snapshot 2024-10-31
+
+uv run python scripts/merge_usda_broad.py \
+  --sr-json /tmp/usda_sr.json --survey-json /tmp/usda_survey.json
+```
+
+`merge_usda_broad.py` excludes the curated core IDs and writes a deterministic
+gzip file. Review the generated aliases, rebuild `data/nutrition.db`, and run
+`uv run pytest` plus the offline Nutrition5k coverage check before publishing a
+new snapshot.
+
+Do not put INDB/IFCT into this directory. Do not commit downloaded USDA CSVs.

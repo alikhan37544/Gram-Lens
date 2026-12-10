@@ -3,7 +3,7 @@
   "dataset": {
     "name": "gramlens_indian_staples",
     "title": "GramLens curated Indian staples baseline",
-    "version": "2026.12.1",
+    "version": "2026.12.10",
     "source": "gramlens_curated",
     "license": "CC0-1.0",
     "created_at": "2026-12-06",
@@ -14,7 +14,8 @@
       "Energy is checked against 4P + 4C + 9F within 20% by scripts/build_nutrition_db.py.",
       "Recipe baseline_oil_g_per_100g is already included in the recipe macros; the cooking-oil toggle adds a delta only.",
       "oil_basis values: included = oil already in the record; none = no oil; unknown = unknown/imported.",
-      "Serving and portion weights are typical household estimates, not measured standards."
+      "Serving and portion weights are typical household estimates, not measured standards.",
+      "2026-12-10: added brewed tea/coffee, generic cola, aloo paratha, pav bhaji, momos, pakora, and khichdi."
     ]
   },
   "foods": [
@@ -746,6 +747,174 @@
       "source_url": "",
       "kind": "food",
       "serving_grams": 50.0
+    },
+    {
+      "id": "food:tea_brewed",
+      "source_id": "tea_brewed",
+      "name": "Tea (brewed, no milk)",
+      "category": "beverage",
+      "description": "Plain brewed black tea without milk or sugar.",
+      "aliases": [
+        "tea",
+        "black tea",
+        "brewed tea",
+        "plain tea",
+        "chai without milk"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 240.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 1.0,
+        "protein_g": 0.0,
+        "carb_g": 0.2,
+        "fat_g": 0.0,
+        "fiber_g": 0.0,
+        "sugar_g": 0.0,
+        "sodium_mg": 1.0,
+        "sat_fat_g": 0.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 240.0,
+          "ml": 240.0,
+          "description": "1 cup brewed tea"
+        },
+        {
+          "unit": "mug",
+          "grams": 300.0,
+          "ml": 300.0,
+          "description": "1 mug brewed tea"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "note": "Water-based brewed tea; milk and sugar are separate items.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "food"
+    },
+    {
+      "id": "food:coffee_brewed",
+      "source_id": "coffee_brewed",
+      "name": "Coffee (brewed, black)",
+      "category": "beverage",
+      "description": "Plain brewed black coffee without milk or sugar.",
+      "aliases": [
+        "coffee",
+        "black coffee",
+        "brewed coffee",
+        "plain coffee"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "none",
+      "serving_size_g": 240.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 2.0,
+        "protein_g": 0.1,
+        "carb_g": 0.0,
+        "fat_g": 0.0,
+        "fiber_g": 0.0,
+        "sugar_g": 0.0,
+        "sodium_mg": 2.0,
+        "sat_fat_g": 0.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "cup",
+          "grams": 240.0,
+          "ml": 240.0,
+          "description": "1 cup brewed coffee"
+        },
+        {
+          "unit": "mug",
+          "grams": 300.0,
+          "ml": 300.0,
+          "description": "1 mug brewed coffee"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "note": "Water-based brewed coffee; milk and sugar are separate items.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "food"
+    },
+    {
+      "id": "food:cola",
+      "source_id": "cola",
+      "name": "Cola (soft drink)",
+      "category": "beverage",
+      "description": "Generic sugar-sweetened cola, per 100 ml; USDA-derived generic value.",
+      "aliases": [
+        "cola",
+        "coke",
+        "pepsi",
+        "soda",
+        "soft drink",
+        "cold drink"
+      ],
+      "state": "packaged",
+      "preparation": "none",
+      "gravy": "none",
+      "serving_size_g": 330.0,
+      "density_g_ml": 1.04,
+      "per_100g": {
+        "energy_kcal": 42.0,
+        "protein_g": 0.0,
+        "carb_g": 10.6,
+        "fat_g": 0.0,
+        "fiber_g": 0.0,
+        "sugar_g": 10.6,
+        "sodium_mg": 4.0,
+        "sat_fat_g": 0.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 0.0,
+      "oil_basis": "none",
+      "portions": [
+        {
+          "unit": "can",
+          "grams": 330.0,
+          "ml": 330.0,
+          "description": "1 standard can"
+        },
+        {
+          "unit": "bottle",
+          "grams": 500.0,
+          "ml": 500.0,
+          "description": "1 small bottle"
+        },
+        {
+          "unit": "cup",
+          "grams": 240.0,
+          "ml": 240.0,
+          "description": "1 cup"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.9,
+      "note": "Generic cola, not a specific brand. Diet/zero variants differ.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "food"
     }
   ],
   "recipes": [
@@ -1926,6 +2095,304 @@
       "source": "gramlens_curated",
       "license": "CC0-1.0",
       "source_url": "",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:aloo_paratha",
+      "source_id": "aloo_paratha",
+      "name": "Aloo paratha",
+      "category": "bread",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Whole-wheat flatbread stuffed with spiced potato; pan-fried with a little oil.",
+      "aliases": [
+        "aloo paratha",
+        "potato paratha",
+        "alu paratha",
+        "paratha",
+        "parantha"
+      ],
+      "state": "cooked",
+      "preparation": "griddled",
+      "gravy": "none",
+      "serving_unit": "piece",
+      "serving_grams": 100.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 220.0,
+        "protein_g": 5.5,
+        "carb_g": 30.0,
+        "fat_g": 8.5,
+        "fiber_g": 3.2,
+        "sugar_g": 1.2,
+        "sodium_mg": 320.0,
+        "sat_fat_g": 2.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 5.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "whole wheat atta",
+        "potato",
+        "onion",
+        "green chilli",
+        "oil or ghee",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 100.0,
+          "description": "1 medium paratha"
+        }
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "confidence": 0.8,
+      "note": "Home-recipe estimate; size and oil vary widely.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:pav_bhaji",
+      "source_id": "pav_bhaji",
+      "name": "Pav bhaji",
+      "category": "vegetable",
+      "cuisine": "Indian",
+      "region": "West Indian",
+      "description": "Mashed vegetable curry served with buttered pav bread.",
+      "aliases": [
+        "pav bhaji",
+        "bhaji pav",
+        "mumbai pav bhaji"
+      ],
+      "state": "cooked",
+      "preparation": "sauteed",
+      "gravy": "semi_gravy",
+      "serving_unit": "plate",
+      "serving_grams": 200.0,
+      "density_g_ml": 0.95,
+      "per_100g": {
+        "energy_kcal": 130.0,
+        "protein_g": 3.2,
+        "carb_g": 17.0,
+        "fat_g": 5.5,
+        "fiber_g": 3.0,
+        "sugar_g": 3.0,
+        "sodium_mg": 420.0,
+        "sat_fat_g": 1.5,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 4.5,
+      "oil_basis": "included",
+      "ingredients": [
+        "mixed vegetables",
+        "potato",
+        "onion",
+        "tomato",
+        "butter",
+        "oil",
+        "pav bread",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "plate",
+          "grams": 200.0,
+          "description": "1 plate with 2 pav"
+        }
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "confidence": 0.8,
+      "note": "Home-recipe estimate; the pav is included in this composite row.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:momos",
+      "source_id": "momos",
+      "name": "Momos (steamed vegetable)",
+      "category": "snack",
+      "cuisine": "Indian",
+      "region": "Himalayan",
+      "description": "Steamed dumplings with a vegetable filling.",
+      "aliases": [
+        "momos",
+        "momo",
+        "veg momos",
+        "steamed momos",
+        "vegetable momos",
+        "dumplings"
+      ],
+      "state": "cooked",
+      "preparation": "steamed",
+      "gravy": "none",
+      "serving_unit": "piece",
+      "serving_grams": 40.0,
+      "density_g_ml": 0.9,
+      "per_100g": {
+        "energy_kcal": 150.0,
+        "protein_g": 5.0,
+        "carb_g": 25.0,
+        "fat_g": 3.5,
+        "fiber_g": 2.0,
+        "sugar_g": 1.5,
+        "sodium_mg": 350.0,
+        "sat_fat_g": 1.0,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 1.5,
+      "oil_basis": "included",
+      "ingredients": [
+        "refined flour",
+        "cabbage",
+        "carrot",
+        "onion",
+        "oil",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 40.0,
+          "description": "1 medium momo"
+        }
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "confidence": 0.8,
+      "note": "Home-recipe estimate; fried momos are higher in fat.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:pakora",
+      "source_id": "pakora",
+      "name": "Pakora (mixed vegetable)",
+      "category": "snack",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "Mixed vegetable fritters in a besan batter, deep-fried.",
+      "aliases": [
+        "pakora",
+        "pakoras",
+        "bhajji",
+        "bhajiya",
+        "vegetable fritters"
+      ],
+      "state": "cooked",
+      "preparation": "fried",
+      "gravy": "none",
+      "serving_unit": "piece",
+      "serving_grams": 30.0,
+      "density_g_ml": 0.8,
+      "per_100g": {
+        "energy_kcal": 260.0,
+        "protein_g": 7.0,
+        "carb_g": 25.0,
+        "fat_g": 14.0,
+        "fiber_g": 4.0,
+        "sugar_g": 2.0,
+        "sodium_mg": 420.0,
+        "sat_fat_g": 3.5,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 12.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "besan",
+        "onion",
+        "potato",
+        "spinach",
+        "oil",
+        "spices"
+      ],
+      "portions": [
+        {
+          "unit": "piece",
+          "grams": 30.0,
+          "description": "1 medium pakora"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "note": "Home-recipe estimate; deep-frying oil absorption varies.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
+      "kind": "recipe"
+    },
+    {
+      "id": "recipe:khichdi",
+      "source_id": "khichdi",
+      "name": "Khichdi",
+      "category": "rice",
+      "cuisine": "Indian",
+      "region": "North Indian",
+      "description": "One-pot rice and moong dal with a little ghee or oil.",
+      "aliases": [
+        "khichdi",
+        "khichari",
+        "dal khichdi",
+        "moong dal khichdi",
+        "rice and dal"
+      ],
+      "state": "cooked",
+      "preparation": "boiled",
+      "gravy": "semi_gravy",
+      "serving_unit": "bowl",
+      "serving_grams": 200.0,
+      "density_g_ml": 1.0,
+      "per_100g": {
+        "energy_kcal": 120.0,
+        "protein_g": 4.2,
+        "carb_g": 20.0,
+        "fat_g": 2.5,
+        "fiber_g": 3.2,
+        "sugar_g": 1.0,
+        "sodium_mg": 300.0,
+        "sat_fat_g": 0.8,
+        "trans_fat_g": 0.0,
+        "cholesterol_mg": 0.0
+      },
+      "baseline_oil_g_per_100g": 2.0,
+      "oil_basis": "included",
+      "ingredients": [
+        "rice",
+        "moong dal",
+        "ghee or oil",
+        "cumin",
+        "turmeric",
+        "salt"
+      ],
+      "portions": [
+        {
+          "unit": "bowl",
+          "grams": 200.0,
+          "description": "1 medium bowl"
+        }
+      ],
+      "allergens": [],
+      "confidence": 0.8,
+      "note": "Home-recipe estimate; consistency varies from dry to porridge-like.",
+      "source": "gramlens_curated",
+      "license": "CC0-1.0",
+      "source_url": "https://github.com/alikhan37544/Gram-Lens",
       "kind": "recipe"
     }
   ]

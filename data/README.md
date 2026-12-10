@@ -4,7 +4,7 @@
 
 ```text
 data/
-├── public/       # redistributable curated Indian staples (own recipes/USDA-derived)
+├── public/       # redistributable Indian staples + USDA core/broad snapshots
 ├── private/      # INDB/IFCT/local gold (gitignored; never commit)
 ├── build/        # optional USDA import output (gitignored)
 └── README.md
@@ -12,7 +12,7 @@ data/
 
 ## Rules
 
-- **Public:** USDA-derived or own recipes/measurements only. Include source URL, license, and checksum in the manifest.
+- **Public:** USDA-derived or own recipes/measurements only. Include source URL, license, and checksum in the manifest. `usda_broad.json.gz` is a deterministic USDA SR Legacy + FNDDS snapshot; regenerate it with `scripts/import_usda.py` + `scripts/merge_usda_broad.py`.
 - **Private:** INDB/IFCT and any recipe-book-derived values. `data/private/` is gitignored. Do not commit, share, or redistribute.
 - **Open Food Facts:** ODbL; keep it in a separate table/file with attribution; do not relicense.
 - **User data:** photos/corrections are personal; never commit.

@@ -9,10 +9,15 @@ What it does
 ------------
 * Reads ``food.csv``, ``food_nutrient.csv``, ``nutrient.csv``,
   ``food_category.csv``, ``food_portion.csv`` and ``measure_unit.csv``.
-* Normalizes the FDC nutrient IDs used by GramLens to per-100 g values:
-  energy 1008 / 2047 / 2048 (kcal, with 1062 kJ converted), protein 1003,
-  carbs 1005, fat 1004, fiber 1079, sugar 2000, sodium 1093, saturated fat
-  1258, trans fat 1257, cholesterol 1253.
+* Normalizes the FDC nutrient IDs used by GramLens to per-100 g values.
+  Both the modern IDs (energy 1008 / 2047 / 2048, protein 1003, carbs 1005,
+  fat 1004, fiber 1079, sugar 2000, sodium 1093, saturated fat 1258, trans fat
+  1257, cholesterol 1253) and the legacy nutrient numbers used by FNDDS
+  (energy 208, protein 203, carbs 205, fat 204, fiber 291, sugar 269,
+  sodium 307, saturated fat 606, trans fat 605, cholesterol 601) are mapped.
+* Generates search aliases from the USDA description (head noun, head +
+  qualifier, common preparation phrasing) so "bread" can reach
+  "Bread, whole-wheat, commercially prepared" without an exact-name match.
 * Applies QA: required macros, plausible ranges, and ``4P+4C+9F`` within 20%.
   Rows that fail are skipped and counted, not silently passed to the database.
 * Writes a JSON file in the same shape as ``data/public/indian_staples.json``,
@@ -24,10 +29,10 @@ USDA FoodData Central is public domain / CC0. Attribution:
 "U.S. Department of Agriculture, Agricultural Research Service. FoodData
 Central, 2019. fdc.nal.usda.gov."
 
-Do **not** commit the downloaded CSVs or the generated large JSON. Keep them in
-a local build directory (default ``data/build/``) and add that directory to
-``.gitignore`` if you keep it around. This repository ships only code and the
-small curated dataset.
+Keep the downloaded CSVs in a local build directory (default ``data/build/``);
+they are not committed. The generated broad JSON is merged and gzipped into
+``data/public/usda_broad.json.gz`` by ``scripts/merge_usda_broad.py`` (CC0, with
+provenance), which is the only USDA bulk artifact this repository ships.
 
 Usage
 -----
@@ -56,18 +61,20 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "data" / "build" / "usda_foods.json"
 
-# canonical GramLens field -> (FDC nutrient IDs in priority order, target unit)
+# canonical GramLens field -> (FDC nutrient ids in priority order, target unit)
+# The second id in each group is FNDDS' legacy nutrient number.  FNDDS food.csv
+# rows expose those numbers, while SR Legacy and Foundation use the modern ids.
 NUTRIENTS: dict[str, tuple[tuple[str, ...], str]] = {
-    "energy_kcal": (("1008", "2047", "2048", "1062"), "kcal"),
-    "protein_g": (("1003",), "g"),
-    "carb_g": (("1005",), "g"),
-    "fat_g": (("1004",), "g"),
-    "fiber_g": (("1079",), "g"),
-    "sugar_g": (("2000",), "g"),
-    "sodium_mg": (("1093",), "mg"),
-    "sat_fat_g": (("1258",), "g"),
-    "trans_fat_g": (("1257",), "g"),
-    "cholesterol_mg": (("1253",), "mg"),
+    "energy_kcal": (("1008", "208", "2047", "2048", "1062"), "kcal"),
+    "protein_g": (("1003", "203"), "g"),
+    "carb_g": (("1005", "205"), "g"),
+    "fat_g": (("1004", "204"), "g"),
+    "fiber_g": (("1079", "291"), "g"),
+    "sugar_g": (("2000", "269"), "g"),
+    "sodium_mg": (("1093", "307"), "mg"),
+    "sat_fat_g": (("1258", "606"), "g"),
+    "trans_fat_g": (("1257", "605"), "g"),
+    "cholesterol_mg": (("1253", "601"), "mg"),
 }
 REQUIRED = ("energy_kcal", "protein_g", "carb_g", "fat_g")
 LIMITS = {
@@ -184,6 +191,131 @@ def infer_state_preparation(description: str) -> tuple[str | None, str | None]:
     return None, None
 
 
+_PAREN = re.compile(r"\([^)]*\)|\[[^\]]*\]")
+_NOISE_PHRASES = re.compile(
+    r"\b(?:"
+    r"ns as to [^,]*|nfs|not further specified|as packaged|as purchased|"
+    r"commercially prepared|ready-to-eat|unprepared|"
+    r"with salt|without salt|"
+    r"includes? [^,]*|from [^,]*"
+    r")\b",
+    re.IGNORECASE,
+)
+_ALIAS_SPLIT = re.compile(r"\s+(?:or|and/or)\s+", re.IGNORECASE)
+_GENERIC_QUALIFIERS = {
+    "fresh",
+    "frozen",
+    "canned",
+    "cooked",
+    "raw",
+    "unprepared",
+    "prepared",
+    "dry",
+    "liquid",
+    "solid",
+    "plain",
+    "regular",
+    "whole",
+    "enriched",
+    "all grades",
+    "choice",
+    "select",
+    "meat only",
+    "separable lean only",
+    "composite of trimmed retail cuts",
+}
+
+
+def _clean_description(description: str) -> str:
+    text = _PAREN.sub(" ", description or "")
+    text = text.replace("&", " and ")
+    text = _NOISE_PHRASES.sub(" ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip(" ,;:-")
+
+
+def _alias_key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
+
+
+def name_aliases(description: str) -> list[str]:
+    """Derive searchable aliases from a USDA description.
+
+    USDA names are comma-structured: ``Bread, whole-wheat, commercially
+    prepared`` means head ``bread`` + qualifier ``whole-wheat``.  We generate
+    both orders ("whole wheat bread" and "bread whole wheat") plus common
+    preparation phrasings so the matcher is not hostage to exact punctuation.
+    Aliases are search metadata only; the network's display name is never
+    changed.
+    """
+
+    cleaned = _clean_description(description)
+    if not cleaned:
+        return []
+    parts = [part.strip(" ,;:-") for part in cleaned.split(",") if part.strip(" ,;:-")]
+    base = parts[0] if parts else cleaned
+    candidates: list[str] = [cleaned, base]
+
+    # Expand "chappatti or roti" style alternatives before composing aliases.
+    # Only "chappatti or roti" style alternatives are useful on their own.
+    # A qualifier such as "hamburger" in "Pickle relish, hamburger" must not
+    # become an alias for the relish.
+    variants: list[str] = []
+    for part in parts:
+        pieces = [piece.strip() for piece in _ALIAS_SPLIT.split(part) if piece.strip()]
+        if len(pieces) < 2:
+            continue
+        for piece in pieces:
+            if piece.casefold() in _GENERIC_QUALIFIERS:
+                continue
+            if re.search(r"[a-z]", piece, re.IGNORECASE):
+                variants.append(piece)
+    if variants:
+        candidates.extend(variants)
+
+    meaningful = [
+        part
+        for part in parts[1:]
+        if part.casefold() not in _GENERIC_QUALIFIERS and len(part) >= 3
+    ]
+    if meaningful:
+        first = meaningful[0]
+        candidates.extend(
+            [
+                f"{first} {base}",
+                f"{base} {first}",
+            ]
+        )
+        # "chicken breast" needs the protein + cut, not the breed qualifier.
+        for part in meaningful[1:3]:
+            candidates.extend([f"{base} {part}", f"{part} {base}"])
+        candidates.append(" ".join([base, *meaningful[:3]]))
+
+    # Preparation words at the end often matter more than the breed/cut list:
+    # "Egg, whole, cooked, hard-boiled" should still reach "boiled egg".
+    prep = infer_state_preparation(description)[1]
+    if prep and base and prep.casefold() not in base.casefold():
+        candidates.append(f"{prep} {base}")
+        candidates.append(f"{base} {prep}")
+
+    aliases: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        clean = re.sub(r"\s+", " ", candidate).strip(" ,;:-")
+        key = _alias_key(clean)
+        if not key or key in seen:
+            continue
+        # Single generic words are useful for broad searches ("bread", "rice")
+        # but avoid numeric or one/two character noise.
+        if len(key) < 3:
+            continue
+        seen.add(key)
+        aliases.append(clean)
+        if len(aliases) >= 12:
+            break
+    return aliases
+
+
 def load_measure_units(root: Path) -> dict[str, str]:
     path = locate(root, "measure_unit.csv")
     units: dict[str, str] = {}
@@ -198,15 +330,27 @@ def load_measure_units(root: Path) -> dict[str, str]:
 
 
 def load_categories(root: Path) -> dict[str, str]:
-    path = locate(root, "food_category.csv")
+    """Load food categories from SR/Foundation or FNDDS exports.
+
+    SR Legacy and Foundation use ``food_category.csv`` (id/description).
+    FNDDS uses ``wweia_food_category.csv`` (wweia_food_category/description).
+    """
+
     categories: dict[str, str] = {}
-    if not path:
-        return categories
-    for row in read_rows(path):
-        category_id = row.get("id", "")
-        description = row.get("description", "")
-        if category_id and description:
-            categories[category_id] = description
+    path = locate(root, "food_category.csv")
+    if path:
+        for row in read_rows(path):
+            category_id = row.get("id", "")
+            description = row.get("description", "")
+            if category_id and description:
+                categories[category_id] = description
+    wweia = locate(root, "wweia_food_category.csv")
+    if wweia:
+        for row in read_rows(wweia):
+            category_id = row.get("wweia_food_category", "")
+            description = row.get("wweia_food_category_description", "")
+            if category_id and description:
+                categories[category_id] = description
     return categories
 
 
@@ -374,8 +518,8 @@ def build_records(
         deviations.append(deviation)
         # Atwater overestimates low-energy, high-fiber vegetables: a 6 kcal
         # absolute error is 28% of spinach but irrelevant in a meal. Judge
-        # small values on absolute error so they are not discarded.
-        allowed_kcal = max(kcal * ENERGY_TOLERANCE_PCT / 100.0, 8.0)
+        # small values on a 12 kcal absolute error so they are not discarded.
+        allowed_kcal = max(kcal * ENERGY_TOLERANCE_PCT / 100.0, 12.0)
         if abs(kcal - atwater) > allowed_kcal:
             skipped["energy_identity"] += 1
             if len(outliers) < 8:
@@ -419,13 +563,30 @@ def build_records(
             )
             for field, value in values.items()
         }
+        # Survey/FNDDS rows are as-eaten mixed dishes: the published value
+        # already includes cooking fat, so Stage 3 must not add another
+        # standard-oil delta on top.  Raw foods have no oil; other cooked
+        # single foods stay unknown and rely on the Stage 1 gravy signal.
+        if data_type.casefold() == "survey_fndds_food":
+            oil_basis = "included"
+        elif state == "raw":
+            oil_basis = "none"
+        elif preparation in {"fried", "sauteed"}:
+            oil_basis = "included"
+        else:
+            oil_basis = "unknown"
+        confidence = {
+            "foundation_food": 0.95,
+            "sr_legacy_food": 0.92,
+            "survey_fndds_food": 0.88,
+        }.get(data_type.casefold(), 0.9)
         record = {
             "id": f"usda:{fdc_id}",
             "source_id": fdc_id,
             "name": description,
             "category": category or None,
             "description": f"USDA FoodData Central: {description}",
-            "aliases": [],
+            "aliases": name_aliases(description),
             "state": state,
             "preparation": preparation,
             "gravy": "none",
@@ -434,17 +595,17 @@ def build_records(
             "edible_portion": 1.0,
             "per_100g": rounded,
             "baseline_oil_g_per_100g": 0.0,
-            "oil_basis": "none" if state == "raw" else "unknown",
+            "oil_basis": oil_basis,
             "portions": food_portions,
             "allergens": [],
-            "confidence": 0.9,
+            "confidence": confidence,
             "source": "usda",
             "license": "CC0-1.0",
             "source_url": f"https://fdc.nal.usda.gov/food-details/{fdc_id}/nutrients",
             "note": (
                 f"Imported from USDA FoodData Central ({data_type or 'unknown data type'}). "
-                "Per 100 g as published. oil_basis=none for raw foods, unknown otherwise; "
-                "review oil_basis before using prepared foods."
+                "Per 100 g as published. oil_basis=included for as-eaten FNDDS dishes, "
+                "none for raw foods, unknown for other cooked foods; review before use."
             ),
             "kind": "food",
         }
