@@ -89,9 +89,9 @@ ALLOW_OPENCODE_GO=false
 VLM_REASONING_EFFORT=none
 VLM_MAX_OUTPUT_TOKENS=1600
 VLM_TEMPERATURE=0.2
-VLM_TIMEOUT_SECONDS=12
+VLM_TIMEOUT_SECONDS=20
 VLM_MAX_RETRIES=1
-VLM_TOTAL_TIMEOUT_SECONDS=30
+VLM_TOTAL_TIMEOUT_SECONDS=45
 
 # --- DeepInfra (primary) ---
 DEEPINFRA_API_KEY=replace_me
@@ -99,7 +99,7 @@ DEEPINFRA_BASE_URL=https://api.deepinfra.com/v1/openai
 DEEPINFRA_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 DEEPINFRA_SERVICE_TIER=standard
 DEEPINFRA_PROMPT_CACHE_KEY=gramlens-stage1-v1
-DEEPINFRA_TIMEOUT_SECONDS=12
+DEEPINFRA_TIMEOUT_SECONDS=20
 DEEPINFRA_PRICE_INPUT_PER_M=0.20
 DEEPINFRA_PRICE_OUTPUT_PER_M=0.60
 DEEPINFRA_PRICE_CACHED_PER_M=0.006
@@ -270,8 +270,8 @@ The registry reads env, validates model IDs, and builds the ordered chain `[deep
 ## 4. Fallback algorithm
 
 ```text
-deadline = now + VLM_TOTAL_TIMEOUT_SECONDS (30s)
-call DeepInfra with DEEPINFRA_TIMEOUT_SECONDS (12s)
+deadline = now + VLM_TOTAL_TIMEOUT_SECONDS (45s)
+call DeepInfra with DEEPINFRA_TIMEOUT_SECONDS (20s)
   retry once on 429/5xx/timeout/invalid JSON after one repair
 if success: return
 if retryable failure AND ALLOW_FALLBACKS=true:
@@ -315,7 +315,7 @@ Fail fast only for the selected/required path. Allow optional paths to be absent
 | `APP_ENV=production` and `SESSION_SECRET` is a placeholder | **Fail** |
 | A key for a **selected/required** provider equals `replace_me`/`CHANGE_ME` | **Fail** (unused fallback placeholders are allowed) |
 | `DAILY_COST_CAP_USD` / `MONTHLY_COST_CAP_USD` / `MAX_COST_PER_MEAL_USD` missing/non-numeric | **Fail** |
-| `VLM_TOTAL_TIMEOUT_SECONDS` > 30 or missing | **Warn/Fail** (latency budget) |
+| `VLM_TOTAL_TIMEOUT_SECONDS` > 45 or missing | **Warn/Fail** (latency budget) |
 
 Also assert:
 

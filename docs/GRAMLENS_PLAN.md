@@ -594,7 +594,7 @@ This enables:
 }
 ```
 
-**Job execution:** for a single user, an in-process asyncio worker with a SQLite `jobs` table is enough — no Redis, but run **one Uvicorn worker** (Fly: `min_machines_running=1`, `auto_stop_machines=false`). The request returns `202`; the client polls. Use `jobs.idempotency_key` (unique), `attempts`, `heartbeat_at`, `provider`, `cost_usd`, `allowance_usd`. The overall deadline is **30s** (12s DeepInfra, 8s each fallback). A job with no heartbeat for **60s** is marked failed; a running job is never marked failed merely because it is old. A repeated idempotency key returns the same job/meal; a different payload with the same key returns 409.
+**Job execution:** for a single user, an in-process asyncio worker with a SQLite `jobs` table is enough — no Redis, but run **one Uvicorn worker** (Fly: `min_machines_running=1`, `auto_stop_machines=false`). The request returns `202`; the client polls. Use `jobs.idempotency_key` (unique), `attempts`, `heartbeat_at`, `provider`, `cost_usd`, `allowance_usd`. The overall deadline is **45s** (20s DeepInfra, 8s each fallback). A job with no heartbeat for **60s** is marked failed; a running job is never marked failed merely because it is old. A repeated idempotency key returns the same job/meal; a different payload with the same key returns 409.
 
 ### 3.8 Data model (SQLite)
 
@@ -664,7 +664,7 @@ Use `PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_ti
 - Defaults that must **not** fail startup: `SEARCH_PROVIDER=none`; an empty/`none` fallback chain is allowed if a fallback key is absent.
 - Fail fast only when a selected provider is missing its key; never require a search key for the MVP. Reject any `OPENCODE_GO_MODEL` other than `deepseek-v4.1-flash`.
 - Treat MiMo Token Plan and OpenCode Go as personal fallback/A-B paths; their credits/terms are not intended for a public app backend. OpenCode Go expects coding-agent traffic and a stable `x-opencode-session` header per conversation/analysis (reuse across retries; not per photo).
-- Validate `max_tokens` is set; DeepInfra defaults to 65,536 if omitted. Set `VLM_MAX_OUTPUT_TOKENS=1600`, `VLM_TOTAL_TIMEOUT_SECONDS=30`, and per-provider timeouts 12s/8s/8s; `VLM_MAX_RETRIES=1`.
+- Validate `max_tokens` is set; DeepInfra defaults to 65,536 if omitted. Set `VLM_MAX_OUTPUT_TOKENS=1600`, `VLM_TOTAL_TIMEOUT_SECONDS=45`, and per-provider timeouts 20s/8s/8s; `VLM_MAX_RETRIES=1`.
 - Never log secrets; redact `Authorization` and any key-like values. Rotate any key that has appeared in a transcript, screenshot, or commit.
 
 **Auth (single-user):**

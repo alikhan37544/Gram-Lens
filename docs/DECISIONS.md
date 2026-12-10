@@ -257,3 +257,40 @@ Nutrition5k coverage rose to 99.6% of label calories (0.4% unresolved), which is
 a groundability metric, not correctness. The broad snapshot is 1.1 MB gzipped,
 the built DB is ~30 MB, and match quality still depends on the quality of the
 USDA description and the VLM's item name.
+
+---
+
+## ADR-020 — Honest portion evidence and composite-name ranking
+
+**Context:** The first live 100-dish Nutrition5k canary exposed two grounding
+failures that were not provider failures. (1) Stage 1 reported 14 cantaloupe
+cubes in a cup; Stage 2 multiplied the piece count by a default 250 ml glass and
+returned 2,835 g for a 59 g dish. (2) The VLM's guessed preparation ("sauteed"
+for raw fruit, "grilled" for diced chicken) received a large mismatch penalty,
+so "Chicken, meatless" and "Watermelon juice" outranked real chicken breast and
+raw watermelon. A third issue was aliasing: a generated alias fragment
+("dark-green leafy") let "Beef, rice, and vegetables..." outrank "Greens, cooked"
+for the query "cooked leafy greens". The final canary also hit three 12-second
+provider timeouts.
+
+**Decision:** Treat preparation as review context, not a lexical gate; apply
+only a 0.005 tie-break when both sides are known. Penalize identity-changing
+substitutes (`meatless`, `imitation`, `mock`) and processed forms (juice, dried,
+concentrate, dry mix). Penalize long structured composite names that merely
+contain the query words. Add singular/plural retrieval variants. Use kitchenware
+only when the user selected it or Stage 1 explicitly anchored to it; never fall
+back to the first preset. Never multiply a piece count by a vessel volume; apply
+a count only for katori/bowl or spoon units and only when it is closer to the
+visual mass. If the vessel estimate is more than 3× outside the visual range,
+keep the visual mass and flag `portion_conflict`. Raise the primary provider
+timeout to 20 s and the overall deadline to 45 s.
+
+**Consequences:** The interrupted first canary had 29/100 usable dishes (71
+local-API connection failures caused by the harness, not the provider), 318%
+MAPE, 46.9% MdAPE and 178 kcal MAE. The final canary was 99/100 clean, 52.7%
+MAPE, 37.6% MdAPE and 96.0 kcal MAE; the one failure was a schema validation
+after repair, and one genuinely unrecognizable side item stayed unresolved at
+0 kcal. The full 507-dish split then ran 506/507 clean (one dataset exclusion,
+zero provider failures) at 32.8% MdAPE and 102.9 kcal MAE. This is error against
+Nutrition5k's USDA-lineage labels, not Indian home-cooked accuracy, and the
+negative bias shows that visual portions still under-estimate large plates.

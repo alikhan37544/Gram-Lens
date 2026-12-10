@@ -135,34 +135,48 @@ are **not weighed**; use them for grounding/UX failure discovery, never MAPE.
   245 kcal (range 155–370) against a 220.3 kcal label, then reached review with
   4 items. This is a UI/plumbing check, not an accuracy claim.
 
-### 6.3 Nutrition5k 100-dish canary (prepared 2026-12-06)
+### 6.3 Nutrition5k 100-dish canary (2026-12-10)
 
-The five-plate run above was a smoke. The next run is the first **100** official
-depth-test dishes. Before running it, the USDA core was expanded from 56 to 98
-foods with 42 generic SR Legacy rows selected from the **train** split (never
-the test split): pizza, sausage, fish, berries, grains, condiments, and common
-prepared foods. Coverage on the 507-dish test split:
+The five-plate run above was a smoke. This is the first **100 official
+depth-test dishes** against the real DeepInfra primary with fallbacks disabled,
+run on a throwaway local API and data directory.
 
-| Metric | Before | After |
-|---|---:|---:|
-| Ground-truth calories unmatched | 29.4% | **2.8%** |
-| Median dish calorie coverage | 89.8% | **100%** |
-| Dishes with >=80% calories grounded | 59% | **94%** |
+The first attempt is intentionally retained as a harness lesson: 71 of 100
+dishes failed with `ConnectError: Connection refused` because the shell
+supervisor killed the local Uvicorn process after five minutes. Those are not
+provider failures and are excluded from the model comparison below. The same
+run exposed real grounding bugs that are now fixed (ADR-020): piece counts were
+multiplied by a default glass volume (2,835 g of cantaloupe), a guessed
+"sauteed" preparation pushed raw fruit behind juice/dried records, and a
+generated alias fragment let a mixed beef/rice dish beat cooked greens.
 
-This is still **US cafeteria food with USDA-lineage labels**. It is a method
-and regression benchmark, not independent accuracy and not an Indian claim.
+Final canary (99/100 clean; one schema-validation failure after repair, one genuinely unrecognizable item):
 
-Harness: `scripts/eval_n5k.py`. It runs against a throwaway local API, uploads
-one overhead RGB image per dish, polls the analysis job, and records the review
-draft. It reports calorie MAPE/MAE with 95% bootstrap CIs, MdAPE, within
-±10/20/25%, range coverage, mass MAPE, macro MAE, unresolved items, attempts>1,
-cost, and p50/p95 latency. The first 100 RGB images are 40 MB; the metadata
-SHA-256 is `881df31f…a960`. The harness was dry-run 100/100 with the mock
-provider; **no paid calls have been made yet**. The real run is blocked on
-rotating the exposed DeepInfra key.
+| Metric | Value |
+|---|---:|
+| Calorie MAPE | **52.7%** (95% CI 40.0–67.6) |
+| Calorie MdAPE | **37.6%** |
+| Calorie MAE | **96.0 kcal** (95% CI 77.1–117.7) |
+| Bias | −46.6 kcal (under-estimates large plates) |
+| Within ±10/20/25% | 12% / 28% / 37% |
+| Range coverage | 59% (median range half-width ±53%) |
+| Mass MAPE | 43.9% |
+| Macro MAE | fat 7.5 g, carb 9.0 g, protein 9.0 g |
+| Unresolved items | 1/271 |
+| Attempts > 1 | 0 |
+| Cost | $0.051 total, $0.00051/meal |
+| Wall p50/p95 | 9.1 s / 13.5 s |
 
-Use the local `ANALYZE_RATE_LIMIT_PER_HOUR` override (default 10) only on the
-throwaway benchmark instance; never raise it on the hosted app.
+The 12-second provider timeout produced three canary timeouts; the primary
+timeout is now 20 s and the overall deadline 45 s. A warm-up run on the hardened
+matcher was 100/100 clean with 47.2% MAPE; the repeated run above shows normal
+VLM run-to-run variation. The one failure was a schema validation after the
+single repair attempt, not a timeout.
+
+This is **US cafeteria food with USDA-lineage labels**, error against those
+labels, not independent accuracy and not an Indian claim. The under-estimate
+bias is consistent with visual portion estimates on large plates; the next gate
+is still a weighed Indian gold set.
 
 ### 6.4 Broad local DB + matcher coverage (offline, 2026-12-10)
 
@@ -195,6 +209,32 @@ bread, `eggs` → Boiled egg, `aloo paratha` → Aloo paratha, `pav bhaji` → P
 bhaji, `momos` → Momos, and `coke` → Cola. This is still **US cafeteria food
 with USDA-lineage labels** and remains a method/regression benchmark, not an
 Indian home-cooked accuracy claim.
+
+### 6.5 Full 507-dish live run (2026-12-10)
+
+The full official depth-test split was run on the same throwaway local API
+after the 100-dish canary passed. Result: **506/507 clean**, **1 excluded**
+(Nutrition5k ingredient-mass mismatch), **0 provider failures**, **0 retries**.
+
+| Metric | Value |
+|---|---:|
+| Calorie MAPE | **56.5%** (95% CI 47.8–65.9) |
+| Calorie MdAPE | **32.8%** |
+| Calorie MAE | **102.9 kcal** (95% CI 92.5–114.5) |
+| Bias | −40.5 kcal |
+| Within ±10% / ±20% / ±25% | 14.3% / 32.7% / 38.8% |
+| Range coverage | 63.8% |
+| Mass MAPE | 40.1% |
+| Unresolved items | 5/1,406 (0.4%) |
+| Cost | $0.2716 total, $0.00054/meal |
+| Wall p50 / p95 | 9.1 s / 14.0 s |
+
+The 200–400 kcal band is strongest (28.1% MdAPE, 75% range coverage). Plates
+above 400 kcal are under-estimated by **189.7 kcal on average** (34.9% MdAPE,
+52.3% range coverage). Plates below 200 kcal have a small positive bias but a
+79.4% MAPE driven by tiny denominators; report MdAPE/MAE for those. This is a
+portion-estimation pattern, not a composition-table error. The full report,
+including the by-size breakdown and error gallery, is in `docs/BENCHMARK.md`.
 
 ---
 

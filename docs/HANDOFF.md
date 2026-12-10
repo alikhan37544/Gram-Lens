@@ -1,7 +1,7 @@
 # GramLens — Handoff
 
 **Updated:** 2026-12-10
-**Status:** Phase 1 vertical slice implemented, hardened, and deployed at **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite/photos on an encrypted volume). The grounding DB now carries **12,987 foods** (USDA core + broad SR Legacy/FNDDS snapshot + curated Indian dishes) and the matcher chooses the closest local record instead of dropping a food when the name is not exact. The NitroUI Android client builds debug and unsigned release APKs and its release flow was exercised on an emulator. No weighed Indian gold set and no full live provider benchmark yet; a five-plate Nutrition5k smoke and offline 507-dish grounding coverage are reported in `docs/EVAL.md`.
+**Status:** Phase 1 vertical slice implemented, hardened, and deployed at **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite/photos on an encrypted volume). The grounding DB now carries **12,987 foods** (USDA core + broad SR Legacy/FNDDS snapshot + curated Indian dishes) and the matcher chooses the closest local record instead of dropping a food when the name is not exact. The NitroUI Android client builds debug and unsigned release APKs and its release flow was exercised on an emulator. The live DeepInfra benchmark is complete: 100-dish canary plus the full 507-dish Nutrition5k split, with 0 provider failures and 0.4% unresolved items; see `docs/BENCHMARK.md` and `docs/EVAL.md`. There is still no weighed Indian gold set, so no Indian calorie-accuracy claim is made.
 **Owner:** single user; personal-first MVP.
 
 Read in this order:
@@ -37,9 +37,9 @@ Read in this order:
 
 - Capture draft survives tab switches; photo preview uses NitroUI `ImageFactory`; upload retries pin `eaten_at` and recover from `idempotency_conflict`; server URL changes probe `/api/health`; 401/403 recovery; read-only processing state; repeat action; per-item oil override removed (oil is dish-level).
 
-**Deployment (2026-12-06):** one Fly app `gramlens` in the personal org, region `sin`, 512 MB machine with `auto_stop_machines="suspend"`, 1 GB encrypted volume, three Fly secrets (`APP_PASSWORD_HASH`, `SESSION_SECRET`, `DEEPINFRA_API_KEY`). Next.js standalone and Uvicorn share one container; Fly exposes only port 3000. Live checks passed: HTTPS/HSTS/CSP, login, Today, review, repeat, export, hard delete, logout revocation, and an Android-browser (Playwright) session. Health: `GET /api/health`.
+**Deployment (2026-12-06; DeepInfra key rotated 2026-12-10):** one Fly app `gramlens` in the personal org, region `sin`, 512 MB machine with `auto_stop_machines="suspend"`, 1 GB encrypted volume, three Fly secrets (`APP_PASSWORD_HASH`, `SESSION_SECRET`, `DEEPINFRA_API_KEY`). The exposed DeepInfra key was replaced on 2026-12-10; MiMo and OpenCode Go keys still need rotation before use. Image `deployment-01M9F6AV6XXYH425RSDPGQ6R6Q` (machine version 13) was deployed on 2026-12-10 with the new key and timeout/matcher changes; a live one-plate DeepInfra smoke returned 200, grounded two items, and its test meal was deleted. Next.js standalone and Uvicorn share one container; Fly exposes only port 3000. Live checks passed: HTTPS/HSTS/CSP, login, Today, review, repeat, export, hard delete, logout revocation, and an Android-browser (Playwright) session. Health: `GET /api/health`.
 
-**Verified:** `uv run pytest` (137), web vitest (24), ruff/eslint/typecheck/web build, repo scan, Fly remote image build + deploy. A 100-dish Nutrition5k harness dry run with the mock provider passed 100/100 (no upload, job, or metric failures). Offline grounding over the full 507-dish Nutrition5k depth-test split matched **99.6% of label calories** (0.4% unresolved, mostly herbs/bok choy/`deprecated`); this is groundability, not match correctness. Android `tsc` + debug/release APK builds and an Android 36 emulator run against the production API: sign-in, Today, a real Nutrition5k photo, analysis, review (245 kcal, range 155–370). Live provider calls were limited to the five-plate Nutrition5k smoke, one reanalysis, and three owner-photo checks, ~$0.02 total.
+**Verified:** `uv run pytest` (146), web vitest (24), ruff/eslint/typecheck/web build, repo scan, Fly remote image build + deploy. A 100-dish Nutrition5k harness dry run with the mock provider passed 100/100 (no upload, job, or metric failures). Offline grounding over the full 507-dish Nutrition5k depth-test split matched **99.6% of label calories** (0.4% unresolved, mostly herbs/bok choy/`deprecated`); this is groundability, not match correctness. Android `tsc` + debug/release APK builds and an Android 36 emulator run against the production API: sign-in, Today, a real Nutrition5k photo, analysis, review (245 kcal, range 155–370). Live provider calls: the five-plate Nutrition5k smoke, one reanalysis, three owner-photo checks, and the 100/507-dish benchmark (about $0.34 total).
 
 **Android release:** [android-v1.0.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0), 56 MB universal APK, `app.gramlens` 1.0, signed with the release key stored only in gitignored `secrets/gramlens-release.jks` / `secrets/android-signing.env`. Hosted API is the default. Updates must use the same key.
 
@@ -47,14 +47,14 @@ Read in this order:
 
 **Food coverage + match pass (2026-12-10):** added a generated **12,849-row USDA SR Legacy + FNDDS** snapshot (`data/public/usda_broad.json.gz`, 1.1 MB gzip, CC0) with search aliases; excluded the 98 curated core IDs. Added curated brewed tea/coffee, cola, aloo paratha, pav bhaji, momos, pakora, and khichdi. `data/nutrition.db` is now **12,987 foods** (12,963 plain foods + 24 recipe mirrors), 24 recipes, 83,444 aliases, 30,067 portions. Grounding now uses exact name/alias retrieval, a small food ontology, typo-tolerant scoring, and a flagged category fallback. The old “<0.65 = unresolved” cliff is gone: 0.30–0.82 chooses the closest record with `confirm_match` (and `approximate_match` below 0.65); only truly unrecognizable inputs stay at 0. Offline 507-dish Nutrition5k coverage is **99.6% of label calories matched / 0.4% unresolved**. Tests now cover bread/eggs, category fallback, qualifier-alias safety, and the broad snapshot.
 
-**Benchmark prep (2026-12-06):** the core first grew from 56 to **98 foods** with 42 generic FDC SR Legacy rows chosen from the Nutrition5k **train** split. Exact curated coverage improved from **29.4% unmatched calories to 2.8%**; median dish coverage is 100%; 94% of dishes have >=80% of calories grounded. Added `scripts/eval_n5k.py` (offline self-test plus local end-to-end harness), `ANALYZE_RATE_LIMIT_PER_HOUR` (default 10; raise only on a throwaway local instance), and data/metric tests. **No paid benchmark calls yet** — the real 100-dish run is blocked on rotating the exposed DeepInfra key.
+**Live provider benchmark (2026-12-10):** the exposed DeepInfra key was replaced; the new key is in the Fly secret and the gitignored local env only. The 100-dish canary was **99/100 clean** at 37.6% MdAPE and 96.0 kcal MAE; the full 507-dish depth-test run was **506/507 clean** (1 dataset exclusion, 0 provider failures, 0 retries) at **32.8% MdAPE**, **102.9 kcal MAE**, **0.4% unresolved**, **$0.00054/meal**, in 82 minutes. Full metrics and the error gallery are in `docs/BENCHMARK.md` and `docs/EVAL.md`. The benchmark also found and fixed the 2,835 g cantaloupe vessel bug, the raw-fruit preparation inversion, alias-fragment composite matches, and the 12 s timeout cliff (now 20 s/45 s).
 
-**Benchmark runbook (after key rotation):**
+**Benchmark runbook (local only):**
 
 ```bash
-# 1. Put the rotated key in a throwaway local env (never commit it).
-#    /tmp/opencode/bench.env is already seeded; change VLM_PROVIDER to deepinfra
-#    and DEEPINFRA_API_KEY to the new key.
+# 1. Put the current key in a throwaway local env (never commit it).
+#    /tmp/opencode/bench.env is already seeded with the rotated key and a
+#    throwaway data dir; do not point this at production.
 
 # 2. Start a local API on a spare port (production stays untouched).
 ENV_FILE=/tmp/opencode/bench.env uv run uvicorn app.main:app \
@@ -63,7 +63,7 @@ ENV_FILE=/tmp/opencode/bench.env uv run uvicorn app.main:app \
 # 3. Run the first 100 official depth-test dishes.
 uv run python scripts/eval_n5k.py \
   --base-url http://127.0.0.1:8010 \
-  --images-dir /tmp/opencode/n5k100/overhead \
+  --images-dir /tmp/opencode/n5k_images/overhead \
   --metadata /tmp/opencode/n5k/dish_metadata_cafe1.csv \
   --ids /tmp/opencode/n5k/depth_test_ids.txt \
   --nutrition-db data/nutrition.db \
@@ -81,9 +81,9 @@ curl -o /tmp/opencode/n5k/depth_test_ids.txt \
   https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/dish_ids/splits/depth_test_ids.txt
 ```
 
-The first 100 RGB images live in `/tmp/opencode/n5k100` (40 MB); the metadata SHA-256 is `881df31f…a960`. The harness reports calorie MAPE/MAE with bootstrap CIs, mass MAPE, macro MAE, range coverage, unresolved items, attempts>1, cost, and wall/p50/p95 latency. It is a local-only harness; do not point it at the production app.
+All 507 RGB images live in `/tmp/opencode/n5k_images/overhead` (194 MB); the metadata SHA-256 is `881df31f…a960`. The harness reports calorie MAPE/MAE with bootstrap CIs, mass MAPE, macro MAE, range coverage, unresolved items, attempts>1, cost, and wall/p50/p95 latency. It is a local-only harness; do not point it at the production app.
 
-**Still open:** rotate the exposed DeepInfra key (the deployed secret is the old key) so the 100-dish run can start; weighed Indian gold set; full live provider benchmark; off-box backup/restore rehearsal; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
+**Still open:** weighed Indian gold set; off-box backup/restore rehearsal; production signing; cost ledger independent of deleted meals; cumulative scale sequences and edible-portion conversion.
 
 ---
 
@@ -310,7 +310,7 @@ Full matrix, validation, and troubleshooting: `docs/ENV.md`.
 
 ## 9. Open questions for the owner
 
-**Single source:** `docs/OPEN_QUESTIONS.md`. Still open: rotate all keys; DeepInfra monthly cap; hosting/domain; private/personal INDB/IFCT; gold-set availability; kitchenware measurements. Export/delete are implemented. Fallbacks are enabled in the owner’s local `.env` only. Keep `SEARCH_PROVIDER=none` unless a search key/cap is added.
+**Single source:** `docs/OPEN_QUESTIONS.md`. Still open: DeepInfra monthly cap; rotate any provider key that appears in a transcript; hosting/domain; private/personal INDB/IFCT; gold-set availability; kitchenware measurements. Export/delete are implemented. Fallbacks are enabled in the owner’s local `.env` only. Keep `SEARCH_PROVIDER=none` unless a search key/cap is added.
 
 ---
 

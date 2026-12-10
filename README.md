@@ -2,7 +2,7 @@
 
 Personal-first, scale-aware, grounded calorie and macro tracker for home-cooked meals. Android Chrome PWA plus a **NitroUI** native Android client.
 
-**Status:** Phase 1 vertical slice implemented, hardened, and deployed. Live PWA: **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite + photos on an encrypted volume). FastAPI + SQLite API, Next.js PWA, signed NitroUI Android release APK (GitHub Releases), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band and counts only saved meals; saved meals can be logged again in one tap; pause/hidden-calorie settings cover the whole dashboard. The API (137 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. The nutrition DB now ships 12,987 foods: a curated 98-food USDA core, a generated 12,849-row USDA SR Legacy/FNDDS snapshot, and 16 Indian ingredients plus 24 composite dishes. The matcher picks the closest local record and flags low-confidence matches instead of dropping a food whose name is not exact. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
+**Status:** Phase 1 vertical slice implemented, hardened, and deployed. Live PWA: **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite + photos on an encrypted volume). FastAPI + SQLite API, Next.js PWA, signed NitroUI Android release APK (GitHub Releases), deterministic nutrition math, and mock/real provider adapters. Today uses an honest energy range band and counts only saved meals; saved meals can be logged again in one tap; pause/hidden-calorie settings cover the whole dashboard. The API (146 tests) and web (24 tests) suites pass; the Android release flow was exercised on an emulator. The nutrition DB now ships 12,987 foods: a curated 98-food USDA core, a generated 12,849-row USDA SR Legacy/FNDDS snapshot, and 16 Indian ingredients plus 24 composite dishes. The matcher picks the closest local record and flags low-confidence matches instead of dropping a food whose name is not exact. No Indian calorie-accuracy claim yet; the weighed gold set is still to be collected.
 
 ## Download the Android app
 
@@ -47,7 +47,7 @@ Stage 1 is perception/OCR only. Stage 2 grounds food records. Stage 3 does all m
 ## Accuracy honesty
 
 - No public dataset combines Indian home-cooked meals, weighed portions, and independent calorie truth.
-- Nutrition5k (CC BY 4.0) is used only for pipeline/method validation; it is US cafeteria food. A five-plate smoke is recorded in `docs/EVAL.md`: unresolved items fell from 21/22 to 0/22 after adding the USDA core, median calorie APE was 31.5%, and 4/5 predicted ranges contained the label. One plate hid chicken under a salad, which no overhead photo can recover.
+- Nutrition5k (CC BY 4.0) is used only for pipeline/method validation; it is US cafeteria food. The live DeepInfra benchmark is reported in `docs/BENCHMARK.md`: 100-dish canary 99/100 clean; full 507-dish split 506/507 clean, 32.8% calorie MdAPE, 103 kcal MAE, 0.4% unresolved. Error is against Nutrition5k labels, not Indian calorie truth. One plate hid chicken under a salad, which no overhead photo can recover.
 - Indian Thali WED has useful ±1 g weights but circular calorie labels and an unresolved license. Weights only, with permission.
 - The real gate is a private 30–50 meal weighed Indian set, computed with USDA and IFCT independently. Until then, the app shows ranges and confidence, not clinical accuracy.
 
@@ -55,7 +55,7 @@ See `docs/DATASET.md`, `docs/DATASETS.md`, and `docs/EVAL.md`.
 
 ## Security
 
-`.env` is gitignored and mode `600`. The original provider keys were exposed in earlier transcripts; **rotate all three**. The live deployment currently uses the earlier exposed DeepInfra key as a Fly secret; update it with `fly secrets set DEEPINFRA_API_KEY=...`. Never commit `.env`, `secrets/`, `Photo-Samples/`, `data/private/`, gold data, or databases.
+`.env` is gitignored and mode `600`. The exposed DeepInfra key was rotated on 2026-12-10; the new key is set as a Fly secret and in the gitignored local env only. The MiMo and OpenCode Go keys were also exposed in earlier transcripts and **still need rotation before use**. Never commit `.env`, `secrets/`, `Photo-Samples/`, `data/private/`, gold data, or databases.
 
 The local login guide and a private copy of the env live in **gitignored** `secrets/` (`README.md` has the password; `app.env` is the backup). That folder is also excluded from Docker and repo scans.
 

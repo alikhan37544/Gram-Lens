@@ -99,7 +99,7 @@ Re-runs the pipeline for an existing meal using its stored photos. Returns `202`
 - Job fields in DB: `idempotency_key`, `attempts`, `heartbeat_at`, `provider`, `cost_usd`, `allowance_usd`, `error`.
 - One Uvicorn worker or an external queue; Fly `min_machines_running=1`, `auto_stop_machines=false`.
 - Stale threshold: 60s without heartbeat → `failed` with a retryable error; do not mark a running job failed at 5 minutes.
-- Overall deadline 30s; per-provider timeouts 12s/8s/8s.
+- Overall deadline 45s; per-provider timeouts 20s/8s/8s.
 
 ### `GET /api/meals/{meal_id}`
 

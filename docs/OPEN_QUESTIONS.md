@@ -4,8 +4,8 @@ One source of truth. Update status/date; do not duplicate this list elsewhere.
 
 | # | Question | Owner | Status | Date | Decision / next |
 |---:|---|---|---|---|---|
-| 1 | Rotate exposed DeepInfra/MiMo/OpenCode Go keys? | Owner | Open | 2026-12-06 | Required before live calls |
-| 2 | DeepInfra monthly cap? | Owner | Open | 2026-12-06 | Default $10/month; daily $0.50 |
+| 1 | Rotate exposed provider keys? | Owner | Partially resolved | 2026-12-10 | DeepInfra key rotated; MiMo/OpenCode keys not confirmed rotated |
+| 2 | DeepInfra monthly cap? | Owner | Decided | 2026-12-10 | Production $1/month, $0.10/day; local template $10/month |
 | 3 | Enable MiMo fallback/A-B? | Owner | Decided | 2026-12-06 | Owner `.env` enables `mimo`; opt-in, consent required |
 | 4 | Enable OpenCode Go fallback? | Owner | Decided | 2026-12-06 | Owner `.env` enables it; DeepSeek only; personal low-volume |
 | 5 | Keep web search off for MVP? | Owner | Decided off | 2026-12-06 | `SEARCH_PROVIDER=none` |
