@@ -58,6 +58,7 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
     "anda": ("egg",),
     "aubergine": ("eggplant",),
     "baingan": ("eggplant",),
+    "beetroot": ("beet",),
     "bhindi": ("okra",),
     "brinjal": ("eggplant",),
     "capsicum": ("pepper",),
@@ -263,6 +264,10 @@ def _compatibility_penalty(item: dict[str, Any], candidate: dict[str, Any]) -> f
             "fruits and fruit juices",
         }:
             penalty += 0.25
+        else:
+            # Produce can be eaten raw or cooked, but "cooked beetroot" should
+            # still prefer cooked beets over raw beets when both exist.
+            penalty += 0.01
     # Preparation is review context, not a lexical penalty.  The VLM's guess
     # is often wrong ("sauteed" for raw fruit), and penalising a known
     # preparation made unknown/processed records outrank real food.

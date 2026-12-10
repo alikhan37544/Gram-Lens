@@ -229,6 +229,8 @@ after the 100-dish canary passed. Result: **506/507 clean**, **1 excluded**
 | Cost | $0.2716 total, $0.00054/meal |
 | Wall p50 / p95 | 9.1 s / 14.0 s |
 
+One of the five unresolved items was a missing “beetroot” synonym; it now
+resolves to cooked beets, so the 5/1,406 figure is the benchmark-time snapshot.
 The 200–400 kcal band is strongest (28.1% MdAPE, 75% range coverage). Plates
 above 400 kcal are under-estimated by **189.7 kcal on average** (34.9% MdAPE,
 52.3% range coverage). Plates below 200 kcal have a small positive bias but a

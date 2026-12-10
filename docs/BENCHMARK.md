@@ -172,7 +172,9 @@ silently zeroed):
 - **Unresolved items (5/1,406):** “herb garnish”, “saucy cooked food piece
   (unidentified)”, “crumbled pale food (unidentified)”, “dark browned food
   fragment”, and a beetroot piece in a mixed plate. The correct behavior is an
-  unresolved row with a food-search prompt, not an invented match.
+  unresolved row with a food-search prompt, not an invented match. The beetroot
+  case was a missing “beetroot” synonym and now resolves to cooked beets; the
+  5/1,406 figure is the benchmark-time snapshot.
 
 ## 6. Cost and latency
 

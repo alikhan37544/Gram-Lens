@@ -399,3 +399,48 @@ def test_bhurji_alias_prefers_scrambled_egg() -> None:
         "aliases": ["egg", "anda", "boiled egg"],
     }
     assert score_candidate(item, scrambled) > score_candidate(item, boiled)
+
+
+def test_beetroot_alias_matches_beets() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    item = {
+        "canonical_name": "beetroot, cooked, diced",
+        "state": "cooked",
+        "preparation": "cooked",
+    }
+    beets = {
+        "name": "Beets, cooked, boiled, drained",
+        "source": "usda",
+        "kind": "food",
+        "state": "cooked",
+        "preparation": "boiled",
+        "confidence": 0.9,
+        "aliases": ["beets", "beet", "cooked beets"],
+    }
+    assert score_candidate(item, beets) is not None
+    assert score_candidate(item, beets) > 0.8
+
+
+def test_cooked_beetroot_prefers_cooked_beets() -> None:
+    from app.stages.stage2_grounding import score_candidate
+
+    item = {
+        "canonical_name": "beetroot, cooked, diced",
+        "state": "cooked",
+        "preparation": "cooked",
+    }
+    base = {
+        "source": "usda",
+        "kind": "food",
+        "confidence": 0.9,
+        "aliases": ["beets", "beet"],
+    }
+    raw = {**base, "name": "Beets, raw", "state": "raw", "preparation": "raw"}
+    cooked = {
+        **base,
+        "name": "Beets, cooked, boiled, drained",
+        "state": "cooked",
+        "preparation": "boiled",
+    }
+    assert score_candidate(item, cooked) > score_candidate(item, raw)
