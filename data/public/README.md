@@ -25,7 +25,9 @@ distribution.
   household portions, aliases, and oil metadata.
 - Generic rows are USDA FoodData Central values (CC0), with FDC provenance.
   FNDDS mixed dishes are as-eaten values; `oil_basis=included` prevents Stage 3
-  from adding a second standard oil delta. Raw foods are `oil_basis=none`.
+  from adding a second standard oil delta. Raw, boiled, steamed, and plain
+  cooked foods are `oil_basis=none`; fried/roasted/baked/grilled foods are
+  `included` because their published fat already reflects cooking.
 - Composite Indian dishes are rounded home-recipe estimates, not INDB, IFCT, or
   recipe-book data. No rows from those sources are copied here.
 - Foods carry `serving_size_g` (the `foods` DB column) plus a mirrored

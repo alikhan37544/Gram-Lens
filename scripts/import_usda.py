@@ -571,10 +571,13 @@ def build_records(
             oil_basis = "included"
         elif state == "raw":
             oil_basis = "none"
-        elif preparation in {"fried", "sauteed"}:
+        elif preparation in {"fried", "sauteed", "roasted", "baked", "grilled"}:
+            # The published as-eaten value already reflects cooking fat.
             oil_basis = "included"
         else:
-            oil_basis = "unknown"
+            # Boiled/steamed/plain cooked foods are not cooked in an unknown
+            # amount of fat; do not let Stage 3 add a phantom oil delta.
+            oil_basis = "none"
         confidence = {
             "foundation_food": 0.95,
             "sr_legacy_food": 0.92,
@@ -604,8 +607,9 @@ def build_records(
             "source_url": f"https://fdc.nal.usda.gov/food-details/{fdc_id}/nutrients",
             "note": (
                 f"Imported from USDA FoodData Central ({data_type or 'unknown data type'}). "
-                "Per 100 g as published. oil_basis=included for as-eaten FNDDS dishes, "
-                "none for raw foods, unknown for other cooked foods; review before use."
+                "Per 100 g as published. oil_basis=included for as-eaten FNDDS dishes "
+                "and fried/roasted/baked foods; none for raw, boiled, steamed, or plain "
+                "cooked foods. Review before use."
             ),
             "kind": "food",
         }
