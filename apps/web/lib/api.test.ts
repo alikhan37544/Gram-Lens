@@ -86,7 +86,7 @@ describe("friendlyApiError", () => {
       status: 504,
       retryable: true,
     });
-    expect(friendlyApiError(error)).toContain("draft is safe");
+    expect(friendlyApiError(error)).toBe("Analysis took too long. Try again.");
   });
 
   it("falls back for unknown values and network errors", () => {

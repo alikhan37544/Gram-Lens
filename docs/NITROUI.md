@@ -32,6 +32,7 @@
 | **No shared/disk image cache** | Per-view `ImageLoader`; PRs #831/#833/#834 open | Keep meal-history rows image-light for MVP; one photo preview is fine. |
 | **No accessibility props** | Issues #838/#861/#862/#874 | Native labels are limited; do not claim TalkBack completeness. |
 | **No deep links / AppState / background upload** | Issues #1188, #902 | Not needed for the personal MVP. |
+| **Google sign-in is not implemented on Android** (ADR-021/023) | The web flow depends on a browser redirect and an `HttpOnly` state cookie; NitroUI has no cookie jar and no deep-link handling (row above) | **Resolved without deep links:** the app uses a device code (`POST /api/auth/device/start`), opens `/link?code=…` with `Linking.openURL`, and polls for the session. No manifest intent filter, no NitroUI fork. Verified by typecheck + debug APK build; the browser hand-off still needs one real-device run. Owner password remains as fallback. |
 
 ## Security note
 

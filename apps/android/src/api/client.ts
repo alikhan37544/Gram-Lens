@@ -2,9 +2,13 @@ import { getApiBase, readString, writeString } from '../lib/storage'
 import type {
   AnalyzeResponse,
   ApiErrorBody,
+  AuthConfig,
   AuthMeResponse,
+  DevicePoll,
+  DeviceStart,
   Job,
   Meal,
+  MealCategory,
   MealPatch,
   OilLevel,
   Profile,
@@ -284,6 +288,36 @@ export async function fetchMe(): Promise<AuthMeResponse> {
   return me
 }
 
+/**
+ * Device-link sign-in (ADR-023). NitroUI has no cookie jar and no deep links, so
+ * the app opens the browser, the user approves a short code there, and this app
+ * polls for a session. The token is written into the same explicit jar the rest
+ * of the client already uses.
+ */
+export function adoptSession(sessionToken: string, csrfToken: string): void {
+  const base = getApiBase()
+  const jar = readJar(base)
+  jar.gramlens_session = sessionToken
+  jar.gramlens_csrf = csrfToken
+  writeJar(base, jar)
+  writeString(`csrf:${base}`, csrfToken)
+}
+
+export function getAuthConfig(): Promise<AuthConfig> {
+  return apiRequest<AuthConfig>('/auth/config')
+}
+
+export function startDeviceLink(): Promise<DeviceStart> {
+  return apiRequest<DeviceStart>('/auth/device/start', { method: 'POST' })
+}
+
+export function pollDeviceLink(deviceCode: string): Promise<DevicePoll> {
+  return apiRequest<DevicePoll>('/auth/device/poll', {
+    method: 'POST',
+    body: JSON.stringify({ device_code: deviceCode }),
+  })
+}
+
 export async function signOut(): Promise<void> {
   try {
     await apiRequest('/auth/logout', { method: 'POST' })
@@ -383,26 +417,34 @@ function createForm(entries: Array<{ name: string; value: FormValue }>) {
   }
 }
 
+export type AnalyzePhoto = {
+  path: string
+  /** top_down | angle_45 | scale | label — the evidence role, not a caption. */
+  role: string
+}
+
 export type AnalyzeInput = {
-  photoPaths: string[]
+  photos: AnalyzePhoto[]
   note: string
   oilLevel: OilLevel
   scaleMode: string
   manualGrams?: number | null
   idempotencyKey: string
   eatenAt: string
+  mealCategory?: MealCategory
 }
 
 export async function analyzeMeal(input: AnalyzeInput): Promise<AnalyzeResponse> {
   const metadata = {
     note: input.note.trim() || undefined,
+    ...(input.mealCategory ? { meal_category: input.mealCategory } : {}),
     // Pinned with the idempotency key: recomputing it on retry changes the
     // payload hash and turns a lost response into a permanent 409.
     eaten_at: input.eatenAt,
     oil_level: input.oilLevel,
-    photos: input.photoPaths.map((_, index) => ({
+    photos: input.photos.map((photo, index) => ({
       photo_id: `p${index + 1}`,
-      role: index === 0 ? 'top_down' : 'angle_45',
+      role: photo.role,
     })),
     scale_mode: input.scaleMode,
     manual_weights:
@@ -412,11 +454,11 @@ export async function analyzeMeal(input: AnalyzeInput): Promise<AnalyzeResponse>
     kitchenware_ids: [],
     idempotency_key: input.idempotencyKey,
   }
-  const entries: Array<{ name: string; value: FormValue }> = input.photoPaths.map((path, index) => ({
+  const entries: Array<{ name: string; value: FormValue }> = input.photos.map((photo, index) => ({
     name: 'photos',
     value: {
-      uri: path,
-      fileName: `gramlens-${index === 0 ? 'top-down' : 'angle'}-${Date.now()}.jpg`,
+      uri: photo.path,
+      fileName: `gramlens-${photo.role}-${index + 1}-${Date.now()}.jpg`,
       type: 'image/jpeg',
     },
   }))

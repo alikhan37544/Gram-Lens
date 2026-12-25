@@ -7,10 +7,12 @@ import {
   roundKcal,
 } from "@/lib/format";
 import {
+  mealCategoryLabel,
   mealItemCount,
   mealKcal,
   mealKcalRange,
   mealStatusLabel,
+  mealSummaryLine,
   mealThumbnail,
   mealTitle,
 } from "@/lib/meal";
@@ -27,6 +29,7 @@ export function MealCard({
   hiddenCalories: boolean;
 }) {
   const title = mealTitle(meal);
+  const summary = mealSummaryLine(meal);
   const thumbnail = mealThumbnail(meal);
   const kcal = mealKcal(meal);
   const range = mealKcalRange(meal);
@@ -34,8 +37,10 @@ export function MealCard({
   const time = formatTime(meal.eaten_at, undefined);
   const status = mealStatusLabel(meal.status);
   const rangeText = range ? formatKcalRange(range) : "";
+  const category = mealCategoryLabel(meal.meal_category);
 
   const meta = [
+    category,
     time,
     count != null ? `${count} ${count === 1 ? "item" : "items"}` : null,
   ]
@@ -82,6 +87,9 @@ export function MealCard({
           ) : null}
         </div>
         {meta ? <p className={styles.meta}>{meta}</p> : null}
+        {summary && summary.toLowerCase() !== title.toLowerCase() ? (
+          <p className={styles.summary}>{summary}</p>
+        ) : null}
         <div className={styles.badges}>
           {typeof meal.confidence === "number" ? (
             <ConfidenceBadge confidence={meal.confidence} />

@@ -86,7 +86,7 @@ Rules:
 - If the primary provider is selected, its key is required. A fallback is required only when it appears in `VLM_FALLBACK_CHAIN`.
 - `VLM_FALLBACK_CHAIN` is `none` or comma-separated `mimo,opencode_go`; `opencode_go` requires `ALLOW_OPENCODE_GO=true`; any fallback requires `ALLOW_FALLBACKS=true`.
 - Reject `OPENCODE_GO_MODEL != deepseek-v4.1-flash`.
-- `SEARCH_PROVIDER` must be `none` in the MVP.
+- `SEARCH_PROVIDER` is `none` unless a capped adapter is configured (`SEARCH_ENABLED=true` + key); search returns review candidates only (ADR-022).
 - `VLM_MAX_OUTPUT_TOKENS` 256–1600; `VLM_TOTAL_TIMEOUT_SECONDS` 5–60.
 - Paths resolve relative to repo root when running from the repo.
 
@@ -132,6 +132,8 @@ All errors: `{"error":{"code","message","retryable","request_id"}}` with codes f
   "eaten_at": "2026-12-06T13:20:00+05:30",
   "local_date": "2026-12-06",
   "title": "Dal, rice and roti",
+  "summary": "Dal tadka, Cooked rice and Roti",
+  "meal_category": "lunch",
   "note": "...",
   "oil_level": "standard",
   "scale_mode": "auto",
@@ -144,7 +146,8 @@ All errors: `{"error":{"code","message","retryable","request_id"}}` with codes f
   "photos": [{"id":"ph_...","role":"top_down","url":"/api/photos/ph_..."}],
   "items": [{
     "id":"mi_...","temp_id":"i1","name":"Dal tadka","brand":null,
-    "grams":180.0,"grams_range":[150.0,210.0],"eaten_fraction":1.0,"unit":"katori",
+    "grams":180.0,"grams_range":[150.0,210.0],"helpings":1.0,"grams_per_helping":180.0,
+    "eaten_fraction":1.0,"unit":"katori",
     "per_100g":{"energy_kcal":116.0,"protein_g":5.5,"carb_g":14.0,"fat_g":4.2,
       "fiber_g":3.5,"sugar_g":1.2,"sodium_mg":250.0,"sat_fat_g":0.8,"trans_fat_g":0.0},
     "kcal":230.0,"kcal_range":[195.0,265.0],"protein_g":9.9,"carb_g":25.2,"fat_g":9.9,
@@ -156,7 +159,7 @@ All errors: `{"error":{"code","message","retryable","request_id"}}` with codes f
   }],
   "totals": {"kcal":520.0,"protein_g":24.0,"carb_g":62.0,"fat_g":18.0,"fiber_g":8.0,"sodium_mg":980.0},
   "totals_range": {"kcal":[470.0,590.0],"protein_g":[20.0,28.0]},
-  "warnings": ["Oil is estimated. Adjust if the dal was rich."],
+  "warnings": [],
   "ambiguities": []
 }
 ```
@@ -167,7 +170,8 @@ Rules:
 - `per_100g` is `null` for unresolved items; kcal 0; flags contain `unresolved`; UI prompts a food search.
 - `source` is `personal|gramlens_curated|usda|user|label|demo|none`.
 - `fallback_used` is true when the provider used differs from the configured primary.
-- `GET /api/meals?limit=50` returns `{"meals":[summary...]}` for history.
+- `GET /api/meals?limit=50&meal_category=lunch` returns `{"meals":[summary...]}` for history; summaries include `summary` and `meal_category`.
+- Boilerplate perception/grounding/oil warnings stay in the eval trace; `warnings` is reserved for unusual, actionable notes.
 - `GET /api/meals/today?tz=Asia/Kolkata` returns `{"meals":[...],"totals":{...},"totals_range":{...}}`.
 
 ### PATCH meal
@@ -175,12 +179,13 @@ Rules:
 ```json
 {
   "oil_level": "light|standard|rich",
+  "meal_category": "breakfast|lunch|dinner|snack",
   "note": "optional",
   "eaten_at": "optional ISO",
   "items": [
-    {"id":"mi_...","grams":180,"eaten_fraction":1.0,"oil_level":"standard"},
+    {"id":"mi_...","grams":360,"helpings":2,"eaten_fraction":1.0,"oil_level":"standard"},
     {"id":"mi_...","food_id":"food:...","grams":150},
-    {"id":"new","name":"Curd","grams":100,"food_id":"food:curd","eaten_fraction":1.0},
+    {"id":"new","name":"Curd","grams":100,"helpings":1,"food_id":"food:curd","eaten_fraction":1.0},
     {"id":"mi_...","remove":true}
   ]
 }

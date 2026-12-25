@@ -24,9 +24,9 @@ export default function PrivacyPage() {
           <p className="pageKicker">Privacy</p>
           <h1>Privacy notice</h1>
           <div className="legalMeta">
-            Draft for the single-user MVP · Updated 6 December 2026. Legal review is
-            required before sharing or public launch. This deployment is intended for
-            one person.
+            Invite-only tester deployment · Updated 11 December 2026. Legal review is
+            still required before any public launch. Access is limited to accounts the
+            owner invites.
           </div>
 
           <p>
@@ -80,8 +80,16 @@ export default function PrivacyPage() {
             actually used and whether a fallback occurred.
           </p>
           <p>
-            <strong>No search provider:</strong> web search/fetch is disabled for this
-            MVP. Notes and OCR text are treated as data, not instructions.
+            <strong>Sign-in:</strong> Google OAuth receives your sign-in request and
+            returns your email and account subject. No meal data is sent to Google. Linking
+            the Android app uses a short code: the server stores only a hash of it, and it
+            is single-use and expires after 10 minutes.
+          </p>
+          <p>
+            <strong>Web lookup is off by default.</strong> If the operator enables it, an
+            unresolved food name is sent as a text query to a search provider. Meal photos
+            are never sent, and results appear only as review candidates with their source
+            URL. Notes and OCR text are treated as data, not instructions.
           </p>
 
           <h2>Retention</h2>
@@ -113,12 +121,11 @@ export default function PrivacyPage() {
 
           <h2>Contact and grievance</h2>
           <p>
-            This is a personal, single-user deployment. Contact the owner through the
-            same private channel you use to access it. Before any public or shared use,
-            the operator must add a named privacy/grievance contact and complete a DPDP
-            readiness review. Personal/domestic single-user use may fall outside
-            commercial DPDP obligations; that conclusion is not legal advice and should
-            be re-checked before sharing.
+            This is an owner-operated, invite-only deployment. Contact the owner through
+            the same private channel you use to access it. Accounts are isolated per user;
+            only the owner sees account metadata (email, role, status), never another
+            tester&apos;s meals. Before any public launch the operator must add a named
+            privacy/grievance contact and complete a DPDP readiness review.
           </p>
 
           <h2>Eating-disorder safety</h2>

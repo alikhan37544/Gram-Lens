@@ -24,6 +24,7 @@ from app.jobs import enqueue_job
 from app.models import (
     AnalyzeMetadata,
     AnalyzeResponse,
+    MealCategory,
     MealOut,
     MealsResponse,
     PatchMealRequest,
@@ -42,10 +43,12 @@ from app.stages.stage3_math import (
 )
 from app.stages.stage4_eval import delete_eval_raw, record_final_corrections
 from app.utils import (
+    infer_meal_category,
     json_dumps,
     json_loads,
     local_date_for,
     new_id,
+    normalize_meal_category,
     normalize_name,
     parse_datetime,
     utc_now_iso,
@@ -115,14 +118,18 @@ def _payload_hash(
 
 
 def _eaten_at(metadata: AnalyzeMetadata, tz_name: str) -> tuple[str, str]:
+    try:
+        local_tz = ZoneInfo(tz_name)
+    except Exception as exc:  # noqa: BLE001 - bad user timezone falls back to error
+        raise AppError("bad_request", "Unknown timezone.", status_code=400) from exc
     if metadata.eaten_at:
         try:
-            value = parse_datetime(metadata.eaten_at, tz_name)
+            value = parse_datetime(metadata.eaten_at, tz_name).astimezone(local_tz)
         except ValueError as exc:
             raise AppError("bad_request", "eaten_at must be ISO-8601.", status_code=400) from exc
         ISO = value.isoformat(timespec="seconds")
     else:
-        ISO = datetime.now(ZoneInfo(tz_name)).isoformat(timespec="seconds")
+        ISO = datetime.now(local_tz).isoformat(timespec="seconds")
     return ISO, local_date_for(ISO, tz_name)
 
 
@@ -141,6 +148,42 @@ def _check_cost_caps(settings: Settings, conn: sqlite3.Connection) -> None:
         raise AppError(
             "rate_limited",
             "Daily cost cap reached. Try again tomorrow.",
+            status_code=429,
+            retryable=True,
+        )
+
+
+def _check_user_quota(
+    settings: Settings, conn: sqlite3.Connection, user: dict
+) -> None:
+    """Keep one tester from spending the shared provider budget.
+
+    The global caps above protect the bill; these protect fairness. Both are
+    needed once more than one account exists (ADR-014).
+    """
+
+    tz_name = user.get("timezone") or settings.timezone
+    local_midnight = datetime.now(ZoneInfo(tz_name)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    day_start_utc = local_midnight.astimezone(ZoneInfo("UTC"))
+    if (
+        repo.count_user_meals_since(conn, user["id"], day_start_utc.isoformat())
+        >= settings.per_user_daily_meals
+    ):
+        raise AppError(
+            "rate_limited",
+            f"Daily limit of {settings.per_user_daily_meals} analyses reached. Try again tomorrow.",
+            status_code=429,
+            retryable=True,
+        )
+    if (
+        repo.user_cost_since(conn, user["id"], day_start_utc.isoformat())
+        >= settings.per_user_daily_cost_cap_usd
+    ):
+        raise AppError(
+            "rate_limited",
+            "Your analysis allowance for today is used up. Try again tomorrow.",
             status_code=429,
             retryable=True,
         )
@@ -217,6 +260,7 @@ async def analyze(
     request.app.state.analyze_limiter.check(user["id"])
     with database.read_connection(settings) as conn:
         _check_cost_caps(settings, conn)
+        _check_user_quota(settings, conn, user)
         profile = repo.get_profile(conn, user["id"]) or {}
     tz_name = user.get("timezone") or settings.timezone
     eaten_at, local_date = _eaten_at(metadata, tz_name)
@@ -229,6 +273,8 @@ async def analyze(
                 "user_id": user["id"],
                 "eaten_at": eaten_at,
                 "local_date": local_date,
+                "meal_category": metadata.meal_category
+                or infer_meal_category(eaten_at, tz_name),
                 "note": metadata.note,
                 "status": "processing",
                 "scale_mode": metadata.scale_mode,
@@ -442,6 +488,7 @@ def demo(
                 "eaten_at": eaten_at,
                 "local_date": local_date_for(eaten_at, tz_name),
                 "title": (stage1.get("meal") or {}).get("title") or "Demo meal",
+                "meal_category": infer_meal_category(eaten_at, tz_name),
                 "note": (stage1.get("meal") or {}).get("note_used"),
                 "status": "review",
                 "scale_mode": "auto",
@@ -513,13 +560,18 @@ def list_meals(
     response: Response,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    meal_category: MealCategory | None = Query(default=None),
     user: dict = Depends(require_user),  # noqa: B008
 ) -> MealsResponse:
     del response
     settings = request.app.state.settings
     with database.read_connection(settings) as conn:
         meals = repo.list_meals(
-            conn, user["id"], limit=limit + 1, offset=offset
+            conn,
+            user["id"],
+            limit=limit + 1,
+            offset=offset,
+            meal_category=meal_category,
         )
         has_more = len(meals) > limit
         summaries = [
@@ -645,6 +697,7 @@ def _store_item_from_patch(
             "per_100g": per_100g,
             "source": food["source"] if food else "none",
             "source_id": food["source_id"] if food else None,
+            "helpings": float(patch.helpings or 1.0),
             "eaten_fraction": patch.eaten_fraction if patch.eaten_fraction is not None else 1.0,
             "confidence": food["confidence"] if food else 0.4,
             "oil_delta_g": 0.0,
@@ -727,10 +780,48 @@ def patch_meal(
             if patch.id in rows:
                 row = rows[patch.id]
                 changes: dict[str, Any] = {}
+                old_grams = float(row.get("grams") or 0)
+                old_helpings = float(row.get("helpings") or 1.0)
+                old_low = row.get("grams_low")
+                old_high = row.get("grams_high")
+                old_low = float(old_low) if old_low is not None else None
+                old_high = float(old_high) if old_high is not None else None
+                new_helpings = (
+                    float(patch.helpings) if patch.helpings is not None else old_helpings
+                )
+                helpings_changed = abs(new_helpings - old_helpings) > 0.001
+                ratio = (
+                    new_helpings / old_helpings
+                    if old_helpings > 0 and helpings_changed
+                    else 1.0
+                )
+                # Clients may send both grams and helpings (for example an
+                # optimistic local preview). Treat a proportional grams change
+                # as a helping change so the original uncertainty range scales
+                # with it instead of being narrowed to ±10%.
+                proportional = False
+                if helpings_changed and patch.grams is not None and old_grams > 0:
+                    expected = old_grams * ratio
+                    proportional = abs(float(patch.grams) - expected) <= max(
+                        0.75, expected * 0.01
+                    )
+                elif helpings_changed and patch.grams is None:
+                    proportional = True
+
                 if patch.grams is not None:
-                    changes["grams"] = float(patch.grams)
-                    changes["grams_low"] = round(float(patch.grams) * 0.9, 1)
-                    changes["grams_high"] = round(float(patch.grams) * 1.1, 1)
+                    new_grams = float(patch.grams)
+                    changes["grams"] = new_grams
+                    if proportional and old_grams > 0:
+                        scale = new_grams / old_grams
+                        if old_low is not None and old_high is not None:
+                            changes["grams_low"] = round(old_low * scale, 1)
+                            changes["grams_high"] = round(old_high * scale, 1)
+                        else:
+                            changes["grams_low"] = round(new_grams * 0.9, 1)
+                            changes["grams_high"] = round(new_grams * 1.1, 1)
+                    else:
+                        changes["grams_low"] = round(new_grams * 0.9, 1)
+                        changes["grams_high"] = round(new_grams * 1.1, 1)
                     repo.add_correction(
                         conn,
                         {
@@ -740,6 +831,29 @@ def patch_meal(
                             "field": "grams",
                             "old_value": str(row.get("grams")),
                             "new_value": str(patch.grams),
+                        },
+                    )
+                elif helpings_changed and old_helpings > 0:
+                    scaled = old_grams * ratio
+                    changes["grams"] = round(scaled, 1)
+                    if old_low is not None and old_high is not None:
+                        changes["grams_low"] = round(old_low * ratio, 1)
+                        changes["grams_high"] = round(old_high * ratio, 1)
+                    else:
+                        changes["grams_low"] = round(scaled * 0.9, 1)
+                        changes["grams_high"] = round(scaled * 1.1, 1)
+
+                if helpings_changed:
+                    changes["helpings"] = new_helpings
+                    repo.add_correction(
+                        conn,
+                        {
+                            "id": new_id("cor"),
+                            "meal_id": meal_id,
+                            "item_id": patch.id,
+                            "field": "helpings",
+                            "old_value": str(old_helpings),
+                            "new_value": str(new_helpings),
                         },
                     )
                 if patch.eaten_fraction is not None:
@@ -882,10 +996,29 @@ def patch_meal(
             "oil_level": oil_level,
             "status": "saved",
         }
+        tz_name = user.get("timezone") or settings.timezone
+        if body.meal_category is not None:
+            current_category = normalize_meal_category(
+                meal.get("meal_category"), meal["eaten_at"], tz_name
+            )
+            if body.meal_category != current_category:
+                meal_updates["meal_category"] = body.meal_category
+                repo.add_correction(
+                    conn,
+                    {
+                        "id": new_id("cor"),
+                        "meal_id": meal_id,
+                        "item_id": None,
+                        "field": "meal_category",
+                        "old_value": current_category,
+                        "new_value": body.meal_category,
+                    },
+                )
         if body.eaten_at:
-            tz_name = user.get("timezone") or settings.timezone
             try:
-                value = parse_datetime(body.eaten_at, tz_name)
+                value = parse_datetime(body.eaten_at, tz_name).astimezone(
+                    ZoneInfo(tz_name)
+                )
             except ValueError as exc:
                 raise AppError(
                     "bad_request", "eaten_at must be ISO-8601.", status_code=400
@@ -925,6 +1058,7 @@ def patch_meal(
                     **item,
                     "id": row["id"],
                     "temp_id": row["temp_id"],
+                    "helpings": float(row.get("helpings") or 1.0),
                     "is_user_corrected": True,
                 }
             )
@@ -974,7 +1108,9 @@ def repeat_meal(
             )
         if body and body.eaten_at:
             try:
-                eaten_at = parse_datetime(body.eaten_at, tz_name)
+                eaten_at = parse_datetime(body.eaten_at, tz_name).astimezone(
+                    ZoneInfo(tz_name)
+                )
             except ValueError as exc:
                 raise AppError(
                     "bad_request", "eaten_at must be ISO-8601.", status_code=400
@@ -990,6 +1126,11 @@ def repeat_meal(
                 "eaten_at": eaten_at.isoformat(timespec="seconds"),
                 "local_date": local_date_for(eaten_at, tz_name),
                 "title": source.get("title"),
+                "meal_category": (
+                    body.meal_category
+                    if body and body.meal_category
+                    else infer_meal_category(eaten_at, tz_name)
+                ),
                 "status": "saved" if source["status"] == "saved" else "review",
                 "scale_mode": source.get("scale_mode") or "auto",
                 "oil_level": source.get("oil_level") or "standard",
@@ -1012,6 +1153,7 @@ def repeat_meal(
                     "per_100g": json_loads(row.get("per_100g_json"), {}) or {},
                     "source": row.get("source"),
                     "source_id": row.get("source_id"),
+                    "helpings": row.get("helpings") or 1.0,
                     "eaten_fraction": row.get("eaten_fraction") or 1.0,
                     "evidence": row.get("evidence"),
                     "confidence": row.get("confidence"),

@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { friendlyApiError, searchFoods } from "@/lib/api";
+import {
+  createWebPersonalFood,
+  friendlyApiError,
+  getWebLookupStatus,
+  lookupWebFood,
+  searchFoods,
+} from "@/lib/api";
 import { formatGrams, formatKcal } from "@/lib/format";
 import { sourceLabel } from "@/lib/meal";
-import type { FoodSearchItem } from "@/lib/types";
+import type { FoodSearchItem, WebCandidate, WebLookupStatus } from "@/lib/types";
 import { SearchIcon } from "./Icons";
 import { Sheet } from "./Sheet";
 import styles from "./FoodSearchSheet.module.css";
@@ -30,6 +36,25 @@ export function FoodSearchSheet({
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [webStatus, setWebStatus] = useState<WebLookupStatus | null>(null);
+  const [webCandidates, setWebCandidates] = useState<WebCandidate[]>([]);
+  const [webBusy, setWebBusy] = useState(false);
+  const [webError, setWebError] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    getWebLookupStatus()
+      .then((status) => {
+        if (!cancelled) setWebStatus(status);
+      })
+      .catch(() => {
+        // Web lookup is optional; a failure just hides the affordance.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -66,12 +91,60 @@ export function FoodSearchSheet({
   const changeQuery = (value: string) => {
     setQuery(value);
     setError("");
+    setWebCandidates([]);
+    setWebError("");
     if (value.trim().length < 2) {
       setResults([]);
       setLoading(false);
       setSearched(false);
     } else {
       setLoading(true);
+    }
+  };
+
+  const runWebLookup = async () => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2 || webBusy) return;
+    setWebBusy(true);
+    setWebError("");
+    try {
+      const response = await lookupWebFood(trimmed);
+      setWebCandidates(response.candidates);
+      if (response.candidates.length === 0) {
+        setWebError("No web results were usable. Try a more specific name.");
+      }
+    } catch (lookupError) {
+      setWebError(
+        friendlyApiError(lookupError, "Couldn't reach the web lookup service."),
+      );
+    } finally {
+      setWebBusy(false);
+    }
+  };
+
+  const acceptCandidate = async (candidate: WebCandidate) => {
+    if (!candidate.per_100g || webBusy) return;
+    setWebBusy(true);
+    setWebError("");
+    try {
+      const created = await createWebPersonalFood({
+        name: query.trim(),
+        per_100g: candidate.per_100g,
+        source_url: candidate.url,
+      });
+      onSelect({
+        id: created.id,
+        name: created.name,
+        kind: "food",
+        source: "personal",
+        source_label: "your foods · web value",
+        per_100g: created.per_100g,
+        confidence: 0.5,
+      });
+    } catch (acceptError) {
+      setWebError(friendlyApiError(acceptError, "Couldn't save that value."));
+    } finally {
+      setWebBusy(false);
     }
   };
 
@@ -141,6 +214,74 @@ export function FoodSearchSheet({
               No match for <strong>{query.trim()}</strong>. Try a simpler name, or a
               close dish like “dal” or “roti”.
             </p>
+            {webStatus?.enabled ? (
+              <div className="stack">
+                <button
+                  type="button"
+                  className="btn btnSecondary btnSmall"
+                  onClick={() => void runWebLookup()}
+                  disabled={webBusy}
+                >
+                  {webBusy ? "Looking it up…" : "Look this up on the web"}
+                </button>
+                <p className="helpText">
+                  Web results are unverified and may be wrong. Only a value written
+                  “per 100 g” can be applied, and you choose it.
+                </p>
+                {webError ? (
+                  <div className="notice noticeDanger" role="alert">
+                    <span>{webError}</span>
+                  </div>
+                ) : null}
+                {webCandidates.length > 0 ? (
+                  <ul className={styles.list}>
+                    {webCandidates.map((candidate) => (
+                      <li key={candidate.url}>
+                        <div className={styles.result}>
+                          <span className={styles.resultMain}>
+                            <span className={styles.resultName}>{candidate.title}</span>
+                            <span className={styles.resultMeta}>
+                              Web source · {candidate.domain}
+                            </span>
+                            <span className="helpText">{candidate.snippet}</span>
+                            <a
+                              href={candidate.url}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="helpText"
+                            >
+                              Open source
+                            </a>
+                          </span>
+                          <span className={styles.resultKcal}>
+                            {hiddenCalories ? (
+                              "Hidden"
+                            ) : candidate.per_100g ? (
+                              formatKcal(candidate.per_100g.energy_kcal)
+                            ) : (
+                              "—"
+                            )}
+                            {hiddenCalories ? null : (
+                              <span className={styles.per}>/100 g</span>
+                            )}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btnSecondary btnSmall"
+                          onClick={() => void acceptCandidate(candidate)}
+                          disabled={webBusy || !candidate.per_100g}
+                        >
+                          {candidate.per_100g
+                            ? "Use this value"
+                            : "No per-100 g value to apply"}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : (
           <ul className={styles.list}>

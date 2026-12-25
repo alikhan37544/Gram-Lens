@@ -9,6 +9,7 @@
 export type OilLevel = "light" | "standard" | "rich";
 export type ScaleMode = "auto" | "cumulative" | "direct" | "manual" | "none";
 export type MealStatus = "review" | "saved" | "processing" | "failed";
+export type MealCategory = "breakfast" | "lunch" | "dinner" | "snack";
 export type Units = "metric" | "imperial";
 
 export type PhotoRole = "top_down" | "angle_45" | "scale" | "label" | "leftover" | "other";
@@ -48,6 +49,8 @@ export interface MealItem {
   brand?: string | null;
   grams: number;
   grams_range?: [number, number] | null;
+  helpings?: number | null;
+  grams_per_helping?: number | null;
   eaten_fraction: number;
   unit?: string | null;
   per_100g?: Per100g | null;
@@ -101,6 +104,8 @@ export interface MealSummary {
   id: string;
   status: MealStatus | string;
   title?: string | null;
+  summary?: string | null;
+  meal_category?: MealCategory | string | null;
   eaten_at?: string | null;
   local_date?: string | null;
   note?: string | null;
@@ -152,6 +157,15 @@ export interface User {
   id: string;
   email?: string | null;
   timezone?: string | null;
+  role?: "owner" | "member" | "viewer" | string;
+  status?: "active" | "disabled" | string;
+  auth_provider?: "google" | "password" | string;
+}
+
+export interface AuthConfig {
+  google_enabled: boolean;
+  password_enabled: boolean;
+  signup_open: boolean;
 }
 
 export interface AuthMeResponse {
@@ -199,6 +213,37 @@ export interface FoodSearchItem {
   baseline_oil_g_per_100g?: number | null;
   oil_basis?: "included" | "none" | "unknown" | string | null;
   confidence?: number | null;
+}
+
+export interface WebCandidate {
+  title: string;
+  url: string;
+  domain: string;
+  snippet: string;
+  per_100g?: Per100g | null;
+}
+
+export interface WebLookupResponse {
+  query: string;
+  enabled: boolean;
+  candidates: WebCandidate[];
+  note: string;
+}
+
+export interface WebLookupStatus {
+  enabled: boolean;
+  used_today: number;
+  daily_cap: number;
+  provider: string;
+}
+
+export interface PersonalFoodCreated {
+  id: string;
+  name: string;
+  brand?: string | null;
+  source: string;
+  per_100g: Per100g;
+  use_count?: number;
 }
 
 export interface Goals {
@@ -249,6 +294,7 @@ export interface KitchenwareItem {
 export interface MealItemPatch {
   id: string;
   grams?: number;
+  helpings?: number;
   eaten_fraction?: number;
   oil_level?: OilLevel;
   food_id?: string;
@@ -258,6 +304,7 @@ export interface MealItemPatch {
 
 export interface MealPatch {
   oil_level?: OilLevel;
+  meal_category?: MealCategory;
   note?: string;
   eaten_at?: string;
   status?: "saved";

@@ -111,9 +111,44 @@ def test_token_and_timeout_bounds(tmp_path: Path) -> None:
         _settings(tmp_path, VLM_TOTAL_TIMEOUT_SECONDS="4")
 
 
-def test_search_must_be_off(tmp_path: Path) -> None:
-    with pytest.raises(ValidationError, match="SEARCH_PROVIDER"):
+def test_search_provider_is_allowlisted(tmp_path: Path) -> None:
+    # ADR-015 keeps search off by default; an unknown provider name is still a
+    # hard error, and selecting one without a key is refused.
+    with pytest.raises(ValidationError, match="search_provider"):
         _settings(tmp_path, SEARCH_PROVIDER="deepseek")
+    with pytest.raises(ValidationError, match="SEARCH_API_KEY"):
+        _settings(tmp_path, SEARCH_PROVIDER="brave", SEARCH_ENABLED="true")
+    with pytest.raises(ValidationError, match="SEARCH_ENABLED"):
+        _settings(tmp_path, SEARCH_PROVIDER="brave", SEARCH_API_KEY="k")
+    settings = _settings(tmp_path)
+    assert settings.search_provider == "none"
+    assert settings.search_active is False
+
+
+def test_google_auth_requires_client_and_allowlist(tmp_path: Path) -> None:
+    with pytest.raises(ValidationError, match="GOOGLE_CLIENT_ID"):
+        _settings(tmp_path, AUTH_MODE="google")
+    with pytest.raises(ValidationError, match="GOOGLE_CLIENT_SECRET"):
+        _settings(
+            tmp_path, AUTH_MODE="google", GOOGLE_CLIENT_ID="client.apps.googleusercontent.com"
+        )
+    with pytest.raises(ValidationError, match="GOOGLE_ALLOWED_EMAILS"):
+        _settings(
+            tmp_path,
+            AUTH_MODE="google",
+            GOOGLE_CLIENT_ID="client.apps.googleusercontent.com",
+            GOOGLE_CLIENT_SECRET="secret",
+        )
+    settings = _settings(
+        tmp_path,
+        AUTH_MODE="both",
+        GOOGLE_CLIENT_ID="client.apps.googleusercontent.com",
+        GOOGLE_CLIENT_SECRET="secret",
+        GOOGLE_ALLOWED_EMAILS="Friend@Example.com, second@example.com",
+    )
+    assert settings.google_enabled is True
+    assert settings.allowed_emails == {"friend@example.com", "second@example.com"}
+    assert settings.resolved_oauth_redirect_uri.endswith("/api/auth/google/callback")
 
 
 def test_numeric_cost_cap_required(tmp_path: Path) -> None:

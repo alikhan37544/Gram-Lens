@@ -8,7 +8,8 @@ One source of truth. Update status/date; do not duplicate this list elsewhere.
 | 2 | DeepInfra monthly cap? | Owner | Decided | 2026-12-10 | Production $1/month, $0.10/day; local template $10/month |
 | 3 | Enable MiMo fallback/A-B? | Owner | Decided | 2026-12-06 | Owner `.env` enables `mimo`; opt-in, consent required |
 | 4 | Enable OpenCode Go fallback? | Owner | Decided | 2026-12-06 | Owner `.env` enables it; DeepSeek only; personal low-volume |
-| 5 | Keep web search off for MVP? | Owner | Decided off | 2026-12-06 | `SEARCH_PROVIDER=none` |
+| 5 | Keep web search off for MVP? | Owner | Superseded | 2026-12-11 | ADR-022: capped Brave search, candidate-only, `SEARCH_ENABLED=false` by default |
+| 5a | Multi-user + Google sign-in? | Owner | Decided | 2026-12-11 | ADR-021: invite-only Google, owner/member/viewer scopes, per-user quotas |
 | 6 | Private/personal INDB/IFCT use? | Owner | Open | 2026-12-06 | Private only; no redistribution |
 | 7 | Gold set: 10–20 meals Phase 0? | Owner | Open | 2026-12-06 | Weigh where practical; 30–50 for Phase 2 |
 | 8 | Kitchenware measurements? | Owner | Open | 2026-12-06 | Plate cm, katori ml, bowl tare |

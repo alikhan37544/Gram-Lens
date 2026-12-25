@@ -71,6 +71,23 @@ class Settings(BaseSettings):
     session_secret: SecretStr | None = None
     session_cookie_name: str = "gramlens_session"
 
+    # Multi-user auth (ADR-014). `password` keeps the original single-owner
+    # login; `google` is OAuth-only; `both` keeps the owner fallback available.
+    auth_mode: Literal["password", "google", "both"] = "password"
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    # Redirect URI registered in Google Cloud. Empty means
+    # `{API_BASE_URL}/api/auth/google/callback`.
+    google_redirect_uri: str = ""
+    # Comma/space separated. Empty + GOOGLE_ALLOW_SIGNUP=false means nobody new
+    # can join. An allowlisted email always wins, even with signup disabled.
+    google_allowed_emails: str = ""
+    google_allowed_domains: str = ""
+    google_allow_signup: bool = False
+    owner_email: str | None = None
+    # Seconds an OAuth `state` value stays valid.
+    oauth_state_ttl_seconds: int = 600
+
     # Storage
     data_dir: Path = Path("./data")
     database_url: str = "sqlite:///./data/app.db"
@@ -78,7 +95,10 @@ class Settings(BaseSettings):
     photo_storage_dir: Path = Path("./data/photos")
 
     # Uploads
-    max_photos_per_meal: int = 4
+    # Multi-select uploads: one top-down is still the default; up to 8 photos
+    # per meal in every mode. The Stage 1 contract (`photos.maxItems = 8`) caps
+    # this too, and the 19-dish test found no accuracy gain from extra angles.
+    max_photos_per_meal: int = 8
     max_photos_scale_mode: int = 8
     max_upload_mb: int = 10
     label_max_edge: int = 1280
@@ -102,7 +122,7 @@ class Settings(BaseSettings):
     deepinfra_base_url: str = "https://api.deepinfra.com/v1/openai"
     deepinfra_model: str = DEEPINFRA_MODEL
     deepinfra_service_tier: str = "standard"
-    deepinfra_prompt_cache_key: str = "gramlens-stage1-v1"
+    deepinfra_prompt_cache_key: str = "gramlens-stage1-v2"
     deepinfra_timeout_seconds: float = 20
     deepinfra_price_input_per_m: float = 0.20
     deepinfra_price_output_per_m: float = 0.60
@@ -129,13 +149,23 @@ class Settings(BaseSettings):
     opencode_go_price_input_per_m: float = 0.20
     opencode_go_price_output_per_m: float = 0.60
 
-    # Search (disabled for the MVP)
-    search_provider: str = "none"
+    # Search (ADR-015). Candidate-only: results never auto-ground a food.
+    search_provider: Literal["none", "brave"] = "none"
+    search_enabled: bool = False
+    search_api_key: SecretStr | None = None
+    search_base_url: str = "https://api.search.brave.com/res/v1/web/search"
+    search_max_results: int = 3
+    search_timeout_seconds: float = 5.0
+    # Global daily ceiling on outbound search calls, not per user.
+    search_daily_call_cap: int = 100
 
     # Cost caps
     daily_cost_cap_usd: float = 0.50
     monthly_cost_cap_usd: float = 10.00
     max_cost_per_meal_usd: float = 0.005
+    # Per-user guards so one tester cannot exhaust the shared provider budget.
+    per_user_daily_meals: int = 12
+    per_user_daily_cost_cap_usd: float = 0.05
 
     # Per-user analyze rate limit. Keep the shipped default at 10/hour; raise
     # it only on a throwaway local instance used for a dataset benchmark.
@@ -173,16 +203,40 @@ class Settings(BaseSettings):
 
         password = _secret_value(self.app_password)
         password_hash = _secret_value(self.app_password_hash)
+        password_mode = self.auth_mode in {"password", "both"}
         if production:
-            if _is_placeholder(password_hash):
-                raise ValueError("APP_PASSWORD_HASH is required in production")
+            if password_mode and _is_placeholder(password_hash):
+                raise ValueError(
+                    "APP_PASSWORD_HASH is required in production when AUTH_MODE allows password"
+                )
         else:
-            if not password_hash and _is_placeholder(password):
+            if password_mode and not password_hash and _is_placeholder(password):
                 raise ValueError(
                     "Set APP_PASSWORD (development) or APP_PASSWORD_HASH; placeholders are rejected"
                 )
         if password and _is_placeholder(password):
             raise ValueError("APP_PASSWORD is a placeholder; set a real password or a hash")
+
+        # --- Google OAuth (ADR-014) ---
+        google_mode = self.auth_mode in {"google", "both"}
+        if google_mode:
+            if _is_placeholder(self.google_client_id or ""):
+                raise ValueError("GOOGLE_CLIENT_ID is required when AUTH_MODE uses Google")
+            if _is_placeholder(_secret_value(self.google_client_secret)):
+                raise ValueError(
+                    "GOOGLE_CLIENT_SECRET is required when AUTH_MODE uses Google"
+                )
+            if (
+                not self.allowed_emails
+                and not self.allowed_domains
+                and not self.google_allow_signup
+            ):
+                raise ValueError(
+                    "Google sign-in needs GOOGLE_ALLOWED_EMAILS, GOOGLE_ALLOWED_DOMAINS, "
+                    "or GOOGLE_ALLOW_SIGNUP=true; an open instance with no allowlist is refused"
+                )
+        if not 60 <= self.oauth_state_ttl_seconds <= 3600:
+            raise ValueError("OAUTH_STATE_TTL_SECONDS must be between 60 and 3600")
 
         # --- Provider models (fixed by contract) ---
         if self.deepinfra_model != DEEPINFRA_MODEL:
@@ -243,9 +297,20 @@ class Settings(BaseSettings):
                     f"{name.upper()}_API_KEY is required when {name} is selected or in the chain"
                 )
 
-        # --- Search ---
+        # --- Search (ADR-015) ---
         if self.search_provider != "none":
-            raise ValueError("SEARCH_PROVIDER must be 'none' for the MVP")
+            if _is_placeholder(_secret_value(self.search_api_key)):
+                raise ValueError(
+                    f"SEARCH_API_KEY is required when SEARCH_PROVIDER={self.search_provider}"
+                )
+            if not 1 <= self.search_max_results <= 5:
+                raise ValueError("SEARCH_MAX_RESULTS must be between 1 and 5")
+            if not 1 <= self.search_daily_call_cap <= 1000:
+                raise ValueError("SEARCH_DAILY_CALL_CAP must be between 1 and 1000")
+            if not self.search_base_url.startswith("https://"):
+                raise ValueError("SEARCH_BASE_URL must be an https URL")
+        if self.search_provider != "none" and not self.search_enabled:
+            raise ValueError("SEARCH_ENABLED must be true when SEARCH_PROVIDER is set")
 
         # --- Uploads ---
         if not 0 < self.image_max_edge <= 1280:
@@ -256,8 +321,8 @@ class Settings(BaseSettings):
             raise ValueError("MAX_UPLOAD_MB must be between 1 and 20")
         if not 0.1 <= self.image_quality <= 1.0:
             raise ValueError("IMAGE_QUALITY must be between 0.1 and 1.0")
-        if not 1 <= self.max_photos_per_meal <= 4:
-            raise ValueError("MAX_PHOTOS_PER_MEAL must be between 1 and 4")
+        if not 1 <= self.max_photos_per_meal <= 8:
+            raise ValueError("MAX_PHOTOS_PER_MEAL must be between 1 and 8")
         if not self.max_photos_per_meal <= self.max_photos_scale_mode <= 8:
             raise ValueError("MAX_PHOTOS_SCALE_MODE must be between MAX_PHOTOS_PER_MEAL and 8")
 
@@ -274,6 +339,14 @@ class Settings(BaseSettings):
             raise ValueError("MAX_COST_PER_MEAL_USD cannot exceed DAILY_COST_CAP_USD")
         if not 1 <= self.analyze_rate_limit_per_hour <= 1000:
             raise ValueError("ANALYZE_RATE_LIMIT_PER_HOUR must be between 1 and 1000")
+        if not 1 <= self.per_user_daily_meals <= 200:
+            raise ValueError("PER_USER_DAILY_MEALS must be between 1 and 200")
+        if self.per_user_daily_cost_cap_usd <= 0:
+            raise ValueError("PER_USER_DAILY_COST_CAP_USD must be positive")
+        if self.per_user_daily_cost_cap_usd > self.daily_cost_cap_usd:
+            raise ValueError(
+                "PER_USER_DAILY_COST_CAP_USD cannot exceed DAILY_COST_CAP_USD"
+            )
         for name in (
             "deepinfra_price_input_per_m",
             "deepinfra_price_output_per_m",
@@ -294,6 +367,34 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def google_enabled(self) -> bool:
+        return self.auth_mode in {"google", "both"} and bool(self.google_client_id)
+
+    @property
+    def password_login_enabled(self) -> bool:
+        return self.auth_mode in {"password", "both"}
+
+    @property
+    def resolved_oauth_redirect_uri(self) -> str:
+        if self.google_redirect_uri.strip():
+            return self.google_redirect_uri.strip()
+        return f"{self.api_base_url.rstrip('/')}/api/auth/google/callback"
+
+    @property
+    def allowed_emails(self) -> set[str]:
+        raw = (self.google_allowed_emails or "").replace(",", " ").replace(";", " ")
+        return {part.strip().lower() for part in raw.split() if part.strip()}
+
+    @property
+    def allowed_domains(self) -> set[str]:
+        raw = (self.google_allowed_domains or "").replace(",", " ").replace(";", " ")
+        return {part.strip().lower().lstrip("@") for part in raw.split() if part.strip()}
+
+    @property
+    def search_active(self) -> bool:
+        return self.search_provider != "none" and self.search_enabled
 
     @property
     def fallback_providers(self) -> list[str]:
@@ -325,10 +426,14 @@ class Settings(BaseSettings):
             "allow_fallbacks": self.allow_fallbacks,
             "allow_opencode_go": self.allow_opencode_go,
             "search_provider": self.search_provider,
+            "search_enabled": self.search_active,
+            "auth_mode": self.auth_mode,
+            "google_enabled": self.google_enabled,
             "keys_configured": {
                 "deepinfra": bool(_secret_value(self.deepinfra_api_key)),
                 "mimo": bool(_secret_value(self.mimo_api_key)),
                 "opencode_go": bool(_secret_value(self.opencode_go_api_key)),
+                "search": bool(_secret_value(self.search_api_key)),
             },
             "models": {
                 "deepinfra": self.deepinfra_model,

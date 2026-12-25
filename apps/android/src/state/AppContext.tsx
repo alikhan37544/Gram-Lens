@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  adoptSession,
   ApiError,
   clearSessionCookies,
   cookieHeader,
@@ -41,6 +42,7 @@ type AppContextValue = {
   mainTab: MainTab
   dataVersion: number
   authenticate: (password: string) => Promise<void>
+  completeDeviceSignIn: (sessionToken: string, csrfToken: string) => Promise<void>
   signOutNow: () => Promise<void>
   reloadProfile: () => Promise<void>
   updateProfile: (patch: ProfilePatch) => Promise<void>
@@ -136,6 +138,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [loadProfile],
   )
 
+  const completeDeviceSignIn = useCallback(
+    async (sessionToken: string, csrfToken: string) => {
+      adoptSession(sessionToken, csrfToken)
+      const me = await fetchMe()
+      setUser(me.user)
+      setStatus('authenticated')
+      setMainTab('today')
+      await loadProfile()
+    },
+    [loadProfile],
+  )
+
   const signOutNow = useCallback(async () => {
     await signOut()
     setUser(null)
@@ -194,6 +208,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       mainTab,
       dataVersion,
       authenticate,
+      completeDeviceSignIn,
       signOutNow,
       reloadProfile: loadProfile,
       updateProfile,
@@ -212,6 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       mainTab,
       dataVersion,
       authenticate,
+      completeDeviceSignIn,
       signOutNow,
       loadProfile,
       updateProfile,

@@ -59,6 +59,51 @@ def utc_now_iso() -> str:
     return utc_now().isoformat(timespec="seconds")
 
 
+MEAL_CATEGORIES = ("breakfast", "lunch", "dinner", "snack")
+
+
+def infer_meal_category(
+    eaten_at: str | datetime, tz_name: str | None = None
+) -> str:
+    """Pick the simple meal slot from the user's local clock time.
+
+    Boundaries: 05–11 breakfast, 11–16 lunch, 16–19 snack, 19–05 dinner/snack.
+    The UI lets the user override this; it is only a sensible default. Clients
+    often send UTC ISO strings, so when ``tz_name`` is given the instant is
+    converted into that timezone before reading the hour. Without ``tz_name``
+    the timestamp's own offset is used (stored timestamps are local-offset).
+    """
+
+    try:
+        dt = parse_datetime(eaten_at, tz_name or "UTC")
+    except ValueError:
+        return "snack"
+    if tz_name:
+        try:
+            dt = dt.astimezone(ZoneInfo(tz_name))
+        except Exception:  # noqa: BLE001 - invalid tz falls back to the timestamp offset
+            pass
+    hour = dt.hour
+    if 5 <= hour < 11:
+        return "breakfast"
+    if 11 <= hour < 16:
+        return "lunch"
+    if 16 <= hour < 19:
+        return "snack"
+    if 19 <= hour < 24:
+        return "dinner"
+    return "snack"
+
+
+def normalize_meal_category(
+    value: object, eaten_at: str | datetime, tz_name: str | None = None
+) -> str:
+    text = str(value or "").strip().lower()
+    if text in MEAL_CATEGORIES:
+        return text
+    return infer_meal_category(eaten_at, tz_name)
+
+
 def local_date_for(eaten_at: str | datetime, tz_name: str) -> str:
     dt = parse_datetime(eaten_at, tz_name)
     try:

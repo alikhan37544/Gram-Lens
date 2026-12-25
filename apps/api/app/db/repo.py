@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from app.utils import json_dumps, utc_now_iso
+from app.utils import json_dumps, normalize_meal_category, utc_now_iso
 
 # ---------------------------------------------------------------------------
 # Users / profile / kitchenware
@@ -43,6 +43,28 @@ def first_user(conn: sqlite3.Connection) -> dict[str, Any] | None:
     return row_dict(conn.execute("SELECT * FROM users ORDER BY created_at LIMIT 1").fetchone())
 
 
+def get_user_by_email(conn: sqlite3.Connection, email: str) -> dict[str, Any] | None:
+    return row_dict(
+        conn.execute(
+            "SELECT * FROM users WHERE lower(email) = lower(?)", (email.strip(),)
+        ).fetchone()
+    )
+
+
+def get_user_by_google_sub(conn: sqlite3.Connection, google_sub: str) -> dict[str, Any] | None:
+    return row_dict(
+        conn.execute("SELECT * FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
+    )
+
+
+def list_users(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT id, email, role, status, auth_provider, timezone, created_at, last_login_at "
+        "FROM users ORDER BY created_at"
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def create_user(
     conn: sqlite3.Connection,
     *,
@@ -51,15 +73,78 @@ def create_user(
     password_hash: str,
     timezone: str,
     created_at: str | None = None,
+    role: str = "member",
+    status: str = "active",
+    auth_provider: str = "password",
+    google_sub: str | None = None,
 ) -> dict[str, Any]:
     conn.execute(
-        "INSERT INTO users(id, email, password_hash, timezone, created_at) "
-        "VALUES(?, ?, ?, ?, ?)",
-        (user_id, email, password_hash, timezone, created_at or utc_now_iso()),
+        "INSERT INTO users(id, email, password_hash, timezone, created_at, role, status, "
+        "auth_provider, google_sub) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            user_id,
+            email,
+            password_hash,
+            timezone,
+            created_at or utc_now_iso(),
+            role,
+            status,
+            auth_provider,
+            google_sub,
+        ),
     )
     user = get_user(conn, user_id)
     assert user is not None
     return user
+
+
+def find_claimable_owner(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    """The seeded owner account, while it has no email/Google identity yet.
+
+    Production's original `user_local` row was created before Google sign-in
+    existed, so it cannot be matched by email. `OWNER_EMAIL` claims this row
+    instead of creating a second account that would hide the existing meals.
+    """
+
+    return row_dict(
+        conn.execute(
+            "SELECT * FROM users WHERE role = 'owner' AND google_sub IS NULL "
+            "AND (email IS NULL OR trim(email) = '') ORDER BY created_at LIMIT 1"
+        ).fetchone()
+    )
+
+
+def update_user_identity(
+    conn: sqlite3.Connection,
+    user_id: str,
+    *,
+    email: str | None = None,
+    google_sub: str | None = None,
+    auth_provider: str | None = None,
+) -> None:
+    """Fill in identity fields on first OAuth login without clobbering scopes."""
+
+    conn.execute(
+        "UPDATE users SET email = COALESCE(?, email), google_sub = COALESCE(?, google_sub), "
+        "auth_provider = COALESCE(?, auth_provider), last_login_at = ? WHERE id = ?",
+        (email, google_sub, auth_provider, utc_now_iso(), user_id),
+    )
+
+
+def touch_user_login(conn: sqlite3.Connection, user_id: str) -> None:
+    conn.execute(
+        "UPDATE users SET last_login_at = ? WHERE id = ?", (utc_now_iso(), user_id)
+    )
+
+
+def update_user_scope(
+    conn: sqlite3.Connection, user_id: str, *, role: str | None = None, status: str | None = None
+) -> dict[str, Any] | None:
+    if role is not None:
+        conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user_id))
+    if status is not None:
+        conn.execute("UPDATE users SET status = ? WHERE id = ?", (status, user_id))
+    return get_user(conn, user_id)
 
 
 def update_user_password(
@@ -73,6 +158,65 @@ def update_user_password(
 def delete_user(conn: sqlite3.Connection, user_id: str) -> int:
     cur = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     return cur.rowcount
+
+
+def create_device_code(
+    conn: sqlite3.Connection,
+    *,
+    device_code_hash: str,
+    user_code: str,
+    expires_at: int,
+    now: str | None = None,
+) -> None:
+    conn.execute(
+        "INSERT INTO device_auth_codes(device_code_hash, user_code, status, created_at, "
+        "expires_at) VALUES(?, ?, 'pending', ?, ?)",
+        (device_code_hash, user_code, now or utc_now_iso(), int(expires_at)),
+    )
+
+
+def get_device_code_by_user_code(
+    conn: sqlite3.Connection, user_code: str
+) -> dict[str, Any] | None:
+    return row_dict(
+        conn.execute(
+            "SELECT * FROM device_auth_codes WHERE user_code = ?", (user_code,)
+        ).fetchone()
+    )
+
+
+def get_device_code_by_hash(
+    conn: sqlite3.Connection, device_code_hash: str
+) -> dict[str, Any] | None:
+    return row_dict(
+        conn.execute(
+            "SELECT * FROM device_auth_codes WHERE device_code_hash = ?",
+            (device_code_hash,),
+        ).fetchone()
+    )
+
+
+def approve_device_code(
+    conn: sqlite3.Connection, user_code: str, user_id: str, *, now: str | None = None
+) -> int:
+    """Bind a pending device code to a user. Returns the row count changed."""
+
+    cur = conn.execute(
+        "UPDATE device_auth_codes SET user_id = ?, status = 'approved', approved_at = ? "
+        "WHERE user_code = ? AND status = 'pending'",
+        (user_id, now or utc_now_iso(), user_code),
+    )
+    return cur.rowcount
+
+
+def delete_device_code(conn: sqlite3.Connection, device_code_hash: str) -> None:
+    conn.execute(
+        "DELETE FROM device_auth_codes WHERE device_code_hash = ?", (device_code_hash,)
+    )
+
+
+def purge_expired_device_codes(conn: sqlite3.Connection, now_epoch: int) -> None:
+    conn.execute("DELETE FROM device_auth_codes WHERE expires_at < ?", (int(now_epoch),))
 
 
 def profile_to_dict(row: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -367,6 +511,7 @@ def create_meal(conn: sqlite3.Connection, fields: dict[str, Any]) -> dict[str, A
         "eaten_at",
         "local_date",
         "title",
+        "meal_category",
         "note",
         "status",
         "scale_mode",
@@ -382,6 +527,7 @@ def create_meal(conn: sqlite3.Connection, fields: dict[str, Any]) -> dict[str, A
         fields["eaten_at"],
         fields["local_date"],
         fields.get("title"),
+        normalize_meal_category(fields.get("meal_category"), fields["eaten_at"]),
         fields.get("note"),
         fields.get("status", "draft"),
         fields.get("scale_mode", "auto"),
@@ -420,6 +566,7 @@ def get_meal(
 
 _MEAL_FIELDS = {
     "title",
+    "meal_category",
     "note",
     "status",
     "scale_mode",
@@ -459,12 +606,22 @@ def update_meal(
 
 
 def list_meals(
-    conn: sqlite3.Connection, user_id: str, *, limit: int = 50, offset: int = 0
+    conn: sqlite3.Connection,
+    user_id: str,
+    *,
+    limit: int = 50,
+    offset: int = 0,
+    meal_category: str | None = None,
 ) -> list[dict[str, Any]]:
+    clauses = ["user_id = ?", "deleted_at IS NULL"]
+    params: list[Any] = [user_id]
+    if meal_category:
+        clauses.append("meal_category = ?")
+        params.append(meal_category)
     rows = conn.execute(
-        "SELECT * FROM meals WHERE user_id = ? AND deleted_at IS NULL "
+        f"SELECT * FROM meals WHERE {' AND '.join(clauses)} "
         "ORDER BY eaten_at DESC LIMIT ? OFFSET ?",
-        (user_id, limit, offset),
+        (*params, limit, offset),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -564,6 +721,7 @@ _ITEM_COLUMNS = (
     "label_id",
     "scale_reading_id",
     "photo_ids_json",
+    "helpings",
     "eaten_fraction",
     "evidence",
     "confidence",
@@ -593,6 +751,7 @@ def insert_meal_item(conn: sqlite3.Connection, fields: dict[str, Any]) -> None:
         fields.get("label_id"),
         fields.get("scale_reading_id"),
         json_dumps(fields.get("photo_ids") or []),
+        float(fields.get("helpings") or 1.0),
         float(fields.get("eaten_fraction", 1.0)),
         fields.get("evidence"),
         fields.get("confidence"),
@@ -612,7 +771,7 @@ def insert_meal_item(conn: sqlite3.Connection, fields: dict[str, Any]) -> None:
 
 def list_meal_items(conn: sqlite3.Connection, meal_id: str) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT * FROM meal_items WHERE meal_id = ? ORDER BY created_at, id", (meal_id,)
+        "SELECT * FROM meal_items WHERE meal_id = ? ORDER BY created_at, rowid", (meal_id,)
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -634,6 +793,7 @@ _ITEM_UPDATE_FIELDS = {
     "label_id",
     "scale_reading_id",
     "photo_ids_json",
+    "helpings",
     "eaten_fraction",
     "evidence",
     "confidence",
@@ -913,6 +1073,7 @@ def upsert_personal_food(
     brand: str | None = None,
     portion: dict[str, Any] | None = None,
     source: str = "user",
+    source_url: str | None = None,
     increment_use: bool = False,
 ) -> dict[str, Any]:
     from app.utils import new_id, normalize_name, utc_now_iso
@@ -923,13 +1084,15 @@ def upsert_personal_food(
     if existing:
         conn.execute(
             "UPDATE personal_foods SET display_name = ?, per_100g_json = ?, portion_json = ?, "
-            "source = ?, use_count = use_count + ?, last_used_at = ?, updated_at = ? "
+            "source = ?, source_url = ?, use_count = use_count + ?, last_used_at = ?, "
+            "updated_at = ? "
             "WHERE id = ? AND user_id = ?",
             (
                 display_name,
                 json_dumps(per_100g),
                 json_dumps(portion) if portion is not None else existing.get("portion_json"),
                 source,
+                source_url,
                 1 if increment_use else 0,
                 now,
                 now,
@@ -944,8 +1107,8 @@ def upsert_personal_food(
     conn.execute(
         "INSERT INTO personal_foods("
         "id, user_id, normalized_name, display_name, brand, per_100g_json, portion_json, "
-        "source, use_count, last_used_at, updated_at"
-        ") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "source, source_url, use_count, last_used_at, updated_at"
+        ") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             food_id,
             user_id,
@@ -955,6 +1118,7 @@ def upsert_personal_food(
             json_dumps(per_100g),
             json_dumps(portion) if portion is not None else None,
             source,
+            source_url,
             1 if increment_use else 0,
             now if increment_use else None,
             now,
@@ -1009,6 +1173,27 @@ def daily_cost(conn: sqlite3.Connection, day_start_iso: str) -> float:
 
 def monthly_cost(conn: sqlite3.Connection, month_start_iso: str) -> float:
     return cost_since(conn, month_start_iso)
+
+
+def user_cost_since(conn: sqlite3.Connection, user_id: str, since_iso: str) -> float:
+    row = conn.execute(
+        "SELECT COALESCE(SUM(c.cost_usd), 0) AS total FROM llm_calls c "
+        "JOIN meals m ON m.id = c.meal_id "
+        "WHERE m.user_id = ? AND c.created_at >= ?",
+        (user_id, since_iso),
+    ).fetchone()
+    return float(row["total"] or 0.0)
+
+
+def count_user_meals_since(
+    conn: sqlite3.Connection, user_id: str, since_iso: str
+) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM meals WHERE user_id = ? AND created_at >= ? "
+        "AND deleted_at IS NULL",
+        (user_id, since_iso),
+    ).fetchone()
+    return int(row["n"] or 0)
 
 
 def export_rows(conn: sqlite3.Connection, user_id: str) -> dict[str, Any]:

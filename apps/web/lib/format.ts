@@ -112,34 +112,34 @@ export function confidenceLabel(
     return {
       label: "Needs a match",
       tone: "low",
-      description: "No trusted food record matched yet. Search to add nutrition.",
+      description: "Pick a food to add its nutrition.",
     };
   }
   if (confidence == null || !Number.isFinite(confidence)) {
     return {
-      label: "Not scored",
+      label: "Unrated",
       tone: "unknown",
-      description: "This item was entered without a model confidence score.",
+      description: "No confidence score for this item.",
     };
   }
   if (confidence >= 0.82) {
     return {
       label: "Confident",
       tone: "high",
-      description: "The evidence is consistent. It is still an estimate.",
+      description: "Looks clear from the photo.",
     };
   }
   if (confidence >= 0.65) {
     return {
-      label: "Check this",
+      label: "Likely",
       tone: "medium",
-      description: "Some uncertainty. Review the grams or food match.",
+      description: "Worth a quick look.",
     };
   }
   return {
-    label: "Low confidence",
+    label: "Rough guess",
     tone: "low",
-    description: "High uncertainty. Weighing or matching the food will help.",
+    description: "Dish or portion is a guess. Adjust if you can.",
   };
 }
 

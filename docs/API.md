@@ -10,17 +10,43 @@ This document is the contract. If code diverges, fix the code.
 
 | Method | Path | Purpose |
 |---|---|---|
+| `GET` | `/api/auth/config` | Which sign-in methods this server offers (`google_enabled`, `password_enabled`, `signup_open`) |
 | `GET` | `/api/auth/csrf` | Set the CSRF cookie and return a token |
-| `POST` | `/api/auth/login` | `{password}` → session cookie |
+| `POST` | `/api/auth/login` | `{password}` → session cookie (owner fallback; 400 when `AUTH_MODE=google`) |
+| `GET` | `/api/auth/google/start` | Set the OAuth `state` cookie and redirect to Google |
+| `GET` | `/api/auth/google/callback` | Verify state, exchange the code, resolve/link the account, set the session, redirect to the app |
 | `POST` | `/api/auth/logout` | Clear session |
-| `GET` | `/api/auth/me` | Current user/session metadata |
+| `GET` | `/api/auth/me` | Current user/session metadata, including `role` and `status` |
 
 - Argon2id password hash; session cookie `HttpOnly`, `Secure`, `SameSite=Lax`.
+- Google sign-in (ADR-021) is invite-only: `GOOGLE_ALLOWED_EMAILS` / `GOOGLE_ALLOWED_DOMAINS`, or an explicit `GOOGLE_ALLOW_SIGNUP=true`. The server refuses to start with Google enabled and no allowlist unless signup is explicitly opened.
+- An allowlisted email that already has an account is **linked** (same `user_id`), never duplicated. Unverified emails and non-allowlisted accounts get `403`.
+- Scopes: `owner` (admin), `member` (read/write own data), `viewer` (read-only). A viewer's non-GET request is refused with `403` in one central place, so no route needs to re-check it.
+- `status="disabled"` refuses the session with `403` without deleting data.
 - Session idle timeout 7 days; absolute timeout 30 days; rotate on login.
 - Logout adds the session `jti` to `revoked_sessions`, so replaying the old cookie returns 401. Legacy cookies without `jti` expire normally.
-- Login rate limit 5/min/IP; lockout after repeated failures.
+- Login rate limit 5/min/IP; OAuth start uses the same limiter.
 - Reject `APP_PASSWORD`/`SESSION_SECRET` placeholders in every environment.
 - TOTP is Phase 3; the MVP has no TOTP routes or fields.
+
+### `GET /api/users` · `PATCH /api/users/{id}`
+
+Owner only. Lists accounts; sets `role` (`owner|member|viewer`) and/or `status` (`active|disabled`). You cannot downgrade or disable your own owner account, and the last owner cannot be removed.
+
+---
+
+## 1a. Web lookup (ADR-022, off by default)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/foods/web-status` | `{enabled, used_today, daily_cap, provider}` |
+| `POST` | `/api/foods/web-lookup` | `{query, item_name?}` → review candidates, each with `title`, `url`, `domain`, `snippet`, optional `per_100g` |
+| `POST` | `/api/foods/personal` | Accepting a candidate: same body as before, plus `source:"web"` and `source_url` |
+
+- Candidates are **never** written into a meal or Stage 2/3 math. Applying one is an explicit user action that creates a personal food with the web URL as provenance.
+- Only numbers stated as “per 100 g” are parsed; prose portions are not converted.
+- Caps: 6 lookups/hour/account, `SEARCH_MAX_RESULTS` (1–5), and a global `SEARCH_DAILY_CALL_CAP` counted in `app_meta`.
+- `503`/`502` on provider failure; `429` when either cap is hit.
 
 ---
 
@@ -31,12 +57,16 @@ This document is the contract. If code diverges, fix the code.
 `multipart/form-data`:
 
 - `photos[]`: 1–8 images (JPEG/PNG/WebP; ≤10MB each; server re-encodes).
+  **Up to 8 photos in every mode** (the Stage 1 schema's `photos.maxItems` is 8).
+  Roles may repeat — e.g. two `angle_45` frames — and the web capture screen
+  supports multi-select uploads plus repeated camera captures.
 - `metadata`: JSON string with:
 
 ```json
 {
   "note": "Maa's dal, 1 katori; 2 rotis",
   "eaten_at": "2026-12-06T13:20:00+05:30",
+  "meal_category": "breakfast|lunch|dinner|snack",
   "photos": [
     {"photo_id": "p1", "role": "top_down"},
     {"photo_id": "p2", "role": "angle_45"},
@@ -51,6 +81,9 @@ This document is the contract. If code diverges, fix the code.
 }
 ```
 
+- `meal_category` is optional. When omitted, the server infers it from the local `eaten_at` time: 05–11 breakfast, 11–16 lunch, 16–19 snack, 19–05 dinner/snack (00–05 maps to snack). The capture and review screens let the user override it.
+- Repeated `top_down` photos are evidence for one dish: Stage 1 returns one item per dish with grams for one helping, notes separate helpings in `evidence`, and does not double-count retakes. Extra helpings are applied with the item `helpings` control in review.
+
 Response `202`:
 
 ```json
@@ -61,19 +94,19 @@ Response `202`:
 - If the key is reused with a different payload, return `409 idempotency_conflict`.
 - Save photos before enqueueing; include a thumbnail path.
 - `oil_level` is optional; when omitted, the profile default is used. It is a capture-time starting value; review corrections still use `PATCH`.
-- Max 8 photos only for scale mode; otherwise max 4.
+- Max 8 photos in every mode, scales included; the 9th is rejected with 400.
 
 ### `POST /api/meals/demo`
 
 Non-production convenience: creates a reviewable meal from the canonical fixture without a provider call. Disabled when `APP_ENV=production` or `ALLOW_DEMO=false`. Returns `201` with the meal.
 
-### `GET /api/meals?limit=50&offset=0`
+### `GET /api/meals?limit=50&offset=0&meal_category=lunch`
 
-Recent meals for the authenticated user, newest first. Summaries include id/status/time/title/totals, `item_count`, `totals_range`, and thumbnail. `has_more` is true when another page exists; pass `offset` to load older meals.
+Recent meals for the authenticated user, newest first. Summaries include id/status/time/title, `summary`, `meal_category`, totals, `item_count`, `totals_range`, and thumbnail. `has_more` is true when another page exists; pass `offset` to load older meals. Optional `meal_category` filters to `breakfast|lunch|dinner|snack`.
 
 ### `POST /api/meals/{meal_id}/repeat`
 
-Copies a meal’s items into a new meal, stamped now (or an optional ISO-8601 `eaten_at`). A saved source produces a saved copy (one-tap re-log); a draft source produces a review draft. Photos stay with the original meal; no provider call or eval record is created. Returns `201` with the new meal. Rejects processing/failed/empty meals with `400`.
+Copies a meal’s items (including `helpings`) into a new meal, stamped now (or an optional ISO-8601 `eaten_at`). The category is inferred from the new `eaten_at`, unless `meal_category` is supplied in the body. A saved source produces a saved copy (one-tap re-log); a draft source produces a review draft. Photos stay with the original meal; no provider call or eval record is created. Returns `201` with the new meal. Rejects processing/failed/empty meals with `400`.
 
 ### `POST /api/meals/{meal_id}/reanalyze`
 
@@ -103,11 +136,11 @@ Re-runs the pipeline for an existing meal using its stored photos. Returns `202`
 
 ### `GET /api/meals/{meal_id}`
 
-Returns the saved/draft meal, item cards, totals, ranges, confidence, and provider used. Raw VLM JSON and grounding traces are stored server-side for eval and are not exposed by this endpoint.
+Returns the saved/draft meal, item cards, totals, ranges, confidence, and provider used. Each meal includes `summary` (a deterministic plain-language sentence built from item names/helpings) and `meal_category`. Each item includes `helpings` and `grams_per_helping`; `grams` is the total across helpings. Raw VLM JSON and grounding traces are stored server-side for eval and are not exposed by this endpoint. User-facing `warnings` are filtered to unusual, actionable notes; full Stage 1/2/3 warnings remain in the eval trace.
 
 ### `PATCH /api/meals/{meal_id}`
 
-Body: final `items[]`, `oil_level`, `note`, `kitchenware_overrides`, `eaten_at`. Stores `user_corrected_items_json`, computes the diff, updates personal cache, and returns the saved meal. Returns `409 conflict` while the meal is still processing, so edits cannot be overwritten by the pipeline.
+Body: final `items[]`, `oil_level`, `meal_category`, `note`, `kitchenware_overrides`, `eaten_at`. An item accepts `grams` (total), `helpings` (0.25–20), `eaten_fraction`, `oil_level`, `food_id`, `name`, or `remove`. If `helpings` changes without `grams`, the server scales grams and its range by `new_helpings / old_helpings`; if both are sent, the supplied total grams wins. Stores `user_corrected_items_json`, computes the diff, updates personal cache, and returns the saved meal. Returns `409 conflict` while the meal is still processing, so edits cannot be overwritten by the pipeline.
 
 ### `GET /api/meals/today?tz=Asia/Kolkata`
 
@@ -184,3 +217,18 @@ Never expose raw provider errors, keys, prompts, or stack traces to the client.
 
 - `/api/health` is minimal; detailed health is admin-only.
 - Do not log raw prompts or photos by default.
+
+---
+
+## 1b. Device-link sign-in (Android, ADR-023)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/device/start` | → `{device_code, user_code, verification_url, expires_in, interval}` |
+| `POST` | `/api/auth/device/approve` | Signed-in + CSRF; `{user_code}` binds the pending code to that account |
+| `POST` | `/api/auth/device/poll` | `{device_code}` → `pending` / `expired` / `approved` with `session_token`, `csrf_token`, `user` |
+
+- The app opens `verification_url` (`/link?code=...`) in the browser; the user approves there.
+- Only `sha256(device_code)` is stored. One-time: approval is consumed atomically by the poll that returns the session.
+- TTL 10 minutes; poll interval 2 s; polling limited to 60/min/IP.
+- Session material is returned as JSON over HTTPS because the Android client has no cookie jar; it writes the value into its own app-private jar.

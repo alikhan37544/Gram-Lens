@@ -24,8 +24,8 @@ export default function TermsPage() {
           <p className="pageKicker">Terms</p>
           <h1>Terms of use</h1>
           <div className="legalMeta">
-            Draft for the single-user MVP · Updated 6 December 2026. Legal review is
-            required before sharing or public launch.
+            Invite-only tester deployment · Updated 11 December 2026. Legal review is
+            still required before any public launch.
           </div>
 
           <p>
@@ -94,8 +94,8 @@ export default function TermsPage() {
           <p>
             To the maximum extent permitted by law, the owner is not liable for decisions
             made from estimates, for data loss, or for indirect, incidental, special, or
-            consequential damages arising from use of the app. This is a personal,
-            single-user deployment, not a commercial clinical service.
+            consequential damages arising from use of the app. This is an owner-operated,
+            invite-only deployment, not a commercial clinical service.
           </p>
 
           <h2>Privacy</h2>

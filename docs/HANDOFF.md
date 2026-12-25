@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-10
 **Status:** Phase 1 vertical slice implemented, hardened, and deployed at **https://gramlens.fly.dev** (Fly.io, one suspend-on-idle machine, SQLite/photos on an encrypted volume). The grounding DB now carries **12,987 foods** (USDA core + broad SR Legacy/FNDDS snapshot + curated Indian dishes) and the matcher chooses the closest local record instead of dropping a food when the name is not exact. The NitroUI Android client builds debug and unsigned release APKs and its release flow was exercised on an emulator. The live DeepInfra benchmark is complete: 100-dish canary plus the full 507-dish Nutrition5k split, with 0 provider failures and 0.4% unresolved items; see `docs/BENCHMARK.md` and `docs/EVAL.md`. There is still no weighed Indian gold set, so no Indian calorie-accuracy claim is made.
-**Owner:** single user; personal-first MVP.
+**Owner:** owner-operated; invite-only testers since ADR-021.
 
 Read in this order:
 
@@ -14,6 +14,210 @@ Read in this order:
 6. `docs/API.md` + `packages/contracts/stage1.schema.json` + `docs/DB.md` — executable contracts.
 7. `docs/EVAL.md` + `docs/DATASET.md` + `docs/DATASETS.md` — gold set, metrics, verified public data.
 8. `docs/DECISIONS.md` — ADRs and locked decisions.
+
+---
+
+## 0a. Helpings, meal categories, verbal summary, multi-photo polish (2026-12-25)
+
+- **Allowlist:** `soniarani20985@gmail.com` added alongside the owner in
+  `secrets/google-allowed-emails.txt`, local `.env`, **Fly secret
+  `GOOGLE_ALLOWED_EMAILS`** (machine restarted, `/api/health` verified), and
+  **Google Auth Platform → Audience → Test users** (2 test users / 100 cap,
+  verified via Playwright). `scripts/add_tester.sh` now uses `fly secrets set
+  --detach` because the non-detached call hung on the machine health wait.
+  Google OAuth consent remains in Testing mode; any future tester needs both
+  places.
+- **API schema v4 (`0004_portions_categories`, ADR-024):**
+  `meals.meal_category` (`breakfast|lunch|dinner|snack`, inferred from local
+  `eaten_at`, overridable in analyze/PATCH/repeat, filterable in `GET /api/meals`)
+  and `meal_items.helpings` (default 1; `grams` is the total across helpings,
+  `grams_per_helping` derived; PATCH `helpings` without `grams` scales grams and
+  range). All existing meals were backfilled from local time; existing items get
+  `helpings=1`. Fresh DBs stamp schema 4. **Production is migrated and live**
+  (2026-12-25): volume DB backed up to
+  `/data/app.db.bak-2026-12-25-pre-v4` + a Fly volume snapshot before deploy;
+  image `gramlens:deployment-01MAQ09MESQ2XHBSJXRWCQZP6M` (machine
+  `48e4d55f437668`, version 20) ran Alembic `0003_device_auth ->
+  0004_portions_categories` in `start_container.sh` and started cleanly.
+  Verified live: `schema_version=4`, `alembic_version=0004_portions_categories`,
+  `meal_category`/`helpings` columns present, 8 existing meals backfilled
+  (3 lunch / 3 dinner / 2 breakfast), 26 items `helpings=1`,
+  `PRAGMA integrity_check=ok`, `/api/health` ok, Google login as owner worked,
+  and Meals history showed categories, summaries, and type filters.
+- **Verbal summary + quieter results:** meal responses include deterministic
+  `summary` built from item names/helpings (no LLM call). Public `warnings` are
+  filtered of boilerplate guesses while raw warnings remain in
+  `initial_prediction_json`; UI replaces stacked yellow notices with one summary
+  sentence (read-aloud on web), editable meal-category chips, and a single quiet
+  unresolved line. Copy across capture/review/today/history/Android was
+  simplified; privacy/disclaimer/ED guardrails are intact.
+- **Multi-photo capture:** web capture uses one photo strip (main photo + compact
+  list with per-photo role, "Make main", remove) and one role selector before
+  adding more photos; "Another plate" role is explicit for second helpings;
+  details/category now come before Analyze. Stage 1 prompt `s1.v2` returns one
+  item per dish with grams for one helping and notes separate helpings in
+  evidence (extra helpings are applied in review); prompt cache key default
+  moved to `gramlens-stage1-v2`. No 8-photo cap changes.
+- **Phone/Android parity:** category chips on capture/review, helpings controls
+  and summary on review/today (see `apps/android` diff). Android stays on
+  bundled `nitro-ui` 0.4.0 (upgrade check: current). Signed release
+  **1.1.0** (versionCode 2) is published as
+  [android-v1.1.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.1.0)
+  with `gramlens-1.1.0.apk` and its SHA-256.
+- **Review fixes:** UTC `eaten_at` inputs are converted to the account timezone
+  before category inference (API, PATCH, repeat, migration backfill); a
+  proportional `helpings` + `grams` PATCH scales the original evidence range
+  instead of narrowing it to ±10% (clients now send only `helpings` for chip
+  changes); removing the main photo clears hidden evidence; clients only send an
+  explicit category after the user taps a chip; Stage 1 prompt returns grams
+  for one helping (no double count with the chip); 0004 backfill is retry-safe;
+  the `0001_initial` migration no longer creates the schema-2 `google_sub` index
+  before 0002 adds the column (schema-1 DBs now upgrade cleanly); warning
+  filtering matches boilerplate templates instead of hiding genuine conflicts;
+  docs/ENV photo cap corrected to 8.
+- **Verification:** API **197 passed**, web vitest **28 passed**, ruff/eslint/
+  tsc/`next build` clean, Android `tsc` + debug APK build (`BUILD SUCCESSFUL`),
+  `check_repo` clean, `eval_gold.py` self-test 22/22, `eval_n5k.py --self-test`
+  OK. Migrations tested from schema 1, schema 3 (including UTC backfill), and
+  fresh to schema 4; local `data/app.db` migrated to v4. Local Playwright smoke:
+  login → 2-photo capture (photo strip/role select) → review verbal summary,
+  category, `2 helpings` (totals update) → save → Today. Independent verifier
+  subagent passed the full rerun (24/24 API smoke checks); a critical review
+  subagent's P1 findings were fixed before this run. No live provider call was
+  made in this pass, so the s1.v2 prompt change is covered only by deterministic
+  tests/offline harness; no Indian accuracy claim.
+
+---
+
+## 0. Live Google sign-in verified (2026-12-16)
+
+- **Production** https://gramlens.fly.dev runs image
+  `gramlens:multiuser-20261216b` (machine `48e4d55f437668`, volume
+  `vol_4m3qxnzkoqw2jg6v`; DB backup `/data/app.db.bak-2026-12-16`; schema
+  migrated v1 → v3 in a one-off machine). Fly **MCP** is read-only
+  (`fly:organizations:read`); deploys used the saved `secrets/fly.token` with
+  `~/.fly/bin/flyctl`.
+- **Google OAuth client** created via Playwright in project
+  `gen-lang-client-0097118563` ("Generative Language Client"): name `GramLens Web`,
+  JS origin + redirect URI `https://gramlens.fly.dev/api/auth/google/callback`.
+  Consent screen is External/**Testing** with 1 test user
+  (`alikhan37544@gmail.com`). Client JSON: gitignored
+  `secrets/google-oauth-client.json` (mode 600).
+- **Fly secrets**: `AUTH_MODE=both`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `GOOGLE_ALLOWED_EMAILS=alikhan37544@gmail.com`,
+  `OWNER_EMAIL=alikhan37544@gmail.com`. `/api/auth/config` →
+  `google_enabled:true`. `OWNER_EMAIL` claims the legacy `user_local` row so the
+  owner's existing meals stay on the Google account.
+- **Verified E2E** in Playwright: `/login` → Continue with Google → account →
+  consent → `/` with session `user_local`, role `owner`,
+  `auth_provider=google`.
+- **Adding testers:** `scripts/add_tester.sh email...` updates
+  `GOOGLE_ALLOWED_EMAILS` (source of truth
+  `secrets/google-allowed-emails.txt`). While the app is in Testing, each tester
+  must ALSO be added under Google Auth Platform → Audience → Test users (cap
+  100). Publishing was still disabled on Branding completeness; not pursued.
+- **Multi-photo** (web + API, same deploy): 8 photos in every mode, repeated
+  roles accepted, PWA multi-select + repeatable camera capture. Android native
+  picker is still single-select.
+
+---
+
+## 0b. Multi-select photos (2026-12-16)
+
+- PWA capture: gallery inputs are `multiple`; a multi-selection makes the first
+  photo top-down and the rest `other` evidence (each tile has a role select and
+  "Make top-down"). Evidence has a role picker + separate **Take photo**
+  (repeatable one-per-tap camera) and **Upload photos** (multi-select gallery).
+  Roles may repeat; the old one-per-role disable is gone.
+- Limits raised to **8 photos per meal in every mode** (`MAX_PHOTOS_PER_MEAL=8`,
+  `MAX_PHOTOS_SCALE_MODE=8`); the Stage 1 contract already caps output at 8, and
+  the 19-dish result in `docs/BENCHMARK.md` B.1 found no gain from extra angles.
+  UI mirrors the cap (`maxPhotosForScaleMode()` in `apps/web/lib/image.ts`).
+- Android capture is still single-pick (2+ roles; `CaptureDraft` already stores
+  a role list, so only the native multi-picker is missing).
+
+---
+
+## 0c. Android parity + device-link sign-in (2026-12-14)
+
+**Owner decision:** ADR-023 (device-link sign-in) extends ADR-021 to Android.
+
+**Shipped**
+
+- **Android multi-photo.** `CaptureDraft.photos` is now a role list
+  (`top_down | angle_45 | scale | label`), not `topPhoto/anglePhoto`. Capture
+  offers 45°/scale/label chips with replace + remove, and the upload sends each
+  photo with its role (`apps/android/src/lib/captureDraft.ts`,
+  `screens/CaptureScreen.tsx`, `api/client.ts`). Up to 4 photos; the server cap
+  is unchanged.
+- **Android Google sign-in without deep links.** The SDK has no cookie jar and
+  no deep-link handling, so the app uses a device code: `POST
+  /api/auth/device/start` → `Linking.openURL('/link?code=…')` → user approves in
+  the browser with Google → app polls and adopts the session. Endpoints +
+  `device_auth_codes` (schema 3) in `apps/api`; `/link` page in the PWA; login
+  screen shows the code, "open browser again", and cancel. Owner password stays
+  as the fallback.
+- **Benchmark harness can run the 2-photo arm.** `scripts/eval_n5k.py` gained
+  `--side-dir` (opens the `angle_45` arm) and `--arm` (label in the output JSON).
+  First run: 19 dishes, 1 vs 2 photos → **no accuracy benefit** (MdAPE 36.2% →
+  35.6%, ±25% hit rate 36.8% → 26.3%, cost +30%). Details in
+  `docs/BENCHMARK.md` B.1. Keep one top-down as the default.
+
+**Verified:** API tests **177 passed** (8 new device-link), web vitest 24,
+ruff/eslint/tsc/`next build` clean, Android `tsc` clean, and the debug APK
+builds (`BUILD SUCCESSFUL`, 27 s). Not verified: the browser hand-off on a real
+device (no device/emulator on this machine).
+
+**Still owner-only:** Google Cloud OAuth client + Fly secrets; `flyctl` is not
+installed here, so the production migration and deploy must be run by the owner
+(`docs/RUNBOOK.md §2`).
+
+---
+
+## 0b. Multi-user, scopes, and web lookup (2026-12-11)
+
+**Owner decision:** ADR-021 (invite-only Google sign-in, `owner`/`member`/`viewer`
+scopes, per-user quotas) and ADR-022 (capped Brave search, review candidates
+only). Both were previously out of MVP scope.
+
+**Shipped**
+
+- `users` schema v2: `role`, `status`, `auth_provider`, `google_sub`,
+  `last_login_at`. Migration `0002_multiuser` promotes the existing account to
+  `owner` and is non-destructive.
+- `AUTH_MODE=password|google|both`; Google authorization-code flow with a
+  signed-in-cookie `state`, server-side code exchange, and identity from
+  Google's userinfo endpoint. Allowlisted email → existing account is **linked**,
+  never duplicated.
+- `GET /api/auth/config`, `GET /api/auth/google/start`,
+  `GET /api/auth/google/callback`; owner-only `GET/PATCH /api/users`.
+- Read-only `viewer` scope enforced once in `require_user` (non-GET → 403);
+  `status=disabled` refuses the session without deleting data.
+- Per-user fairness guards: `PER_USER_DAILY_MEALS`,
+  `PER_USER_DAILY_COST_CAP_USD`, checked next to the global caps.
+- Web lookup: `GET /api/foods/web-status`, `POST /api/foods/web-lookup`
+  (Brave, cap + 6/hour/account), and `personal_foods.source_url` so an accepted
+  value keeps its provenance. Only explicit “per 100 g” snippets yield numbers.
+  The review search sheet shows candidates with the source domain and requires a
+  tap to apply.
+- Web login page: “Continue with Google” + owner password, both driven by
+  `GET /api/auth/config`.
+- Tests: `test_api_google_auth.py` (14) and `test_search.py` (6); full API suite
+  **169 passed**, web vitest 24, ruff/eslint/typecheck/build clean.
+
+**Not done / needs the owner**
+
+- Google Cloud OAuth client + redirect URI
+  (`{API_BASE_URL}/api/auth/google/callback`) and Fly secrets
+  (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_EMAILS`).
+  **The app cannot use Google sign-in until these exist.**
+- Android still signs in with the owner password and has no Google flow; the
+  Google redirect needs a Custom Tab + deep-link return (NitroUI has no cookie
+  jar). Documented in `docs/NITROUI.md`.
+- Brave API key is not configured; `SEARCH_PROVIDER=none` / `SEARCH_ENABLED=false`
+  is the shipped default.
+- No new accuracy claim: multi-photo roles are unchanged and the 1-vs-2-image
+  benchmark arm still has not been run (see `docs/BENCHMARK.md` Part B).
 
 ---
 
@@ -41,7 +245,7 @@ Read in this order:
 
 **Verified:** `uv run pytest` (148), web vitest (24), ruff/eslint/typecheck/web build, repo scan, Fly remote image build + deploy. A 100-dish Nutrition5k harness dry run with the mock provider passed 100/100 (no upload, job, or metric failures). Offline grounding over the full 507-dish Nutrition5k depth-test split matched **99.6% of label calories** (0.4% unresolved, mostly herbs/bok choy/`deprecated`); this is groundability, not match correctness. Android `tsc` + debug/release APK builds and an Android 36 emulator run against the production API: sign-in, Today, a real Nutrition5k photo, analysis, review (245 kcal, range 155–370). Live provider calls: the five-plate Nutrition5k smoke, one reanalysis, three owner-photo checks, and the 100/507-dish benchmark (about $0.34 total).
 
-**Android release:** [android-v1.0.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0), 56 MB universal APK, `app.gramlens` 1.0, signed with the release key stored only in gitignored `secrets/gramlens-release.jks` / `secrets/android-signing.env`. Hosted API is the default. Updates must use the same key.
+**Android releases:** [android-v1.1.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.1.0) (`app.gramlens` 1.1.0, versionCode 2: Google device-link sign-in, multi-photo roles, meal categories, helpings, verbal summary, simplified review) supersedes [android-v1.0.0](https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0). Signed with the release key stored only in gitignored `secrets/gramlens-release.jks` / `secrets/android-signing.env`. Hosted API is the default. Updates must use the same key.
 
 **Current limits (personal use):** Fly Free one 512 MB machine + 1 GB encrypted volume, suspend on idle; worst case ~$4.83/mo before egress, well under the $5 allowance. DeepInfra app caps: $0.10/day, $1.00/month, $0.01/meal. Photo disk: ~900 MB free (roughly 4,000+ compressed photos). GitHub release asset 56 MB. No managed Postgres, dedicated IP, or second machine.
 
@@ -151,7 +355,7 @@ Gram-Lens/
 
 ### Search
 
-- `SEARCH_PROVIDER=none` for MVP. None of the three VLM providers is a search provider.
+- **Search:** `SEARCH_PROVIDER=none` by default. ADR-022 allows a capped provider (Brave) that returns review candidates only; it never auto-grounds and stays off without `SEARCH_ENABLED=true`.
 - Add a separate search provider later only for branded/restaurant items; cap it.
 
 ---
@@ -170,7 +374,7 @@ Gram-Lens/
 
 ## 4. What the MVP must do
 
-- Android Chrome PWA; single user.
+- Android Chrome PWA; owner + invited testers (ADR-021).
 - 1 top-down photo default; 45° on demand/accuracy mode; optional scale/label close-up.
 - Optional second photo: 45° when needed/accuracy mode; optional scale LCD or label close-up.
 - Optional manual weight; sanity-check against visual/label; never block.
@@ -181,7 +385,7 @@ Gram-Lens/
 - Eval store: raw photos, raw VLM JSON, grounding trace, initial prediction, final correction, versions, tokens/cost/latency.
 - Deploy, backups, export/delete, privacy/terms, medical/allergen disclaimer, ED guardrails (Phase 1 exit).
 
-**Out of MVP:** barcode, offline sync, health sync, Hindi/regional UI, restaurant menu DB, payments, multi-user, native iOS app, geometry volume, ingredient-level recipe builder. The Android NitroUI client is in scope.
+**Out of MVP:** barcode, offline sync, health sync, Hindi/regional UI, restaurant menu DB, payments, native iOS app, geometry volume, ingredient-level recipe builder. Multi-user accounts and capped search were lifted by ADR-021/ADR-022. The Android NitroUI client is in scope.
 
 ---
 
@@ -231,6 +435,14 @@ Do not build the PWA until this slice runs.
 
 **Exit:** 10 real meals end-to-end; <15s review; no hard failures; cost <$0.0015/meal list; export/delete verified.
 
+### Phase 1.5 — invite-only testers (implemented 2026-12-11)
+
+- Google sign-in with an email allowlist; existing-email linking; owner password fallback.
+- Scopes (`owner`/`member`/`viewer`) and per-account disable.
+- Per-user daily meal/cost quotas next to the global caps.
+- Capped search as review candidates only (`SEARCH_ENABLED=false` by default).
+- **Exit:** owner creates the Google OAuth client, sets the Fly secrets, and one real invitee signs in on the PWA; Android stays on the password path.
+
 ### Phase 2 — accuracy/UX hardening (3–4 weeks)
 
 - Matcher v2 + preparation compatibility + aliases.
@@ -270,6 +482,12 @@ Required for the default path (no fallbacks, no search):
 APP_ENV=development
 APP_PASSWORD_HASH=...
 SESSION_SECRET=...
+AUTH_MODE=both
+GOOGLE_CLIENT_ID=...            # Google Cloud OAuth client
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_ALLOWED_EMAILS=tester1@example.com,tester2@example.com
+GOOGLE_ALLOW_SIGNUP=false
+OWNER_EMAIL=...
 DATABASE_URL=sqlite:///./data/app.db   # Fly: sqlite:////data/app.db
 DATA_DIR=./data
 VLM_PROVIDER=deepinfra
@@ -283,9 +501,12 @@ VLM_FALLBACK_CHAIN=none
 ALLOW_FALLBACKS=false
 ALLOW_OPENCODE_GO=false
 SEARCH_PROVIDER=none
+SEARCH_ENABLED=false
 DAILY_COST_CAP_USD=0.50
 MONTHLY_COST_CAP_USD=10.00
 MAX_COST_PER_MEAL_USD=0.005
+PER_USER_DAILY_MEALS=12
+PER_USER_DAILY_COST_CAP_USD=0.05
 VLM_TOTAL_TIMEOUT_SECONDS=30
 ```
 

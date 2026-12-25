@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { InfoIcon, LockIcon } from "@/components/Icons";
-import { ApiError, friendlyApiError, getCsrf, getMe, login } from "@/lib/api";
+import {
+  ApiError,
+  friendlyApiError,
+  GOOGLE_SIGN_IN_URL,
+  getAuthConfig,
+  getCsrf,
+  getMe,
+  login,
+} from "@/lib/api";
+import type { AuthConfig } from "@/lib/types";
 import { DISCLAIMER_SHORT } from "@/lib/constants";
 import styles from "./login.module.css";
 
@@ -26,6 +35,8 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [csrfState, setCsrfState] = useState<"loading" | "ready" | "error">("loading");
   const [csrfMessage, setCsrfMessage] = useState("");
+  const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
+  const [notice, setNotice] = useState("");
 
   const bootstrapCsrf = async () => {
     setCsrfState("loading");
@@ -68,6 +79,26 @@ export default function LoginPage() {
       .catch(() => {
         // 401 is the expected logged-out state.
       });
+
+    // Sign-in methods are a server fact, not a client guess. A failure here
+    // must not hide the password form, so it stays null/absent.
+    getAuthConfig()
+      .then((config) => {
+        if (!cancelled) setAuthConfig(config);
+      })
+      .catch(() => {
+        // Keep the password form usable if config can't be read.
+      });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "google_cancelled") {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setNotice("Google sign-in was cancelled. Try again when you're ready.");
+        }
+      });
+    }
+
     return () => {
       cancelled = true;
     };
@@ -112,13 +143,13 @@ export default function LoginPage() {
         <section className={styles.hero}>
           <p className="pageKicker">Home-cooked Indian meals</p>
           <h1 className={styles.title}>
-            Your kitchen,
+            Home-cooked meals,
             <br />
-            remembered honestly.
+            simply logged.
           </h1>
           <p className={styles.lede}>
-            Photos draft the meal. Your scale, katori, and corrections make it accurate.
-            Every number is an estimate you can review.
+            Take a photo of your plate. Adjust the portions, add a scale weight, and
+            review before saving.
           </p>
           <div className="waveRule" aria-hidden="true" />
         </section>
@@ -129,85 +160,121 @@ export default function LoginPage() {
               <h2 id="login-title" className={styles.formTitle}>
                 Sign in
               </h2>
-              <p className={styles.formSub}>This is a private, single-user log.</p>
+              <p className={styles.formSub}>
+                Google for testers; the owner password still works.
+              </p>
             </div>
             <span className={styles.lockBadge} aria-hidden="true">
               <LockIcon size={18} />
             </span>
           </div>
 
-          <form onSubmit={onSubmit} className={styles.form}>
-            <div className="field">
-              <label className="fieldLabel" htmlFor="password">
-                Password
-              </label>
-              <div className={styles.passwordWrap}>
-                <input
-                  id="password"
-                  className={`input ${styles.passwordInput}`}
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  autoFocus
-                  enterKeyHint="go"
-                  placeholder="Your app password"
-                  aria-describedby="password-help"
-                  disabled={submitting || csrfState !== "ready"}
-                />
-                <button
-                  type="button"
-                  className={styles.reveal}
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-              <p id="password-help" className="helpText">
-                Password and session stay on this server. Provider keys never reach the
-                browser.
-              </p>
+          {notice ? (
+            <div className="notice" role="status">
+              <InfoIcon size={18} />
+              <span>{notice}</span>
             </div>
+          ) : null}
 
-            {error ? (
-              <div className="inlineError" role="alert">
-                {error}
-              </div>
-            ) : null}
-
-            {csrfState === "loading" ? (
-              <p className="helpText" role="status">
-                Securing this device…
+          {authConfig?.google_enabled ? (
+            <>
+              <a className="btn btnPrimary btnBlock" href={GOOGLE_SIGN_IN_URL}>
+                Continue with Google
+              </a>
+              <p className="helpText">
+                Only emails the owner has allowed can sign in. Your meals stay yours.
               </p>
-            ) : null}
+            </>
+          ) : null}
 
-            {csrfState === "error" ? (
-              <div className="notice noticeDanger" role="alert">
-                <InfoIcon size={18} />
-                <span>{csrfMessage}</span>
-                <button
-                  type="button"
-                  className="btn btnSecondary btnSmall"
-                  onClick={() => void bootstrapCsrf()}
-                >
-                  Retry
-                </button>
+          {authConfig?.google_enabled && authConfig.password_enabled ? (
+            <div className={styles.divider} role="separator">
+              <span>or use the owner password</span>
+            </div>
+          ) : null}
+
+          {authConfig && !authConfig.password_enabled && !authConfig.google_enabled ? (
+            <div className="notice noticeDanger" role="alert">
+              <InfoIcon size={18} />
+              <span>No sign-in method is configured on this server.</span>
+            </div>
+          ) : null}
+
+          {authConfig?.password_enabled !== false ? (
+            <form onSubmit={onSubmit} className={styles.form}>
+              <div className="field">
+                <label className="fieldLabel" htmlFor="password">
+                  Password
+                </label>
+                <div className={styles.passwordWrap}>
+                  <input
+                    id="password"
+                    className={`input ${styles.passwordInput}`}
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    autoFocus
+                    enterKeyHint="go"
+                    placeholder="Your app password"
+                    aria-describedby="password-help"
+                    disabled={submitting || csrfState !== "ready"}
+                  />
+                  <button
+                    type="button"
+                    className={styles.reveal}
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <p id="password-help" className="helpText">
+                  Password and session stay on this server. Provider keys never reach the
+                  browser.
+                </p>
               </div>
-            ) : null}
 
-            <button
-              type="submit"
-              className="btn btnPrimary btnBlock"
-              disabled={submitting || csrfState !== "ready" || !password}
-            >
-              {submitting ? "Signing in…" : "Sign in"}
-            </button>
-          </form>
+              {error ? (
+                <div className="inlineError" role="alert">
+                  {error}
+                </div>
+              ) : null}
+
+              {csrfState === "loading" ? (
+                <p className="helpText" role="status">
+                  Securing this device…
+                </p>
+              ) : null}
+
+              {csrfState === "error" ? (
+                <div className="notice noticeDanger" role="alert">
+                  <InfoIcon size={18} />
+                  <span>{csrfMessage}</span>
+                  <button
+                    type="button"
+                    className="btn btnSecondary btnSmall"
+                    onClick={() => void bootstrapCsrf()}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : null}
+
+              <button
+                type="submit"
+                className="btn btnPrimary btnBlock"
+                disabled={submitting || csrfState !== "ready" || !password}
+              >
+                {submitting ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+          ) : null}
 
           <p className={styles.noSignup}>
-            No account creation, no social login. This deployment is meant for one
-            person.
+            {authConfig?.signup_open
+              ? "Access is limited to invited testers. Ask the owner to add your email."
+              : "Access is by invitation only. Ask the owner to add your email."}
           </p>
         </section>
 

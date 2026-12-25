@@ -139,6 +139,7 @@ def _save_results(
                     "source": grounded.get("source") or "none",
                     "source_id": grounded.get("source_id"),
                     "photo_ids": [],
+                    "helpings": float(grounded.get("helpings") or 1.0),
                     "eaten_fraction": computed["eaten_fraction"],
                     "evidence": grounded.get("evidence"),
                     "confidence": computed["confidence"],
@@ -251,6 +252,7 @@ async def run_pipeline(settings: Settings, *, meal_id: str, job_id: str) -> None
             computed["source_id"] = grounded.get("source_id")
             computed["source_label"] = grounded.get("source_label")
             computed["unit"] = grounded.get("unit")
+            computed["helpings"] = float(grounded.get("helpings") or 1.0)
             computed["is_user_corrected"] = False
 
         _save_results(

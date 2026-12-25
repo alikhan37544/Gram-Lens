@@ -17,9 +17,7 @@ import {
   InfoIcon,
   PlusIcon,
   RefreshIcon,
-  ScaleIcon,
   SparklesIcon,
-  TagIcon,
   TrashIcon,
   XIcon,
 } from "@/components/Icons";
@@ -33,11 +31,17 @@ import {
 } from "@/lib/api";
 import { clamp } from "@/lib/format";
 import { newId } from "@/lib/ids";
-import { providerLabel } from "@/lib/meal";
-import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, prepareImage } from "@/lib/image";
+import { MEAL_CATEGORIES, inferMealCategory, providerLabel } from "@/lib/meal";
+import {
+  MAX_PHOTO_BYTES,
+  MAX_PHOTO_MB,
+  maxPhotosForScaleMode,
+  prepareImage,
+} from "@/lib/image";
 import type {
   Job,
   KitchenwareItem,
+  MealCategory,
   PhotoRole,
   ScaleMode,
 } from "@/lib/types";
@@ -63,27 +67,38 @@ const SCALE_OPTIONS: { value: ScaleMode; label: string; hint: string }[] = [
 const STAGES = [
   {
     key: "reading",
-    label: "Reading photos",
-    detail: "Looking at the plate, scale, and any label.",
+    label: "Reading the photo",
+    detail: "Finding the dishes on the plate.",
   },
   {
     key: "matching",
-    label: "Matching food",
-    detail: "Checking your foods and the local nutrition database.",
+    label: "Matching foods",
+    detail: "Checking your foods and the local database.",
   },
   {
     key: "calculating",
-    label: "Calculating",
-    detail: "Grams, oil delta, and honest ranges.",
+    label: "Adding it up",
+    detail: "Portions, oil, and a range.",
   },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
-  top_down: "Top-down",
+  top_down: "Plate",
   angle_45: "45°",
   scale: "Scale",
   label: "Label",
+  leftover: "Leftovers",
+  other: "Other",
 };
+
+const EVIDENCE_ROLE_OPTIONS: { value: PhotoRole; label: string }[] = [
+  { value: "angle_45", label: "45° view" },
+  { value: "top_down", label: "Another plate" },
+  { value: "scale", label: "Scale" },
+  { value: "label", label: "Label" },
+  { value: "leftover", label: "Leftovers" },
+  { value: "other", label: "Other" },
+];
 
 function stageIndex(stage: string | undefined): number {
   switch (stage) {
@@ -102,8 +117,8 @@ export default function CapturePage() {
   const router = useRouter();
   const mainCameraRef = useRef<HTMLInputElement>(null);
   const mainGalleryRef = useRef<HTMLInputElement>(null);
-  const evidenceInputRef = useRef<HTMLInputElement>(null);
-  const pendingRoleRef = useRef<PhotoRole>("angle_45");
+  const evidenceCameraRef = useRef<HTMLInputElement>(null);
+  const evidenceGalleryRef = useRef<HTMLInputElement>(null);
   const previewUrls = useRef<Set<string>>(new Set());
   const idempotencyRef = useRef<{
     key: string;
@@ -113,6 +128,9 @@ export default function CapturePage() {
 
   const [mainPhoto, setMainPhoto] = useState<DraftPhoto | null>(null);
   const [evidence, setEvidence] = useState<DraftPhoto[]>([]);
+  const [evidenceRole, setEvidenceRole] = useState<PhotoRole>("angle_45");
+  const [mealCategory, setMealCategory] = useState<MealCategory | null>(null);
+  const [categoryTouched, setCategoryTouched] = useState(false);
   const [note, setNote] = useState("");
   const [scaleMode, setScaleMode] = useState<ScaleMode>("auto");
   const [manualWeights, setManualWeights] = useState([
@@ -136,6 +154,9 @@ export default function CapturePage() {
 
   const allPhotos = mainPhoto ? [mainPhoto, ...evidence] : evidence;
   const submitting = uploadStage !== "";
+  const photoLimit = maxPhotosForScaleMode();
+  const atPhotoLimit = allPhotos.length >= photoLimit;
+  const overPhotoLimit = allPhotos.length > photoLimit;
 
   useEffect(() => {
     const urls = previewUrls.current;
@@ -143,6 +164,13 @@ export default function CapturePage() {
       urls.forEach((url) => URL.revokeObjectURL(url));
       urls.clear();
     };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setMealCategory((current) => current ?? inferMealCategory());
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -190,7 +218,7 @@ export default function CapturePage() {
           idempotencyRef.current = null;
           setJobFailure(
             job.error?.message ||
-              "The analysis stopped before it could finish. Your draft is safe.",
+              "The analysis stopped before it could finish. Your photo and note are still here.",
           );
           return;
         }
@@ -205,7 +233,7 @@ export default function CapturePage() {
           );
           return;
         }
-        setJobNotice("Connection interrupted — retrying…");
+        setJobNotice("Connection dropped. Retrying…");
         timer = window.setTimeout(() => void tick(), 1500);
       }
     };
@@ -243,39 +271,86 @@ export default function CapturePage() {
     return null;
   };
 
-  const onMainFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const filesFrom = (event: ChangeEvent<HTMLInputElement>): File[] => {
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    const problem = validateFile(file);
-    if (problem) {
-      setFileError(problem);
-      return;
-    }
-    setFileError("");
-    if (mainPhoto) releasePreview(mainPhoto);
-    setMainPhoto(trackPreview(file, "top_down"));
+    return files;
   };
 
-  const onEvidenceFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const role = pendingRoleRef.current;
-    if (evidence.some((photo) => photo.role === role)) return;
-    const problem = validateFile(file);
+  /**
+   * Validate a batch against the per-meal limit and track a preview for each
+   * accepted file. Overflow and invalid files are reported once, not silently
+   * dropped.
+   */
+  const stageFiles = (
+    files: File[],
+    role: PhotoRole,
+    baseCount: number,
+  ): DraftPhoto[] => {
+    const messages: string[] = [];
+    const valid: File[] = [];
+    for (const file of files) {
+      const problem = validateFile(file);
+      if (problem) messages.push(problem);
+      else valid.push(file);
+    }
+    const limit = maxPhotosForScaleMode();
+    const accepted = valid.slice(0, Math.max(0, limit - baseCount));
+    if (accepted.length < valid.length) {
+      messages.push(`Up to ${limit} photos fit per meal; extra photos were skipped.`);
+    }
+    setFileError(messages[0] ?? "");
+    return accepted.map((file) => trackPreview(file, role));
+  };
+
+  // Main camera (single shot) or gallery multi-select. The first file is the
+  // top-down photo; any extras from the same selection become evidence.
+  const onMainFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = filesFrom(event);
+    if (files.length === 0) return;
+    const problem = validateFile(files[0]);
     if (problem) {
       setFileError(problem);
       return;
     }
-    setFileError("");
-    const draft = trackPreview(file, role);
-    setEvidence((current) => [...current, draft]);
+    const extras = stageFiles(files.slice(1), "other", 1 + evidence.length);
+    if (mainPhoto) releasePreview(mainPhoto);
+    setMainPhoto(trackPreview(files[0], "top_down"));
+    if (extras.length > 0) setEvidence((current) => [...current, ...extras]);
+  };
+
+  // Evidence camera (one per tap, repeatable) or gallery multi-select; all
+  // files in one batch take the selected role.
+  const onEvidenceFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = filesFrom(event);
+    if (files.length === 0) return;
+    const base = (mainPhoto ? 1 : 0) + evidence.length;
+    const staged = stageFiles(files, evidenceRole, base);
+    if (staged.length > 0) setEvidence((current) => [...current, ...staged]);
+  };
+
+  const setEvidencePhotoRole = (photo: DraftPhoto, role: PhotoRole) => {
+    setEvidence((current) =>
+      current.map((item) => (item.key === photo.key ? { ...item, role } : item)),
+    );
+  };
+
+  const makeMainPhoto = (photo: DraftPhoto) => {
+    if (!mainPhoto) return;
+    const previousMain = mainPhoto;
+    setMainPhoto({ ...photo, role: "top_down" });
+    setEvidence((current) =>
+      current.map((item) =>
+        item.key === photo.key ? { ...previousMain, role: "angle_45" } : item,
+      ),
+    );
   };
 
   const removeMain = () => {
     if (!mainPhoto) return;
     releasePreview(mainPhoto);
+    for (const photo of evidence) releasePreview(photo);
+    setEvidence([]);
     setMainPhoto(null);
   };
 
@@ -313,6 +388,8 @@ export default function CapturePage() {
   const draftFingerprint = () =>
     JSON.stringify({
       note: note.trim(),
+      mealCategory,
+      categoryTouched,
       scaleMode,
       kitchenware: [...selectedKitchenware].sort(),
       weights: manualWeights.map((row) => `${row.hint.trim()}:${row.grams.trim()}`),
@@ -327,6 +404,13 @@ export default function CapturePage() {
     if (submitting) return;
     if (allPhotos.length === 0) {
       setSubmitError("Add a top-down photo first, or try the demo meal.");
+      return;
+    }
+    const limit = maxPhotosForScaleMode();
+    if (allPhotos.length > limit) {
+      setSubmitError(
+        `Up to ${limit} photos per meal. Remove ${allPhotos.length - limit} to continue.`,
+      );
       return;
     }
 
@@ -384,6 +468,9 @@ export default function CapturePage() {
       const metadata = {
         note: note.trim(),
         eaten_at: submission.eatenAt,
+        ...(categoryTouched && mealCategory
+          ? { meal_category: mealCategory }
+          : {}),
         photos: prepared.map((photo, index) => ({
           photo_id: `p${index + 1}`,
           role: photo.role,
@@ -485,14 +572,14 @@ export default function CapturePage() {
     return (
       <div className={`${styles.page} fadeIn`}>
         <header className={styles.header}>
-          <p className="pageKicker">Step 2 of 2</p>
+          <p className="pageKicker">Analyzing</p>
           <h1 className="pageTitle">
-            {jobFailure ? "Analysis stopped" : "Analyzing your meal"}
+            {jobFailure ? "Analysis didn't finish" : "Reading your meal"}
           </h1>
           <p className="pageSubtitle">
             {jobFailure
-              ? "Nothing was saved. Your photos and details are still in this draft."
-              : "Keep this tab open. You can cancel and edit at any point."}
+              ? "Nothing was saved. Your photo and note are still here."
+              : "Keep this tab open. You can cancel to edit the draft."}
           </p>
         </header>
 
@@ -501,7 +588,7 @@ export default function CapturePage() {
             <span className={styles.failureIcon} aria-hidden="true">
               <AlertIcon size={26} />
             </span>
-            <h2>We couldn&apos;t finish this one</h2>
+            <h2>Couldn&apos;t finish this one</h2>
             <p>{jobFailure}</p>
             <button
               type="button"
@@ -515,8 +602,7 @@ export default function CapturePage() {
               Back to draft
             </button>
             <p className="tiny muted">
-              A retry may create a new analysis attempt. Your original draft is kept
-              locally until you leave this page.
+              Trying again starts a new analysis with the same photos.
             </p>
           </section>
         ) : (
@@ -586,8 +672,7 @@ export default function CapturePage() {
               ) : null}
 
               <p className={styles.progressHint}>
-                This usually takes 5–15 seconds. Analysis needs a connection and never
-                runs in the background.
+                Usually 5–15 seconds. Keep this tab open.
               </p>
             </section>
 
@@ -601,8 +686,7 @@ export default function CapturePage() {
               Cancel and edit draft
             </button>
             <p className={styles.cancelNote}>
-              The server may still finish the cancelled attempt, but nothing is saved to
-              your log until you review and save it.
+              Nothing is saved until you review it.
             </p>
           </>
         )}
@@ -614,7 +698,7 @@ export default function CapturePage() {
     <div className={`${styles.page} fadeIn`}>
       <header className={styles.header}>
         <h1 className="pageTitle">Log a meal</h1>
-        <p className="pageSubtitle">Top-down is enough.</p>
+        <p className="pageSubtitle">One photo of the plate is enough.</p>
       </header>
 
       {submitError ? (
@@ -646,7 +730,11 @@ export default function CapturePage() {
                 Photos
               </h2>
               <p className="helpText">
-                One photo. Add more only if you have them.
+                Top-down is enough. Add another plate, a 45° view, scale or label if you
+                have them.
+                {allPhotos.length > 0
+                  ? ` ${allPhotos.length}/${photoLimit} added.`
+                  : ""}
               </p>
             </div>
           </div>
@@ -658,23 +746,24 @@ export default function CapturePage() {
             capture="environment"
             className="srOnly"
             tabIndex={-1}
-            onChange={onMainFile}
+            onChange={onMainFiles}
             aria-label="Take a top-down meal photo"
           />
           <input
             ref={mainGalleryRef}
             type="file"
             accept="image/*"
+            multiple
             className="srOnly"
             tabIndex={-1}
-            onChange={onMainFile}
-            aria-label="Choose a top-down meal photo"
+            onChange={onMainFiles}
+            aria-label="Choose one or more meal photos"
           />
 
           {mainPhoto ? (
             <div className={styles.mainPreview}>
               <img src={mainPhoto.previewUrl} alt="Top-down meal preview" />
-              <span className={styles.previewBadge}>Top-down</span>
+              <span className={styles.previewBadge}>Main photo</span>
               <div className={styles.previewActions}>
                 <button
                   type="button"
@@ -699,10 +788,9 @@ export default function CapturePage() {
               <span className={styles.captureIcon} aria-hidden="true">
                 <CameraIcon size={30} />
               </span>
-              <p className={styles.captureTitle}>Start with the whole plate</p>
+              <p className={styles.captureTitle}>Take a photo of the plate</p>
               <p className="helpText">
-                Shoot from above with the plate fully in frame. Avoid glare and heavy
-                shadows.
+                Straight down, plate fully in frame. You can add more photos next.
               </p>
               <div className="btnRow" style={{ width: "100%", maxWidth: 340 }}>
                 <button
@@ -719,94 +807,298 @@ export default function CapturePage() {
                   onClick={() => mainGalleryRef.current?.click()}
                 >
                   <ImageIcon size={18} />
-                  Gallery
+                  Choose photos
                 </button>
               </div>
             </div>
           )}
 
-          <div className={styles.evidenceBlock}>
-            <div className={styles.evidenceHead}>
-              <div>
-                <h3 className={styles.evidenceTitle}>More evidence</h3>
-                <p className="helpText">Only if you have it.</p>
+          {mainPhoto ? (
+            <div className={styles.evidenceBlock}>
+              <input
+                ref={evidenceCameraRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="srOnly"
+                tabIndex={-1}
+                onChange={onEvidenceFiles}
+                aria-label="Take another meal photo"
+              />
+              <input
+                ref={evidenceGalleryRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="srOnly"
+                tabIndex={-1}
+                onChange={onEvidenceFiles}
+                aria-label="Choose more meal photos"
+              />
+
+              {evidence.length > 0 ? (
+                <ul className={styles.photoList}>
+                  {evidence.map((photo) => (
+                    <li key={photo.key} className={styles.photoItem}>
+                      <img src={photo.previewUrl} alt="" width={58} height={58} />
+                      <div className={styles.photoItemBody}>
+                        <select
+                          className="select"
+                          value={photo.role}
+                          onChange={(event) =>
+                            setEvidencePhotoRole(
+                              photo,
+                              event.target.value as PhotoRole,
+                            )
+                          }
+                          aria-label={`Photo type for ${photo.file.name}`}
+                        >
+                          {EVIDENCE_ROLE_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className={styles.tileLink}
+                          onClick={() => makeMainPhoto(photo)}
+                        >
+                          Make main photo
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="iconButton"
+                        onClick={() => removeEvidence(photo)}
+                        aria-label={`Remove ${ROLE_LABELS[photo.role] ?? photo.role} photo`}
+                      >
+                        <TrashIcon size={17} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <div className={styles.addPhotoRow}>
+                <label className="fieldLabel" htmlFor="photo-role">
+                  Add photos as
+                </label>
+                <select
+                  id="photo-role"
+                  className="select"
+                  value={evidenceRole}
+                  onChange={(event) =>
+                    setEvidenceRole(event.target.value as PhotoRole)
+                  }
+                >
+                  {EVIDENCE_ROLE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
               </div>
+              <div className={styles.addPhotoButtons}>
+                <button
+                  type="button"
+                  className="btn btnSecondary btnSmall"
+                  disabled={atPhotoLimit}
+                  onClick={() => evidenceCameraRef.current?.click()}
+                >
+                  <CameraIcon size={16} />
+                  Take photo
+                </button>
+                <button
+                  type="button"
+                  className="btn btnSecondary btnSmall"
+                  disabled={atPhotoLimit}
+                  onClick={() => evidenceGalleryRef.current?.click()}
+                >
+                  <ImageIcon size={16} />
+                  Choose photos
+                </button>
+              </div>
+
+              {overPhotoLimit ? (
+                <p className="inlineError" role="alert">
+                  Up to {photoLimit} photos per meal. Remove{" "}
+                  {allPhotos.length - photoLimit}.
+                </p>
+              ) : !atPhotoLimit && allPhotos.length >= photoLimit - 1 ? (
+                <p className="helpText" style={{ marginTop: 10 }}>
+                  One photo slot left.
+                </p>
+              ) : null}
             </div>
+          ) : null}
+        </section>
 
-            <input
-              ref={evidenceInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="srOnly"
-              tabIndex={-1}
-              onChange={onEvidenceFile}
-              aria-label="Take an evidence photo"
-            />
+        <section className={`card cardPad ${styles.detailsCard}`} aria-labelledby="details-heading">
+          <h2 id="details-heading" className={styles.sectionTitle}>
+            Meal details
+          </h2>
 
-            <div className={styles.evidenceAddRow}>
-              <button
-                type="button"
-                className="chip"
-                disabled={evidence.some((photo) => photo.role === "angle_45")}
-                onClick={() => {
-                  pendingRoleRef.current = "angle_45";
-                  evidenceInputRef.current?.click();
-                }}
-              >
-                <CameraIcon size={15} />
-                45° angle
-              </button>
-              <button
-                type="button"
-                className="chip"
-                disabled={evidence.some((photo) => photo.role === "scale")}
-                onClick={() => {
-                  pendingRoleRef.current = "scale";
-                  evidenceInputRef.current?.click();
-                }}
-              >
-                <ScaleIcon size={15} />
-                Scale LCD
-              </button>
-              <button
-                type="button"
-                className="chip"
-                disabled={evidence.some((photo) => photo.role === "label")}
-                onClick={() => {
-                  pendingRoleRef.current = "label";
-                  evidenceInputRef.current?.click();
-                }}
-              >
-                <TagIcon size={15} />
-                Nutrition label
-              </button>
+          <div className="field" style={{ marginTop: 16 }}>
+            <span className="fieldLabel">Meal</span>
+            <div
+              className="chipRow"
+              role="radiogroup"
+              aria-label="Meal category"
+              style={{ marginTop: 7 }}
+            >
+              {MEAL_CATEGORIES.map((category) => (
+                <button
+                  key={category.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mealCategory === category.value}
+                  className="chip"
+                  onClick={() => {
+                    setMealCategory(category.value);
+                    setCategoryTouched(true);
+                  }}
+                >
+                  {category.label}
+                </button>
+              ))}
             </div>
-
-            {evidence.length > 0 ? (
-              <ul className={styles.evidenceList}>
-                {evidence.map((photo) => (
-                  <li key={photo.key} className={styles.evidenceItem}>
-                    <img src={photo.previewUrl} alt="" width={54} height={54} />
-                    <span className={styles.evidenceMeta}>
-                      <span className={styles.evidenceRole}>
-                        {ROLE_LABELS[photo.role] ?? photo.role}
-                      </span>
-                      <span className="tiny muted">{photo.file.name}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="iconButton"
-                      onClick={() => removeEvidence(photo)}
-                      aria-label={`Remove ${ROLE_LABELS[photo.role] ?? photo.role} photo`}
-                    >
-                      <TrashIcon size={17} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </div>
+
+          <div className="field" style={{ marginTop: 16 }}>
+            <label className="fieldLabel" htmlFor="meal-note">
+              Note <span className="muted tiny">optional</span>
+            </label>
+            <textarea
+              id="meal-note"
+              className="textarea"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              maxLength={500}
+              placeholder="2 helpings of dal, 1 bowl rice, less oil"
+              rows={2}
+            />
+            <div className="spread">
+              <p className="helpText">Dish names, helpings, or how it was cooked.</p>
+              <span className="tiny muted">{note.length}/500</span>
+            </div>
+          </div>
+
+          <details className={styles.portionDetails}>
+            <summary className={styles.portionSummary}>
+              <span>Portions and scale</span>
+              <span className="tiny muted">weights, cookware</span>
+            </summary>
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.legend}>Scale</legend>
+              <div className="chipRow" role="radiogroup" aria-label="Scale mode">
+                {SCALE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={scaleMode === option.value}
+                    className="chip"
+                    onClick={() => setScaleMode(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="helpText">
+                {scaleMode === "auto"
+                  ? "Uses a scale if one is in the photo."
+                  : scaleMode === "manual"
+                    ? "Type the weights you measured."
+                    : scaleMode === "cumulative"
+                      ? "Readings are running totals."
+                      : scaleMode === "direct"
+                        ? "Each reading is one item."
+                        : "Estimates portions from the photo."}
+              </p>
+
+              {scaleMode === "manual" ? (
+                <div className={styles.weights}>
+                  {manualWeights.map((row, index) => (
+                    <div key={index} className={styles.weightRow}>
+                      <input
+                        className="input"
+                        value={row.hint}
+                        onChange={(event) =>
+                          updateWeight(index, "hint", event.target.value)
+                        }
+                        placeholder={`Dish ${index + 1} (e.g. dal)`}
+                        aria-label={`Dish hint for weight ${index + 1}`}
+                      />
+                      <div className={styles.weightInputWrap}>
+                        <input
+                          className={`input ${styles.weightInput}`}
+                          value={row.grams}
+                          onChange={(event) =>
+                            updateWeight(index, "grams", event.target.value)
+                          }
+                          inputMode="decimal"
+                          type="number"
+                          min="1"
+                          max="5000"
+                          step="1"
+                          placeholder="g"
+                          aria-label={`Grams for weight ${index + 1}`}
+                        />
+                        <span className={styles.weightUnit}>g</span>
+                      </div>
+                      {manualWeights.length > 1 ? (
+                        <button
+                          type="button"
+                          className="iconButton"
+                          onClick={() => removeWeightRow(index)}
+                          aria-label={`Remove weight ${index + 1}`}
+                        >
+                          <TrashIcon size={17} />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btnGhost btnSmall"
+                    onClick={addWeightRow}
+                    disabled={manualWeights.length >= 4}
+                  >
+                    <PlusIcon size={16} />
+                    Add another weight
+                  </button>
+                </div>
+              ) : null}
+            </fieldset>
+
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.legend}>Cookware</legend>
+              {kitchenware.length > 0 ? (
+                <>
+                  <div className="chipRow">
+                    {kitchenware.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="chip"
+                        aria-pressed={selectedKitchenware.includes(item.id)}
+                        onClick={() => toggleKitchenware(item.id)}
+                      >
+                        <span className="chipDot" aria-hidden="true" />
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="helpText">Pick what&apos;s in the photo.</p>
+                </>
+              ) : (
+                <p className="helpText">
+                  {kitchenwareError || "Portions will be estimated from the photo."}
+                </p>
+              )}
+            </fieldset>
+          </details>
         </section>
 
         <div className={styles.submitBlock}>
@@ -816,8 +1108,8 @@ export default function CapturePage() {
                 <SparklesIcon size={18} />
                 <span>
                   {uploadStage === "preparing"
-                    ? `Preparing ${allPhotos.length} photo${allPhotos.length === 1 ? "" : "s"} for upload…`
-                    : "Uploading to your server…"}
+                    ? `Preparing ${allPhotos.length} photo${allPhotos.length === 1 ? "" : "s"}…`
+                    : "Uploading…"}
                 </span>
               </div>
               <div className={styles.uploadTrack} aria-hidden="true">
@@ -842,154 +1134,10 @@ export default function CapturePage() {
                   : "Analyze photo"}
           </button>
           <p className={styles.submitNote}>
-            Compressed and location-stripped. Nothing is saved until you review it.{" "}
-            <Link href="/privacy">Privacy</Link>
+            Photos are resized and location data removed. Nothing is saved until you
+            review it. <Link href="/privacy">Privacy</Link>
           </p>
         </div>
-
-        <section className={`card cardPad ${styles.detailsCard}`} aria-labelledby="details-heading">
-          <h2 id="details-heading" className={styles.sectionTitle}>
-            What&apos;s on the plate?
-          </h2>
-
-          <div className="field" style={{ marginTop: 16 }}>
-            <label className="fieldLabel" htmlFor="meal-note">
-              Note <span className="muted tiny">optional</span>
-            </label>
-            <textarea
-              id="meal-note"
-              className="textarea"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={500}
-              placeholder="Maa's dal, 1 katori; 2 rotis; less oil"
-              rows={2}
-            />
-            <div className="spread">
-              <p className="helpText">Portions, brand, or cooking style help.</p>
-              <span className="tiny muted">{note.length}/500</span>
-            </div>
-          </div>
-
-          <details className={styles.portionDetails}>
-            <summary className={styles.portionSummary}>
-              <span>Portion help</span>
-              <span className="tiny muted">scale, weights, katori</span>
-            </summary>
-            <fieldset className={styles.fieldset}>
-              <legend className={styles.legend}>Scale mode</legend>
-            <div className="chipRow" role="radiogroup" aria-label="Scale mode">
-              {SCALE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={scaleMode === option.value}
-                  className="chip"
-                  onClick={() => setScaleMode(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-              <p className="helpText">
-                {scaleMode === "auto"
-                  ? "Use a scale if one is visible; otherwise katori and plate presets."
-                  : scaleMode === "manual"
-                    ? "Type the weights you measured."
-                    : scaleMode === "cumulative"
-                      ? "Readings are totals after each item is added."
-                      : scaleMode === "direct"
-                        ? "Each reading is the weight of one item."
-                        : "No scale — use katori, bowl, plate, and roti presets."}
-              </p>
-
-            {scaleMode === "manual" ? (
-              <div className={styles.weights}>
-                {manualWeights.map((row, index) => (
-                  <div key={index} className={styles.weightRow}>
-                    <input
-                      className="input"
-                      value={row.hint}
-                      onChange={(event) =>
-                        updateWeight(index, "hint", event.target.value)
-                      }
-                      placeholder={`Dish ${index + 1} (e.g. dal)`}
-                      aria-label={`Dish hint for weight ${index + 1}`}
-                    />
-                    <div className={styles.weightInputWrap}>
-                      <input
-                        className={`input ${styles.weightInput}`}
-                        value={row.grams}
-                        onChange={(event) =>
-                          updateWeight(index, "grams", event.target.value)
-                        }
-                        inputMode="decimal"
-                        type="number"
-                        min="1"
-                        max="5000"
-                        step="1"
-                        placeholder="g"
-                        aria-label={`Grams for weight ${index + 1}`}
-                      />
-                      <span className={styles.weightUnit}>g</span>
-                    </div>
-                    {manualWeights.length > 1 ? (
-                      <button
-                        type="button"
-                        className="iconButton"
-                        onClick={() => removeWeightRow(index)}
-                        aria-label={`Remove weight ${index + 1}`}
-                      >
-                        <TrashIcon size={17} />
-                      </button>
-                    ) : null}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className="btn btnGhost btnSmall"
-                  onClick={addWeightRow}
-                  disabled={manualWeights.length >= 4}
-                >
-                  <PlusIcon size={16} />
-                  Add another weight
-                </button>
-              </div>
-            ) : null}
-            </fieldset>
-
-            <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>What did you use?</legend>
-            {kitchenware.length > 0 ? (
-              <>
-                <div className="chipRow">
-                  {kitchenware.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="chip"
-                      aria-pressed={selectedKitchenware.includes(item.id)}
-                      onClick={() => toggleKitchenware(item.id)}
-                    >
-                      <span className="chipDot" aria-hidden="true" />
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="helpText">
-                  Select only the vessels in this photo.
-                </p>
-              </>
-            ) : (
-              <p className="helpText">
-                {kitchenwareError ||
-                  "No kitchenware presets yet. The analysis will fall back to visual portions."}
-              </p>
-            )}
-            </fieldset>
-          </details>
-        </section>
 
         {process.env.NEXT_PUBLIC_DEV_TOOLS === "1" && allPhotos.length === 0 ? (
           <section className={`card ${styles.demoCard}`} aria-labelledby="demo-heading">

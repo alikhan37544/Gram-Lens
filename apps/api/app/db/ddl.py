@@ -6,7 +6,7 @@ addition required by the build contract for idempotency payload comparison.
 
 from __future__ import annotations
 
-APP_SCHEMA_VERSION = "1"
+APP_SCHEMA_VERSION = "4"
 
 CREATE_APP_META = """
 CREATE TABLE IF NOT EXISTS app_meta (
@@ -15,15 +15,33 @@ CREATE TABLE IF NOT EXISTS app_meta (
 )
 """
 
+# `password_hash` stays NOT NULL for a simple, FK-safe migration. OAuth-only
+# accounts store an empty string; `verify_password` already rejects empty input,
+# so they can never authenticate with a password. `role` is the user *scope*
+# (owner | member | viewer); `status` lets the owner disable one tester without
+# deleting their data.
 CREATE_USERS = """
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
-  created_at TEXT NOT NULL
+  role TEXT NOT NULL DEFAULT 'member',
+  status TEXT NOT NULL DEFAULT 'active',
+  auth_provider TEXT NOT NULL DEFAULT 'password',
+  google_sub TEXT,
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
 )
 """
+
+# Partial index: many password-only users have google_sub = NULL, and SQLite
+# treats NULLs as distinct in a normal UNIQUE index anyway; the partial form
+# keeps the intent explicit.
+CREATE_USERS_GOOGLE_SUB_INDEX = (
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub "
+    "ON users(google_sub) WHERE google_sub IS NOT NULL"
+)
 
 CREATE_REVOKED_SESSIONS = """
 CREATE TABLE IF NOT EXISTS revoked_sessions (
@@ -80,6 +98,7 @@ CREATE TABLE IF NOT EXISTS meals (
   eaten_at TEXT NOT NULL,
   local_date TEXT NOT NULL,
   title TEXT,
+  meal_category TEXT NOT NULL DEFAULT 'snack',
   note TEXT,
   status TEXT NOT NULL DEFAULT 'draft',
   scale_mode TEXT NOT NULL DEFAULT 'auto',
@@ -149,6 +168,7 @@ CREATE TABLE IF NOT EXISTS meal_items (
   label_id TEXT,
   scale_reading_id TEXT,
   photo_ids_json TEXT NOT NULL DEFAULT '[]',
+  helpings REAL NOT NULL DEFAULT 1.0,
   eaten_fraction REAL NOT NULL DEFAULT 1.0,
   evidence TEXT,
   confidence REAL,
@@ -218,6 +238,7 @@ CREATE TABLE IF NOT EXISTS personal_foods (
   per_100g_json TEXT NOT NULL,
   portion_json TEXT,
   source TEXT NOT NULL,
+  source_url TEXT,
   use_count INTEGER NOT NULL DEFAULT 0,
   last_used_at TEXT,
   updated_at TEXT NOT NULL,
@@ -252,6 +273,26 @@ CREATE_CORRECTIONS_MEAL_INDEX = (
     "CREATE INDEX IF NOT EXISTS idx_corrections_meal ON corrections(meal_id)"
 )
 
+# Device-link sign-in (ADR-023): the Android client has no cookie jar and no
+# deep links, so it opens a browser, the user approves a short code, and the
+# app polls for a session. Only the hash of the secret device code is stored;
+# the short user code is human-typed and single-use.
+CREATE_DEVICE_AUTH_CODES = """
+CREATE TABLE IF NOT EXISTS device_auth_codes (
+  device_code_hash TEXT PRIMARY KEY,
+  user_code TEXT NOT NULL UNIQUE,
+  user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  approved_at TEXT
+)
+"""
+
+CREATE_DEVICE_AUTH_USER_CODE_INDEX = (
+    "CREATE INDEX IF NOT EXISTS idx_device_auth_user_code ON device_auth_codes(user_code)"
+)
+
 CREATE_JOBS = """
 CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY,
@@ -278,6 +319,7 @@ CREATE_JOBS_STATUS_INDEX = "CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(s
 DDL_STATEMENTS: list[str] = [
     CREATE_APP_META,
     CREATE_USERS,
+    CREATE_USERS_GOOGLE_SUB_INDEX,
     CREATE_REVOKED_SESSIONS,
     CREATE_USER_PROFILES,
     CREATE_KITCHENWARE,
@@ -297,14 +339,16 @@ DDL_STATEMENTS: list[str] = [
     CREATE_FOOD_ALIASES,
     CREATE_CORRECTIONS,
     CREATE_CORRECTIONS_MEAL_INDEX,
+    CREATE_DEVICE_AUTH_CODES,
+    CREATE_DEVICE_AUTH_USER_CODE_INDEX,
     CREATE_JOBS,
     CREATE_JOBS_STATUS_INDEX,
 ]
 
 DROP_STATEMENTS: list[str] = [
+    "DROP TABLE IF EXISTS device_auth_codes",
     "DROP TABLE IF EXISTS jobs",
-    "DROP TABLE IF EXISTS corrections",
-    "DROP TABLE IF EXISTS food_aliases",
+    "DROP TABLE IF EXISTS corrections",    "DROP TABLE IF EXISTS food_aliases",
     "DROP TABLE IF EXISTS personal_foods",
     "DROP TABLE IF EXISTS grounding_traces",
     "DROP TABLE IF EXISTS llm_calls",

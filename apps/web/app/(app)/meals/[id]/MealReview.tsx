@@ -12,7 +12,6 @@ import { ConfidenceBadge } from "@/components/ConfidenceBadge";
 import { Disclaimer } from "@/components/Disclaimer";
 import { FoodSearchSheet } from "@/components/FoodSearchSheet";
 import {
-  AlertIcon,
   CheckIcon,
   ChevronLeftIcon,
   ClockIcon,
@@ -22,6 +21,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  SpeakerIcon,
   SparklesIcon,
   TrashIcon,
 } from "@/components/Icons";
@@ -55,8 +55,11 @@ import {
   roundKcal,
 } from "@/lib/format";
 import {
+  MEAL_CATEGORIES,
   flagLabel,
   isLabelLikeSource,
+  mealCategoryFrom,
+  mealCategoryLabel,
   oilDeltaGrams,
   oilLevelFrom,
   providerLabel,
@@ -66,6 +69,7 @@ import type {
   Ambiguity,
   FoodSearchItem,
   Meal,
+  MealCategory,
   MealItemPatch,
   MealTotals,
   OilLevel,
@@ -84,6 +88,7 @@ interface EditableItem {
   name: string;
   brand: string | null;
   grams: number;
+  helpings: number;
   eatenFraction: number;
   per100g: Per100g | null;
   baseKcal: number;
@@ -94,6 +99,7 @@ interface EditableItem {
   baseEffectiveGrams: number;
   baseOilDeltaG: number;
   baseGrams: number;
+  baseHelpings: number;
   baseFraction: number;
   gramsRange: [number, number] | null;
   source: string | null;
@@ -130,6 +136,35 @@ const FRACTIONS = [
   { value: 1, label: "All" },
 ];
 
+const HELPING_CHOICES = [1, 1.5, 2, 3];
+
+function helpingsText(value: number): string {
+  const safe = Math.max(0.25, value || 1);
+  const number = Number.isInteger(safe) ? String(safe) : String(Number(safe.toFixed(1)));
+  return `${number} ${safe <= 1 ? "helping" : "helpings"}`;
+}
+
+function summaryFromItems(items: EditableItem[]): string {
+  const parts: string[] = [];
+  for (const item of items) {
+    if (item.removed) continue;
+    const name = item.name.trim();
+    if (!name) continue;
+    parts.push(
+      Math.abs(item.helpings - 1) > 0.05
+        ? `${helpingsText(item.helpings)} of ${name}`
+        : name,
+    );
+  }
+  if (parts.length === 0) return "";
+  if (parts.length > 6) {
+    return `${parts.slice(0, 5).join(", ")} and ${parts.length - 5} more`;
+  }
+  if (parts.length === 1) return parts[0];
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
 function toEditableItems(meal: Meal): EditableItem[] {
   return meal.items.map((item, index) => ({
     key: item.id || `item-${index}`,
@@ -138,6 +173,8 @@ function toEditableItems(meal: Meal): EditableItem[] {
     name: item.name,
     brand: item.brand ?? null,
     grams: Number.isFinite(item.grams) ? item.grams : 0,
+    helpings:
+      typeof item.helpings === "number" && item.helpings > 0 ? item.helpings : 1,
     eatenFraction: clamp(item.eaten_fraction ?? 1, 0, 1),
     per100g: item.per_100g ?? null,
     baseKcal: item.kcal ?? 0,
@@ -151,6 +188,8 @@ function toEditableItems(meal: Meal): EditableItem[] {
         : 0,
     baseOilDeltaG: item.oil_delta_g ?? 0,
     baseGrams: item.grams,
+    baseHelpings:
+      typeof item.helpings === "number" && item.helpings > 0 ? item.helpings : 1,
     baseFraction: item.eaten_fraction ?? 1,
     gramsRange: item.grams_range ?? null,
     source: item.source ?? null,
@@ -225,7 +264,7 @@ function ambiguityText(ambiguity: Ambiguity): string {
   const question =
     typeof ambiguity.question === "string" ? ambiguity.question : null;
   const message = typeof ambiguity.message === "string" ? ambiguity.message : null;
-  const base = question || message || "The model was uncertain about part of this meal.";
+  const base = question || message || "Double-check this part of the meal.";
   if (Array.isArray(ambiguity.options) && ambiguity.options.length > 0) {
     return `${base} Options: ${ambiguity.options.join(", ")}.`;
   }
@@ -249,7 +288,10 @@ export function MealReview({ mealId }: { mealId: string }) {
   const [meal, setMeal] = useState<Meal | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [items, setItems] = useState<EditableItem[]>([]);
+  const [mealCategory, setMealCategory] = useState<MealCategory>("lunch");
   const [oilLevel, setOilLevel] = useState<OilLevel>("standard");
+  const [speaking, setSpeaking] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
   const [note, setNote] = useState("");
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -277,6 +319,7 @@ export function MealReview({ mealId }: { mealId: string }) {
           const loaded = mealResult.value;
           setMeal(loaded);
           setItems(toEditableItems(loaded));
+          setMealCategory(mealCategoryFrom(loaded.meal_category, loaded.eaten_at));
           setOilLevel(oilLevelFrom(loaded.oil_level));
           setNote(loaded.note ?? "");
           setDirty(false);
@@ -302,10 +345,24 @@ export function MealReview({ mealId }: { mealId: string }) {
   const applyMeal = (next: Meal) => {
     setMeal(next);
     setItems(toEditableItems(next));
+    setMealCategory(mealCategoryFrom(next.meal_category, next.eaten_at));
     setOilLevel(oilLevelFrom(next.oil_level));
     setNote(next.note ?? "");
     setDirty(false);
   };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setCanSpeak(
+        "speechSynthesis" in window &&
+          typeof SpeechSynthesisUtterance !== "undefined",
+      );
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, []);
 
   const refreshProcessing = async () => {
     setChecking(true);
@@ -363,6 +420,16 @@ export function MealReview({ mealId }: { mealId: string }) {
     updateItem(item.key, { grams: Math.round(grams * 10) / 10 });
   };
 
+  const setHelpings = (item: EditableItem, nextHelpings: number) => {
+    const current = item.helpings > 0 ? item.helpings : 1;
+    const next = clamp(nextHelpings, 0.25, 20);
+    const perHelping = item.grams / current;
+    updateItem(item.key, {
+      helpings: next,
+      grams: Math.round(perHelping * next * 10) / 10,
+    });
+  };
+
   const toggleRemove = (item: EditableItem) => {
     if (item.isNew) {
       setItems((current) => current.filter((row) => row.key !== item.key));
@@ -385,6 +452,7 @@ export function MealReview({ mealId }: { mealId: string }) {
         name: food.name,
         brand: null,
         grams,
+        helpings: 1,
         eatenFraction: 1,
         per100g,
         baseKcal: per100g ? per100g.energy_kcal * factor : 0,
@@ -400,6 +468,7 @@ export function MealReview({ mealId }: { mealId: string }) {
         baseEffectiveGrams: grams,
         baseOilDeltaG: 0,
         baseGrams: grams,
+        baseHelpings: 1,
         baseFraction: 1,
         gramsRange: null,
         source: food.source ?? null,
@@ -533,6 +602,37 @@ export function MealReview({ mealId }: { mealId: string }) {
   const displayRange = dirty ? previewRange : (meal?.totals_range?.kcal ?? previewRange);
   const units: Units = profile?.units === "imperial" ? "imperial" : "metric";
   const hideCalories = useHideCalories(Boolean(profile), profile?.hide_calories);
+  const liveSummary = useMemo(() => summaryFromItems(items), [items]);
+  const verbalSummary =
+    (dirty ? liveSummary : meal?.summary?.trim() || liveSummary) ||
+    meal?.title ||
+    "Meal";
+
+  const readSummary = () => {
+    if (!canSpeak || !meal) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const pieces = [mealCategoryLabel(mealCategory), verbalSummary].filter(Boolean);
+    let text = `${pieces.join(". ")}.`;
+    if (!hideCalories) {
+      text += ` About ${formatNumber(roundKcal(displayTotals.kcal))} calories`;
+      if (displayRange && displayRange[1] > displayRange[0]) {
+        text += `, likely ${formatKcalRange(displayRange).replace("kcal", "calories")}`;
+      }
+      text += ".";
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    utterance.rate = 0.98;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    setSpeaking(true);
+  };
 
   const originalOilGrams = oilDeltaGrams(meal?.items ?? []);
   const activeItems = items.filter((item) => !item.removed);
@@ -576,6 +676,7 @@ export function MealReview({ mealId }: { mealId: string }) {
               id: "new",
               name: item.name,
               grams: Math.max(1, Math.round(item.grams * 10) / 10),
+              helpings: item.helpings,
               eaten_fraction: clamp(item.eatenFraction, 0, 1),
               ...(item.foodId ? { food_id: item.foodId } : {}),
             },
@@ -587,9 +688,24 @@ export function MealReview({ mealId }: { mealId: string }) {
         // field it receives, so unchanged fields must stay out of the request.
         const patch: MealItemPatch = { id: item.serverId };
         let changed = false;
+        const helpingsChanged = Math.abs(item.helpings - item.baseHelpings) > 0.001;
         if (Math.abs(item.grams - item.baseGrams) > 0.05) {
           patch.grams = Math.max(1, Math.round(item.grams * 10) / 10);
           changed = true;
+        }
+        if (helpingsChanged) {
+          patch.helpings = item.helpings;
+          changed = true;
+          const expected =
+            item.baseGrams * (item.helpings / Math.max(item.baseHelpings, 0.25));
+          if (Math.abs(item.grams - expected) <= Math.max(0.75, expected * 0.01)) {
+            // Let the server scale grams and the original range together.
+            delete patch.grams;
+          } else if (patch.grams === undefined) {
+            // Grams were edited to a non-proportional total (even if they went
+            // back to the original value); send the explicit total.
+            patch.grams = Math.max(1, Math.round(item.grams * 10) / 10);
+          }
         }
         if (Math.abs(item.eatenFraction - item.baseFraction) > 0.0005) {
           patch.eaten_fraction = clamp(item.eatenFraction, 0, 1);
@@ -604,16 +720,14 @@ export function MealReview({ mealId }: { mealId: string }) {
 
       await patchMeal(meal.id, {
         oil_level: oilLevel,
+        meal_category: mealCategory,
         note: note.trim(),
         status: "saved",
         items: itemPatches,
       });
 
       try {
-        window.sessionStorage.setItem(
-          FLASH_STORAGE_KEY,
-          "Meal saved. One meal is data, not a verdict.",
-        );
+        window.sessionStorage.setItem(FLASH_STORAGE_KEY, "Meal saved.");
       } catch {
         // Storage may be disabled; navigation still works.
       }
@@ -634,10 +748,7 @@ export function MealReview({ mealId }: { mealId: string }) {
     try {
       const copy = await repeatMeal(meal.id);
       try {
-        window.sessionStorage.setItem(
-          FLASH_STORAGE_KEY,
-          "Logged again. Edit today's copy if the portion was different.",
-        );
+        window.sessionStorage.setItem(FLASH_STORAGE_KEY, "Logged again.");
       } catch {
         // Storage may be disabled; navigation still works.
       }
@@ -866,21 +977,50 @@ export function MealReview({ mealId }: { mealId: string }) {
             {activeItemCount} {activeItemCount === 1 ? "item" : "items"}
           </span>
         </div>
-        <div className={styles.provenance}>
-          <span className="badge badgeNeutral" title={meal.model ?? undefined}>
-            {providerLabel(meal.provider)}
-          </span>
-          {meal.fallback_used ? (
-            <span className="badge badgeAccent">Fallback used</span>
-          ) : null}
-          <ConfidenceBadge confidence={meal.confidence} />
+        <div
+          className={`chipRow ${styles.categoryRow}`}
+          role="radiogroup"
+          aria-label="Meal category"
+        >
+          {MEAL_CATEGORIES.map((category) => (
+            <button
+              key={category.value}
+              type="button"
+              role="radio"
+              aria-checked={mealCategory === category.value}
+              className="chip"
+              onClick={() => {
+                setMealCategory(category.value);
+                markDirty();
+              }}
+            >
+              {category.label}
+            </button>
+          ))}
         </div>
       </header>
 
       <section className={`card ${styles.summaryCard}`} aria-labelledby="meal-total">
+        <div className={styles.summaryHead}>
+          <p className={styles.verbalSummary}>{verbalSummary}</p>
+          {canSpeak ? (
+            <button
+              type="button"
+              className={styles.listenButton}
+              onClick={readSummary}
+              aria-pressed={speaking}
+              aria-label={speaking ? "Stop reading summary" : "Read summary aloud"}
+            >
+              <SpeakerIcon size={16} />
+              {speaking ? "Stop" : "Listen"}
+            </button>
+          ) : null}
+        </div>
         <div className={styles.summaryTop}>
           <div>
-            <p className="kicker">Estimated total</p>
+            <p className="kicker">
+              {mealCategoryLabel(mealCategory) || "Meal"} · estimated total
+            </p>
             <div className={styles.totalLine} id="meal-total">
               {hideCalories ? (
                 <>
@@ -898,8 +1038,8 @@ export function MealReview({ mealId }: { mealId: string }) {
             </div>
             {!hideCalories && displayRange ? (
               <p className={styles.totalRange}>
-                Range {formatKcalRange(displayRange)}
-                {dirty ? " · approx. preview" : ""}
+                Likely {formatKcalRange(displayRange)}
+                {dirty ? " · preview" : ""}
               </p>
             ) : null}
             {hideCalories ? (
@@ -914,18 +1054,11 @@ export function MealReview({ mealId }: { mealId: string }) {
         <div className={styles.macroPanel}>
           <MacroBars totals={displayTotals} />
         </div>
-        {dirty ? (
-          <p className={styles.approxNote}>
-            <InfoIcon size={14} />
-            Approximate preview. The server recalculates grams, oil, and ranges when you
-            save.
-          </p>
-        ) : null}
         {!dirty && meal.status === "saved" ? (
           <>
             <p className={styles.savedRow}>
               <CheckIcon size={16} />
-              <span>Saved. All changes are stored.</span>
+              <span>Saved.</span>
             </p>
             <button
               type="button"
@@ -948,9 +1081,9 @@ export function MealReview({ mealId }: { mealId: string }) {
       <section className={`card ${styles.oilCard}`} aria-labelledby="oil-heading">
         <div className={styles.oilHead}>
           <div>
-            <p className="kicker">Dish level</p>
+            <p className="kicker">Cooking</p>
             <h2 id="oil-heading" className={styles.sectionTitle}>
-              Oil &amp; richness
+              Oil and richness
             </h2>
           </div>
           <span className="badge badgeBrand">{oilLevelLabel(oilLevel)}</span>
@@ -991,47 +1124,33 @@ export function MealReview({ mealId }: { mealId: string }) {
 
         <p className="helpText">
           {allLabelItems
-            ? "This meal is label-based, so oil is already included. The toggle is disabled to avoid double counting."
-            : "Oil is a dish-level delta over the recipe baseline. Changing the level recalculates this number when you save."}
+            ? "This meal comes from labels, so oil is already counted."
+            : "Pick the closest cooking style. Extra oil is added when you save."}
         </p>
         {meal.items.some((item) => isLabelLikeSource(item.source)) && !allLabelItems ? (
-          <p className="helpText">
-            Label items are not oil-adjusted; the app will not add oil twice.
-          </p>
+          <p className="helpText">Label items keep their own values.</p>
         ) : null}
       </section>
 
-      {(meal.warnings ?? []).length > 0 || unresolvedItems.length > 0 ? (
-        <section className={styles.notices} aria-label="Warnings">
-          {unresolvedItems.length > 0 ? (
-            <div className="notice noticeWarning">
-              <AlertIcon size={18} />
-              <span>
-                {unresolvedItems.length}{" "}
-                {unresolvedItems.length === 1 ? "item needs" : "items need"} a food
-                match. You can still save; unmatched items count as 0 kcal until
-                matched.
-              </span>
-            </div>
-          ) : null}
-          {(meal.warnings ?? []).map((warning, index) => (
-            <div className="notice noticeWarning" key={`warning-${index}`}>
-              <AlertIcon size={18} />
-              <span>{warning}</span>
-            </div>
-          ))}
-        </section>
+      {unresolvedItems.length > 0 ? (
+        <p className={styles.softNote}>
+          <InfoIcon size={15} />
+          <span>
+            {unresolvedItems.length === 1
+              ? "One item needs a food match. You can still save it."
+              : `${unresolvedItems.length} items need a food match. You can still save them.`}
+          </span>
+        </p>
       ) : null}
-
       {(meal.ambiguities ?? []).length > 0 ? (
-        <section className={styles.notices} aria-label="Questions to review">
+        <div className={styles.softNotes}>
           {(meal.ambiguities ?? []).map((ambiguity, index) => (
-            <div className="notice" key={`ambiguity-${index}`}>
-              <InfoIcon size={18} />
+            <p className={styles.softNote} key={`ambiguity-${index}`}>
+              <InfoIcon size={15} />
               <span>{ambiguityText(ambiguity)}</span>
-            </div>
+            </p>
           ))}
-        </section>
+        </div>
       ) : null}
 
       <section className={styles.itemsSection} aria-labelledby="items-heading">
@@ -1040,7 +1159,7 @@ export function MealReview({ mealId }: { mealId: string }) {
             <h2 id="items-heading" className="sectionTitle">
               Items
             </h2>
-            <p className="helpText">Uncertain items are shown first.</p>
+            <p className="helpText">Rough guesses are shown first.</p>
           </div>
           <button
             type="button"
@@ -1138,13 +1257,9 @@ export function MealReview({ mealId }: { mealId: string }) {
                   ) : (
                     <>
                       {unresolved ? (
-                        <div className="notice noticeWarning">
-                          <AlertIcon size={17} />
-                          <span>
-                            No trusted food record matched. Search to add nutrition, or
-                            leave it at 0 kcal.
-                          </span>
-                        </div>
+                        <p className={styles.unresolvedNote}>
+                          No food match yet. Use “Find food” below, or remove this item.
+                        </p>
                       ) : (
                         <div className={styles.itemNumbers}>
                           <div className={styles.itemKcal}>
@@ -1255,13 +1370,47 @@ export function MealReview({ mealId }: { mealId: string }) {
                             <span>{units === "imperial" ? "oz" : "g"}</span>
                           </div>
                         </div>
+                        <div className={styles.helpingsRow}>
+                          <div>
+                            <span className={styles.fractionLabel}>Helpings</span>
+                            <span className={styles.helpingsHint}>
+                              {" "}
+                              · {formatGrams(item.grams / Math.max(item.helpings, 0.25), units)}{" "}
+                              each
+                            </span>
+                          </div>
+                          <div className={styles.fractionChips}>
+                            {HELPING_CHOICES.map((choice) => (
+                              <button
+                                key={choice}
+                                type="button"
+                                className={styles.fractionChip}
+                                aria-pressed={
+                                  Math.abs(item.helpings - choice) < 0.001
+                                }
+                                onClick={() => setHelpings(item, choice)}
+                                aria-label={`${helpingsText(choice)} of ${item.name}`}
+                              >
+                                {Number.isInteger(choice) ? choice : choice.toFixed(1)}
+                              </button>
+                            ))}
+                            {!HELPING_CHOICES.some(
+                              (choice) => Math.abs(item.helpings - choice) < 0.001,
+                            ) ? (
+                              <span className={styles.customFraction}>
+                                {helpingsText(item.helpings)}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+
                         <p className={styles.rangeHint}>
                           {item.gramsRange
-                            ? `Visual estimate ${formatGrams(
+                            ? `Photo estimate ${formatGrams(
                                 item.gramsRange[0],
                                 units,
                               )}–${formatGrams(item.gramsRange[1], units)}`
-                            : "Visual estimate only — adjust if you have a scale."}
+                            : "Portion is estimated from the photo."}
                         </p>
 
                         <div className={styles.fractionRow}>
@@ -1359,12 +1508,24 @@ export function MealReview({ mealId }: { mealId: string }) {
         </div>
       ) : null}
 
-      {dirty ? (
-        <div className="notice noticeWarning" role="status" style={{ marginTop: 14 }}>
-          <InfoIcon size={18} />
-          <span>You have unsaved changes. Save recalculates totals on the server.</span>
+      <details className={`card ${styles.analysisDetails}`}>
+        <summary>About this estimate</summary>
+        <p className="small muted">
+          {providerLabel(meal.provider)}
+          {meal.model ? ` · ${meal.model}` : ""}
+          {meal.fallback_used ? " · backup provider" : ""}
+        </p>
+        <div className={styles.analysisBadges}>
+          <ConfidenceBadge confidence={meal.confidence} />
         </div>
-      ) : null}
+        {(meal.warnings ?? []).length > 0 ? (
+          <ul className={styles.analysisNotes}>
+            {(meal.warnings ?? []).map((warning, index) => (
+              <li key={`warning-${index}`}>{warning}</li>
+            ))}
+          </ul>
+        ) : null}
+      </details>
 
       {dirty || meal.status !== "saved" ? (
         <>
@@ -1382,7 +1543,7 @@ export function MealReview({ mealId }: { mealId: string }) {
               onClick={() => void save()}
               disabled={saving}
             >
-              {saving ? "Saving…" : dirty ? "Save changes" : "Looks right — save"}
+              {saving ? "Saving…" : dirty ? "Save changes" : "Save meal"}
             </button>
           </div>
         </>
@@ -1400,10 +1561,7 @@ export function MealReview({ mealId }: { mealId: string }) {
           <TrashIcon size={17} />
           Delete meal
         </button>
-        <p className="helpText">
-          Deletes the meal, photos, and connected evaluation records according to the
-          deletion policy.
-        </p>
+        <p className="helpText">Deletes the meal and its photos.</p>
       </div>
 
       <Disclaimer />
@@ -1451,8 +1609,8 @@ export function MealReview({ mealId }: { mealId: string }) {
         }
       >
         <p className="small muted">
-          The meal, its photos, and connected evaluation records are purged according to
-          the deletion policy. This cannot be undone.
+          The meal, its photos, and its analysis record will be removed. This cannot be
+          undone.
         </p>
         {deleteError ? (
           <p className="errorText" role="alert" style={{ marginTop: 10 }}>

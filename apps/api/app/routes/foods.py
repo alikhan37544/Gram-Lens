@@ -13,7 +13,11 @@ from app.models import (
     Macros,
     PersonalFoodCreate,
     PersonalFoodOut,
+    WebCandidateOut,
+    WebLookupRequest,
+    WebLookupResponse,
 )
+from app.search import brave_search, reserve_search_call, search_usage
 from app.utils import json_loads
 
 router = APIRouter(prefix="/api/foods", tags=["foods"])
@@ -95,7 +99,8 @@ def create_personal(
             brand=body.brand,
             per_100g=body.per_100g.model_dump(),
             portion=body.portion,
-            source="user",
+            source=body.source,
+            source_url=body.source_url,
             increment_use=False,
         )
     portion = json_loads(row.get("portion_json"), {}) or {}
@@ -107,4 +112,63 @@ def create_personal(
         per_100g=Macros(**(json_loads(row.get("per_100g_json"), {}) or {})),
         portion=portion or None,
         use_count=int(row.get("use_count") or 0),
+    )
+
+
+@router.get("/web-status")
+def web_status(
+    request: Request,
+    user: dict = Depends(require_user),  # noqa: B008
+) -> dict[str, object]:
+    """Let the UI show the lookup affordance only when it can actually work."""
+
+    del user
+    settings = request.app.state.settings
+    with database.read_connection(settings) as conn:
+        used = search_usage(conn)
+    return {
+        "enabled": settings.search_active,
+        "used_today": used,
+        "daily_cap": settings.search_daily_call_cap,
+        "provider": settings.search_provider,
+    }
+
+
+@router.post("/web-lookup", response_model=WebLookupResponse)
+async def web_lookup(
+    request: Request,
+    response: Response,
+    body: WebLookupRequest,
+    user: dict = Depends(require_user),  # noqa: B008
+    _csrf: None = Depends(require_csrf),  # noqa: B008
+) -> WebLookupResponse:
+    """Return review candidates for an item local grounding could not match.
+
+    Nothing is persisted as nutrition here: accepting a candidate is a separate,
+    explicit `POST /api/foods/personal` with `source="web"` (ADR-022).
+    """
+
+    del response
+    settings = request.app.state.settings
+    if not settings.search_active:
+        return WebLookupResponse(query=body.query, enabled=False, candidates=[])
+    request.app.state.search_limiter.check(user["id"])
+    reserve_search_call(settings)
+    query = " ".join(
+        part for part in (body.item_name, body.query, "nutrition per 100 g") if part
+    )[:200]
+    candidates = await brave_search(settings, query)
+    return WebLookupResponse(
+        query=body.query,
+        enabled=True,
+        candidates=[
+            WebCandidateOut(
+                title=candidate.title,
+                url=candidate.url,
+                domain=candidate.domain,
+                snippet=candidate.snippet,
+                per_100g=Macros(**candidate.per_100g) if candidate.per_100g else None,
+            )
+            for candidate in candidates
+        ],
     )

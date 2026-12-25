@@ -41,9 +41,9 @@ export const space = {
 
 export function confidenceLabel(confidence: number | null | undefined): string {
   const value = confidence ?? 0
-  if (value >= 0.82) return 'High confidence'
-  if (value >= 0.65) return 'Check this'
-  return 'Needs review'
+  if (value >= 0.82) return 'Confident'
+  if (value >= 0.65) return 'Likely'
+  return 'Rough guess'
 }
 
 export function confidenceTone(confidence: number | null | undefined): 'high' | 'medium' | 'low' {

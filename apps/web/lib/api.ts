@@ -1,5 +1,6 @@
 import type {
   AnalyzeResponse,
+  AuthConfig,
   AuthMeResponse,
   DemoResponse,
   FoodSearchItem,
@@ -7,12 +8,17 @@ import type {
   KitchenwareItem,
   LoginResponse,
   Meal,
+  MealCategory,
   MealPatch,
   MealSummary,
   MealsResponse,
+  Per100g,
+  PersonalFoodCreated,
   Profile,
   ProfilePatch,
   TodayResponse,
+  WebLookupResponse,
+  WebLookupStatus,
 } from "./types";
 
 const CSRF_COOKIE = "gramlens_csrf";
@@ -97,7 +103,7 @@ export function fallbackErrorForStatus(status: number): ParsedError {
     case 422:
       return {
         code: "schema_invalid",
-        message: "The model returned a result we couldn't read. Your draft is safe.",
+        message: "We couldn't read the result. Try again.",
         retryable: false,
       };
     case 429:
@@ -109,13 +115,13 @@ export function fallbackErrorForStatus(status: number): ParsedError {
     case 502:
       return {
         code: "provider_error",
-        message: "The food model didn't respond. Try again in a moment.",
+        message: "Couldn't analyze the photo. Try again in a moment.",
         retryable: true,
       };
     case 504:
       return {
         code: "provider_timeout",
-        message: "The analysis timed out. Your draft is safe — try again.",
+        message: "Analysis took too long. Try again.",
         retryable: true,
       };
     case 500:
@@ -165,17 +171,17 @@ export function parseApiError(status: number, body: unknown): ApiError {
 }
 
 const FRIENDLY_MESSAGES: Record<string, string> = {
-  unauthorized: "Your session has expired. Please sign in again.",
-  forbidden: "This action was blocked. Reload the page and try again.",
+  unauthorized: "Please sign in again.",
+  forbidden: "That didn't go through. Refresh and try again.",
   rate_limited: "Too many requests. Wait a minute, then try again.",
-  provider_timeout: "The analysis timed out. Your draft is safe — try again.",
-  provider_error: "The food model didn't respond. Your draft is safe — try again.",
-  schema_invalid: "The model returned an unreadable result. Your draft is safe — try again.",
-  idempotency_conflict: "This draft changed after it was submitted. Review it and submit again.",
+  provider_timeout: "Analysis took too long. Try again.",
+  provider_error: "Couldn't analyze the photo. Try again.",
+  schema_invalid: "We couldn't read the result. Try again.",
+  idempotency_conflict: "This draft changed after submitting. Submit again.",
   payload_too_large: "That photo is too large. Try a smaller photo.",
-  bad_request: "Please check the form and try again.",
+  bad_request: "Check the form and try again.",
   not_found: "We couldn't find that. It may have been deleted.",
-  internal_error: "Something went wrong on the server. Try again.",
+  internal_error: "Something went wrong. Try again.",
 };
 
 export function friendlyApiError(error: unknown, fallback = "Something went wrong. Try again."): string {
@@ -237,8 +243,7 @@ async function bootstrapCsrf(): Promise<string> {
   return token;
 }
 
-/** Reads the double-submit cookie, bootstrapping it with GET /api/auth/csrf. */
-export async function getCsrfToken(force = false): Promise<string> {
+/** Reads the double-submit cookie, bootstrapping it with GET /api/auth/csrf. */export async function getCsrfToken(force = false): Promise<string> {
   if (!force) {
     const existing = readCsrfCookie();
     if (existing) return existing;
@@ -336,6 +341,14 @@ export function login(password: string): Promise<LoginResponse> {
   });
 }
 
+/** Which sign-in methods this server offers. Never throws in the UI path. */
+export function getAuthConfig(): Promise<AuthConfig> {
+  return apiFetch<AuthConfig>("/api/auth/config", { skipAuthRedirect: true });
+}
+
+/** Full-page navigation: the server sets the OAuth state cookie then redirects. */
+export const GOOGLE_SIGN_IN_URL = "/api/auth/google/start";
+
 export async function logout(): Promise<void> {
   await apiFetch<unknown>("/api/auth/logout", {
     method: "POST",
@@ -388,19 +401,26 @@ export function getToday(timeZone: string): Promise<TodayResponse> {
   );
 }
 
-export function getMeals(limit = 50, offset = 0): Promise<MealsResponse> {
-  return apiFetch<unknown>(`/api/meals?limit=${limit}&offset=${offset}`).then(
-    (body) => {
-      if (Array.isArray(body)) return { meals: body as MealSummary[] };
-      if (isRecord(body) && Array.isArray(body.meals)) {
-        return {
-          meals: body.meals as MealSummary[],
-          has_more: body.has_more === true,
-        };
-      }
-      return { meals: [], has_more: false };
-    },
-  );
+export function getMeals(
+  limit = 50,
+  offset = 0,
+  mealCategory?: MealCategory,
+): Promise<MealsResponse> {
+  const categoryQuery = mealCategory
+    ? `&meal_category=${encodeURIComponent(mealCategory)}`
+    : "";
+  return apiFetch<unknown>(
+    `/api/meals?limit=${limit}&offset=${offset}${categoryQuery}`,
+  ).then((body) => {
+    if (Array.isArray(body)) return { meals: body as MealSummary[] };
+    if (isRecord(body) && Array.isArray(body.meals)) {
+      return {
+        meals: body.meals as MealSummary[],
+        has_more: body.has_more === true,
+      };
+    }
+    return { meals: [], has_more: false };
+  });
 }
 
 export function searchFoods(query: string): Promise<FoodSearchItem[]> {
@@ -413,6 +433,45 @@ export function searchFoods(query: string): Promise<FoodSearchItem[]> {
       return [];
     },
   );
+}
+
+/* ------------------------------------------------- Web lookup (ADR-022) */
+
+export function getWebLookupStatus(): Promise<WebLookupStatus> {
+  return apiFetch<WebLookupStatus>("/api/foods/web-status");
+}
+
+export function lookupWebFood(
+  query: string,
+  itemName?: string,
+): Promise<WebLookupResponse> {
+  return apiFetch<WebLookupResponse>("/api/foods/web-lookup", {
+    method: "POST",
+    body: JSON.stringify({ query, item_name: itemName || undefined }),
+  });
+}
+
+export function createWebPersonalFood(input: {
+  name: string;
+  per_100g: Per100g;
+  source_url: string;
+}): Promise<PersonalFoodCreated> {
+  return apiFetch<PersonalFoodCreated>("/api/foods/personal", {
+    method: "POST",
+    body: JSON.stringify({
+      name: input.name,
+      per_100g: input.per_100g,
+      source: "web",
+      source_url: input.source_url,
+    }),
+  });
+}
+
+export function approveDevice(userCode: string): Promise<{ ok: boolean; user_code: string }> {
+  return apiFetch<{ ok: boolean; user_code: string }>("/api/auth/device/approve", {
+    method: "POST",
+    body: JSON.stringify({ user_code: userCode }),
+  });
 }
 
 export function createDemoMeal(): Promise<DemoResponse> {

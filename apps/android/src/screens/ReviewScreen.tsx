@@ -10,7 +10,7 @@ import {
 import type { StackNavigationProp } from 'nitro-ui-navigation'
 import { GramLensNative } from 'app-gramlensnative'
 import { ApiError, deleteMeal, getMeal, patchMeal, repeatMeal } from '../api/client'
-import type { Meal, MealItem, MealItemPatch, OilLevel } from '../api/types'
+import type { Meal, MealCategory, MealItem, MealItemPatch, OilLevel } from '../api/types'
 import { useApp } from '../state/AppContext'
 import {
   Badge,
@@ -33,6 +33,12 @@ import {
   formatRange,
   roundForDisplay,
 } from '../theme'
+import {
+  MEAL_CATEGORIES,
+  helpingsText,
+  mealCategoryFrom,
+  mealCategoryLabel,
+} from '../lib/captureDraft'
 import type { RootStackParamList } from '../navigation'
 
 type Navigation = StackNavigationProp<RootStackParamList, 'Review'>
@@ -45,6 +51,34 @@ const oilLevels: { value: OilLevel; label: string }[] = [
   { value: 'rich', label: 'Rich' },
 ]
 
+const HELPING_CHOICES = [1, 1.5, 2, 3]
+
+function baseHelpings(item: MealItem): number {
+  return typeof item.helpings === 'number' && item.helpings > 0 ? item.helpings : 1
+}
+
+function isUnresolved(item: MealItem): boolean {
+  return item.flags?.includes('unresolved') || !item.per_100g
+}
+
+function summaryFromItems(rows: { name: string; helpings: number }[]): string {
+  const parts: string[] = []
+  for (const row of rows) {
+    const name = row.name.trim()
+    if (!name) continue
+    parts.push(
+      Math.abs(row.helpings - 1) > 0.05 ? `${helpingsText(row.helpings)} of ${name}` : name,
+    )
+  }
+  if (parts.length === 0) return ''
+  if (parts.length > 6) {
+    return `${parts.slice(0, 5).join(', ')} and ${parts.length - 5} more`
+  }
+  if (parts.length === 1) return parts[0]
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
+
 function itemConfidence(item: MealItem): number {
   return item.confidence ?? 0
 }
@@ -52,7 +86,11 @@ function itemConfidence(item: MealItem): number {
 function previewKcal(item: MealItem, grams: number): number {
   if (!item.per_100g) return 0
   const fraction = item.eaten_fraction || 1
-  return (grams * fraction * item.per_100g.energy_kcal) / 100 + (item.oil_delta_g ?? 0) * 9
+  const ratio = item.grams > 0 ? grams / item.grams : 0
+  return (
+    (grams * fraction * item.per_100g.energy_kcal) / 100 +
+    (item.oil_delta_g ?? 0) * ratio * 9
+  )
 }
 
 /**
@@ -155,25 +193,30 @@ function ItemCard({
   item,
   hideCalories,
   grams,
+  helpings,
   expanded,
   onToggle,
   onGrams,
+  onHelpings,
   onRemove,
 }: {
   item: MealItem
   hideCalories: boolean
   grams: number
+  helpings: number
   expanded: boolean
   onToggle: () => void
   onGrams: (grams: number) => void
+  onHelpings: (helpings: number) => void
   onRemove: () => void
 }) {
   const confidence = itemConfidence(item)
   const tone = confidenceTone(confidence)
-  const unresolved = item.flags?.includes('unresolved') || !item.per_100g
+  const unresolved = isUnresolved(item)
   const shownKcal = previewKcal(item, grams)
   const changed = Math.abs(grams - item.grams) > 0.01
   const bounds = sliderBounds(item, grams)
+  const perHelping = grams / Math.max(helpings, 0.25)
 
   return (
     <Card layout={{ gap: 10, padding: 15 }}>
@@ -192,6 +235,7 @@ function ItemCard({
             </Text>
             <Text fontSize={12} color={colors.muted}>
               {formatGrams(grams)} g
+              {Math.abs(helpings - 1) > 0.001 ? ` · ${helpingsText(helpings)}` : ''}
               {item.unit ? ` · ${item.unit}` : ''}
               {item.brand ? ` · ${item.brand}` : ''}
             </Text>
@@ -215,7 +259,7 @@ function ItemCard({
         </View>
         <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
           <Badge label={confidenceLabel(confidence)} tone={tone} />
-          {unresolved ? <Badge label="Unresolved" tone="low" /> : null}
+          {unresolved ? <Badge label="No match yet" tone="low" /> : null}
           {item.source_label ? <Badge label={item.source_label} tone="neutral" /> : null}
           {item.oil_delta_g && item.oil_delta_g > 0 ? (
             <Badge label={`+${formatGrams(item.oil_delta_g)} g oil`} tone="accent" />
@@ -235,9 +279,24 @@ function ItemCard({
             </Text>
             <Text fontSize={11} color={colors.muted}>
               {item.grams_range
-                ? `Originally ${formatGrams(item.grams)} g (${formatGrams(item.grams_range[0])}–${formatGrams(item.grams_range[1])} g)`
+                ? `Photo estimate ${formatGrams(item.grams_range[0])}–${formatGrams(item.grams_range[1])} g`
                 : `Photo estimate ${formatGrams(item.grams)} g`}
             </Text>
+          </View>
+          <View layout={{ gap: 6 }}>
+            <Text fontSize={12} color={colors.inkSoft}>
+              {`${helpingsText(helpings)} · ${formatGrams(perHelping)} g each`}
+            </Text>
+            <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {HELPING_CHOICES.map((choice) => (
+                <Chip
+                  key={choice}
+                  label={String(choice)}
+                  selected={Math.abs(helpings - choice) < 0.001}
+                  onPress={() => onHelpings(choice)}
+                />
+              ))}
+            </View>
           </View>
           <GramSlider value={grams} onChange={onGrams} min={bounds.min} max={bounds.max} />
           {item.evidence ? (
@@ -246,7 +305,7 @@ function ItemCard({
               style={{ background: colors.surface2, borderColor: colors.line, cornerRadius: 12 }}
             >
               <Text fontSize={11} fontWeight="bold" color={colors.muted}>
-                WHY THIS ESTIMATE
+                Why this estimate
               </Text>
               <Text fontSize={12} color={colors.inkSoft} lineHeight={17} layout={{ marginTop: 3 }}>
                 {item.evidence}
@@ -255,7 +314,7 @@ function ItemCard({
           ) : null}
           {item.kcal_range && !hideCalories ? (
             <Text fontSize={11} color={colors.muted}>
-              Photo range {formatRange(item.kcal_range)}
+              Estimate range {formatRange(item.kcal_range)}
             </Text>
           ) : null}
           <Button label="Remove item" variant="danger" compact onPress={onRemove} />
@@ -283,8 +342,11 @@ export function ReviewScreen({
   const [error, setError] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [grams, setGrams] = useState<Record<string, number>>({})
+  const [helpings, setHelpings] = useState<Record<string, number>>({})
+  const [mealCategory, setMealCategory] = useState<MealCategory>('snack')
   const [oil, setOil] = useState<OilLevel>('standard')
   const [noteDraft, setNoteDraft] = useState('')
+  const [showDetails, setShowDetails] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [repeating, setRepeating] = useState(false)
@@ -298,9 +360,15 @@ export function ReviewScreen({
       setMeal(next)
       setOil((next.oil_level as OilLevel) ?? 'standard')
       setNoteDraft(next.note ?? '')
+      setMealCategory(mealCategoryFrom(next.meal_category, next.eaten_at))
       const nextGrams: Record<string, number> = {}
-      for (const item of next.items) nextGrams[item.id] = item.grams
+      const nextHelpings: Record<string, number> = {}
+      for (const item of next.items) {
+        nextGrams[item.id] = item.grams
+        nextHelpings[item.id] = baseHelpings(item)
+      }
       setGrams(nextGrams)
+      setHelpings(nextHelpings)
       const firstUncertain = next.items.find((item) => itemConfidence(item) < 0.82)
       setExpandedId(firstUncertain?.id ?? null)
     } catch (caught) {
@@ -340,6 +408,18 @@ export function ReviewScreen({
     }
   }, [processing, mealId, load])
 
+  function changeHelpings(item: MealItem, nextHelpings: number) {
+    const clamped = Math.max(0.25, Math.min(20, nextHelpings))
+    const currentHelpings = helpings[item.id] ?? baseHelpings(item)
+    const currentGrams = grams[item.id] ?? item.grams
+    const perHelping = currentGrams / Math.max(currentHelpings, 0.25)
+    setHelpings({ ...helpings, [item.id]: clamped })
+    setGrams({
+      ...grams,
+      [item.id]: Math.round(perHelping * clamped * 10) / 10,
+    })
+  }
+
   async function save() {
     if (!meal) return
     setSaving(true)
@@ -347,11 +427,31 @@ export function ReviewScreen({
     try {
       const items: MealItemPatch[] = meal.items.flatMap((item) => {
         const nextGrams = grams[item.id] ?? item.grams
-        const gramsChanged = Math.abs(nextGrams - item.grams) > 0.01
-        return gramsChanged ? [{ id: item.id, grams: nextGrams }] : []
+        const base = baseHelpings(item)
+        const nextHelpings = helpings[item.id] ?? base
+        const patch: MealItemPatch = { id: item.id }
+        let changed = false
+        const helpingsChanged = Math.abs(nextHelpings - base) > 0.001
+        if (Math.abs(nextGrams - item.grams) > 0.01) {
+          patch.grams = Math.round(nextGrams * 10) / 10
+          changed = true
+        }
+        if (helpingsChanged) {
+          patch.helpings = nextHelpings
+          changed = true
+          const expected = item.grams * (nextHelpings / Math.max(base, 0.25))
+          if (Math.abs(nextGrams - expected) <= Math.max(0.75, expected * 0.01)) {
+            // Let the server scale grams and the original range together.
+            delete patch.grams
+          } else if (patch.grams === undefined) {
+            patch.grams = Math.round(nextGrams * 10) / 10
+          }
+        }
+        return changed ? [patch] : []
       })
       const updated = await patchMeal(meal.id, {
         oil_level: oil,
+        meal_category: mealCategory,
         // An empty string clears the note; undefined would leave it untouched.
         note: noteDraft.trim(),
         items,
@@ -361,7 +461,7 @@ export function ReviewScreen({
       setMainTab('today')
       navigation.popTo('Main')
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not save your corrections.')
+      setError(caught instanceof ApiError ? caught.message : 'Could not save this meal. Your edits are still here.')
     } finally {
       setSaving(false)
     }
@@ -422,6 +522,21 @@ export function ReviewScreen({
     [meal],
   )
 
+  const liveSummary = useMemo(() => {
+    if (!meal) return ''
+    return summaryFromItems(
+      meal.items.map((item) => ({
+        name: item.name,
+        helpings: helpings[item.id] ?? baseHelpings(item),
+      })),
+    )
+  }, [meal, helpings])
+
+  const unresolvedItems = useMemo(
+    () => (meal ? meal.items.filter(isUnresolved) : []),
+    [meal],
+  )
+
   if (loading && !meal) {
     return (
       <Page bottomPadding={40}>
@@ -447,18 +562,14 @@ export function ReviewScreen({
     return (
       <Page bottomPadding={40}>
         <Header
-          kicker="Review · analyzing"
+          kicker="Review"
           title={meal.title || 'Your meal'}
-          subtitle="Still analyzing. This screen refreshes itself; open the draft again when it is ready."
+          subtitle="Still analyzing."
         />
         <Card layout={{ gap: 12 }} tone="tint">
-          <Text fontSize={11} fontWeight="bold" color={colors.brandStrong}>
-            STILL ANALYZING
-          </Text>
           <ProgressBar progress={0.6} />
           <Text fontSize={13} color={colors.inkSoft} lineHeight={19}>
-            GramLens is matching dishes and calculating ranges. Editing unlocks when the draft is
-            ready, so your corrections cannot be overwritten by the finishing job.
+            Matching dishes and estimating portions. This screen updates when it's ready.
           </Text>
         </Card>
         <View layout={{ marginTop: 18 }}>
@@ -478,22 +589,32 @@ export function ReviewScreen({
 
   const confidence = meal.confidence ?? 0
   const totalRange = meal.totals_range?.kcal
-  const warnings = meal.warnings ?? []
-  const ambiguities = (meal.ambiguities ?? []).map((entry) => {
-    if (typeof entry === 'string') return entry
-    if (entry && typeof entry === 'object') {
-      const record = entry as Record<string, unknown>
-      return String(record.question ?? record.message ?? record.item ?? 'Needs a check')
-    }
-    return 'Needs a check'
-  })
+  const baseCategory = mealCategoryFrom(meal.meal_category, meal.eaten_at)
+  const dirty =
+    oil !== ((meal.oil_level as OilLevel) ?? 'standard') ||
+    mealCategory !== baseCategory ||
+    noteDraft.trim() !== (meal.note ?? '').trim() ||
+    meal.items.some((item) => {
+      const nextGrams = grams[item.id] ?? item.grams
+      const nextHelpings = helpings[item.id] ?? baseHelpings(item)
+      return (
+        Math.abs(nextGrams - item.grams) > 0.01 ||
+        Math.abs(nextHelpings - baseHelpings(item)) > 0.001
+      )
+    })
+  const summarySentence = liveSummary || meal.summary?.trim() || meal.title || 'Meal'
+  const unresolvedNames = unresolvedItems.map((item) => item.name).filter(Boolean)
+  const unresolvedText =
+    unresolvedNames.length > 2
+      ? `${unresolvedNames.slice(0, 2).join(', ')} +${unresolvedNames.length - 2} more`
+      : unresolvedNames.join(', ')
 
   return (
     <Page bottomPadding={48}>
       <Header
         kicker={`Review · ${meal.status === 'review' ? 'draft' : meal.status}`}
         title={meal.title || 'Your meal'}
-        subtitle={`${items.length} item${items.length === 1 ? '' : 's'} · ${confidenceLabel(confidence)}. Adjust anything that looks off, then save.`}
+        subtitle={`${items.length} item${items.length === 1 ? '' : 's'} · ${confidenceLabel(confidence)}`}
       />
 
       {error ? (
@@ -502,7 +623,26 @@ export function ReviewScreen({
         </View>
       ) : null}
 
+      <View layout={{ marginBottom: 12, gap: 6 }}>
+        <Text fontSize={12} fontWeight="bold" color={colors.inkSoft}>
+          Meal
+        </Text>
+        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {MEAL_CATEGORIES.map((category) => (
+            <Chip
+              key={category.value}
+              label={category.label}
+              selected={mealCategory === category.value}
+              onPress={() => setMealCategory(category.value)}
+            />
+          ))}
+        </View>
+      </View>
+
       <Card layout={{ gap: 12 }} tone="tint">
+        <Text fontSize={16} fontWeight="bold" color={colors.ink} lineHeight={22}>
+          {summarySentence}
+        </Text>
         <View
           layout={{
             flexDirection: 'row',
@@ -513,7 +653,7 @@ export function ReviewScreen({
         >
           <View layout={{ flex: 1, gap: 2 }}>
             <Text fontSize={11} fontWeight="bold" color={colors.brandStrong}>
-              TOTAL
+              {`${mealCategoryLabel(mealCategory) || 'Meal'} · estimated total`.toUpperCase()}
             </Text>
             {hideCalories ? (
               <Text fontSize={28} fontWeight="bold" color={colors.ink}>
@@ -577,28 +717,16 @@ export function ReviewScreen({
             ))}
           </View>
           <Text fontSize={11} color={colors.muted} lineHeight={16}>
-            Adds only the extra oil beyond the recipe baseline. Saving recalculates every item.
+            Extra oil beyond the recipe. Saving updates the totals.
           </Text>
         </View>
       </Card>
 
-      {warnings.length > 0 ? (
-        <View layout={{ marginTop: 12, gap: 8 }}>
-          {warnings.map((warning, index) => (
-            <Notice key={`warning-${index}`} tone="warning">
-              {warning}
-            </Notice>
-          ))}
-        </View>
-      ) : null}
-
-      {ambiguities.length > 0 ? (
-        <View layout={{ marginTop: 12, gap: 8 }}>
-          {ambiguities.map((question, index) => (
-            <Notice key={`ambiguity-${index}`}>
-              {`Question ${index + 1}: ${question}`}
-            </Notice>
-          ))}
+      {unresolvedItems.length > 0 ? (
+        <View layout={{ marginTop: 12 }}>
+          <Notice tone="warning">
+            {unresolvedText ? `Quick check: ${unresolvedText}.` : 'Some items need a quick check.'}
+          </Notice>
         </View>
       ) : null}
 
@@ -621,9 +749,11 @@ export function ReviewScreen({
             item={item}
             hideCalories={hideCalories}
             grams={grams[item.id] ?? item.grams}
+            helpings={helpings[item.id] ?? baseHelpings(item)}
             expanded={expandedId === item.id}
             onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
             onGrams={(next) => setGrams((current) => ({ ...current, [item.id]: next }))}
+            onHelpings={(next) => changeHelpings(item, next)}
             onRemove={() => removeItem(item.id)}
           />
         ))}
@@ -633,7 +763,7 @@ export function ReviewScreen({
       <TextInput
         multiline
         defaultValue={noteDraft}
-        placeholder="Optional: what you changed, or how the meal was cooked"
+        placeholder="Optional: how it was cooked or what you changed"
         onTextChanged={(change) => setNoteDraft(change.text)}
         layout={{ minHeight: 84, padding: 13, borderWidth: 1 }}
         style={{ background: colors.surface, borderColor: colors.lineStrong, cornerRadius: 14 }}
@@ -641,12 +771,12 @@ export function ReviewScreen({
 
       <View layout={{ marginTop: 18, gap: 10 }}>
         <Button
-          label={saving ? 'Saving…' : 'Save corrections'}
+          label={saving ? 'Saving…' : dirty ? 'Save meal' : 'Save'}
           onPress={save}
           disabled={saving || deleting || repeating}
         />
         <Button
-          label="Discard changes"
+          label="Back to today"
           variant="secondary"
           compact
           disabled={saving || deleting || repeating}
@@ -659,19 +789,35 @@ export function ReviewScreen({
 
       <View layout={{ marginTop: 22 }}>
         <Card layout={{ gap: 8 }} tone="soft">
-          <Text fontSize={12} fontWeight="bold" color={colors.inkSoft}>
-            Analysis details
-          </Text>
-          <Text fontSize={11} color={colors.muted} lineHeight={17}>
-            {meal.provider ? `Provider ${meal.provider}` : 'No new analysis'}
-            {meal.model ? ` · ${meal.model}` : ''}
-            {meal.fallback_used ? ' · fallback provider used' : ''}
-            {typeof meal.latency_ms === 'number' ? ` · ${(meal.latency_ms / 1000).toFixed(1)} s` : ''}
-          </Text>
-          <Text fontSize={11} color={colors.muted} lineHeight={17}>
-            Items are sorted with the least certain first. Ranges widen when the photo leaves portion
-            or oil ambiguous.
-          </Text>
+          <Pressable
+            onPress={() => setShowDetails((current) => !current)}
+            layout={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <Text fontSize={12} fontWeight="bold" color={colors.inkSoft}>
+              About this estimate
+            </Text>
+            <Text fontSize={12} fontWeight="bold" color={colors.brand}>
+              {showDetails ? 'Hide' : 'Details'}
+            </Text>
+          </Pressable>
+          {showDetails ? (
+            <>
+              <Text fontSize={11} color={colors.muted} lineHeight={17}>
+                {meal.provider ? `Provider ${meal.provider}` : 'No new analysis'}
+                {meal.model ? ` · ${meal.model}` : ''}
+                {meal.fallback_used ? ' · fallback provider used' : ''}
+                {typeof meal.latency_ms === 'number' ? ` · ${(meal.latency_ms / 1000).toFixed(1)} s` : ''}
+              </Text>
+              <Text fontSize={11} color={colors.muted} lineHeight={17}>
+                Ranges widen when portion or oil is unclear.
+              </Text>
+            </>
+          ) : null}
         </Card>
       </View>
 

@@ -1,4 +1,72 @@
-import type { MealItem, MealSummary, OilLevel } from "./types";
+import type { MealCategory, MealItem, MealSummary, OilLevel } from "./types";
+
+export const MEAL_CATEGORIES: { value: MealCategory; label: string }[] = [
+  { value: "breakfast", label: "Breakfast" },
+  { value: "lunch", label: "Lunch" },
+  { value: "dinner", label: "Dinner" },
+  { value: "snack", label: "Snacks" },
+];
+
+export function mealCategoryLabel(value: string | null | undefined): string {
+  switch (value) {
+    case "breakfast":
+      return "Breakfast";
+    case "lunch":
+      return "Lunch";
+    case "dinner":
+      return "Dinner";
+    case "snack":
+      return "Snacks";
+    default:
+      return "";
+  }
+}
+
+export function mealCategoryWord(value: string | null | undefined): string {
+  switch (value) {
+    case "breakfast":
+      return "breakfast";
+    case "lunch":
+      return "lunch";
+    case "dinner":
+      return "dinner";
+    case "snack":
+      return "snack";
+    default:
+      return "";
+  }
+}
+
+/** Same boundaries as the API: 5–11 breakfast, 11–16 lunch, 16–19 snack, then dinner. */
+export function inferMealCategory(date: Date = new Date()): MealCategory {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 11) return "breakfast";
+  if (hour >= 11 && hour < 16) return "lunch";
+  if (hour >= 16 && hour < 19) return "snack";
+  if (hour >= 19) return "dinner";
+  return "snack";
+}
+
+export function hasMealCategory(value: unknown): value is MealCategory {
+  return (
+    value === "breakfast" ||
+    value === "lunch" ||
+    value === "dinner" ||
+    value === "snack"
+  );
+}
+
+export function mealCategoryFrom(
+  value: unknown,
+  eatenAt?: string | null,
+): MealCategory {
+  if (hasMealCategory(value)) return value;
+  if (eatenAt) {
+    const date = new Date(eatenAt);
+    if (!Number.isNaN(date.getTime())) return inferMealCategory(date);
+  }
+  return "snack";
+}
 
 
 export function mealKcal(meal: MealSummary): number | null {
@@ -34,6 +102,10 @@ export function mealItemCount(meal: MealSummary): number | null {
 
 export function mealTitle(meal: MealSummary): string {
   return meal.title?.trim() || "Meal";
+}
+
+export function mealSummaryLine(meal: MealSummary): string {
+  return meal.summary?.trim() || meal.title?.trim() || "Meal";
 }
 
 export function mealStatusLabel(status: string | null | undefined): string | null {
@@ -114,13 +186,19 @@ export function flagLabel(flag: string): string {
     case "unresolved":
       return "Needs a match";
     case "confirm_match":
-      return "Confirm match";
+      return "Check the match";
     case "approximate_match":
-      return "Approximate match";
+      return "Closest match";
     case "ambiguous_match":
-      return "Check alternatives";
+      return "Close call";
     case "energy_mismatch":
-      return "Energy mismatch";
+      return "Energy differs";
+    case "oil_estimate":
+      return "Oil estimated";
+    case "density_estimated":
+      return "Density estimated";
+    case "leftover_adjustment":
+      return "Leftovers adjusted";
     case "scale_used":
       return "Scale used";
     case "label_used":
@@ -128,7 +206,7 @@ export function flagLabel(flag: string): string {
     case "volume_estimated":
       return "Volume estimated";
     case "portion_conflict":
-      return "Portion conflict";
+      return "Portion adjusted";
     default:
       return flag.replace(/_/g, " ");
   }

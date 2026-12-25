@@ -106,6 +106,8 @@
 
 ## ADR-011 — Single-user MVP, but `user_id` from day one
 
+**Status:** superseded by ADR-021 (2026-12-11) for the single-user clause only; `user_id`-everywhere still holds.
+
 **Context:** Launch is personal; multi-user is not in MVP.
 
 **Decision:** Build single-user password auth for the MVP; TOTP is Phase 3. Put `user_id` on every row and scope queries from day one.
@@ -294,3 +296,158 @@ after repair, and one genuinely unrecognizable side item stayed unresolved at
 zero provider failures) at 32.8% MdAPE and 102.9 kcal MAE. This is error against
 Nutrition5k's USDA-lineage labels, not Indian home-cooked accuracy, and the
 negative bias shows that visual portions still under-estimate large plates.
+
+---
+
+## ADR-021 — Invite-only multi-tenant accounts with Google sign-in and scopes
+
+**Status:** accepted 2026-12-11 (owner). Supersedes the "single user" clause of
+ADR-011 and removes `multi-user` from the ADR-012 exclusion list.
+
+**Context:** The MVP shipped as one account behind one shared password. The
+owner now wants to hand the app to a small group of friends without giving them
+the same identity, and without one person being able to spend the whole shared
+provider budget or read another person's meals. The schema already carried
+`user_id` on every row (ADR-011), so tenant isolation was mostly free; the gap
+was identity, scopes, and fairness.
+
+**Decision:**
+
+1. Accounts are Google identities, verified server-side (authorization-code
+   flow; code exchanged at Google's token endpoint; identity read from the
+   userinfo endpoint over TLS). No client-side token parsing.
+2. Sign-in is **invite-only**: `GOOGLE_ALLOWED_EMAILS` / `GOOGLE_ALLOWED_DOMAINS`,
+   or an explicit `GOOGLE_ALLOW_SIGNUP=true`. An allowlisted email always wins;
+   config refuses to start with Google enabled and no allowlist unless signup is
+   explicitly opened.
+3. An existing account with the same email is **linked**, never duplicated.
+4. Scopes are a `role` column: `owner` (admin + everything), `member`
+   (read/write own data), `viewer` (read-only). The read-only rule is enforced
+   once inside `require_user`, not per route, so a new mutating endpoint cannot
+   forget it. `status='disabled'` revokes one tester without deleting their data.
+5. The owner password login stays as a fallback (`AUTH_MODE=both`), so the owner
+   can always get in if Google is misconfigured. `AUTH_MODE=google` removes it.
+6. Fairness guards sit next to the global caps: `PER_USER_DAILY_MEALS` and
+   `PER_USER_DAILY_COST_CAP_USD`. Global caps still protect the bill; per-user
+   guards stop one tester starving the rest.
+7. Schema version 2 adds `role`, `status`, `auth_provider`, `google_sub`,
+   `last_login_at`; the pre-existing account is promoted to `owner` by the
+   migration.
+
+**Consequences:** Friends can join from a link and get their own meals/photos;
+the owner can downgrade to viewer or disable an account in one PATCH. Privacy
+and terms move from "single-user draft" to a multi-user notice, and DPDP
+obligations (consent, export, delete) apply per account. Cost is now bounded by
+whichever cap is hit first: per-user daily, app daily, app monthly. The Android
+client still uses the password/session path and does not yet implement the
+Google redirect — tracked in `docs/NITROUI.md`.
+
+---
+
+## ADR-022 — Capped search as a review candidate, never a silent grounder
+
+**Status:** accepted 2026-12-11 (owner). Replaces the blanket
+`SEARCH_PROVIDER=none` rule for the MVP; search is still **off by default**.
+
+**Context:** Local grounding covers 12,987 foods and resolves most home-cooked
+items, but branded/restaurant/packaged foods can miss. The accuracy rule in
+AGENTS.md §6 is strict: never score a prediction against the same table used to
+generate it, and web nutrition labels are frequently blog-sourced or wrong.
+Search is therefore useful for *recall of candidates*, dangerous as an
+*authority*.
+
+**Decision:**
+
+1. Search is disabled unless `SEARCH_ENABLED=true` **and** `SEARCH_PROVIDER` is
+   set with a key. The current adapter is Brave (`search_provider=brave`).
+2. Results never write into Stage 2 grounding or Stage 3 math by themselves.
+   They are attached to the meal as `web_candidates` with the source URL and
+   domain, and a value only becomes a meal item after the user accepts it in
+   review.
+3. A source is labelled in the UI (`Web source · example.com`) and stored in the
+   grounding trace so the eval record shows where a number came from.
+4. Hard caps: `SEARCH_MAX_RESULTS` (1–5), `SEARCH_TIMEOUT_SECONDS`, and a global
+   `SEARCH_DAILY_CALL_CAP`. No search call on a request that already resolved
+   locally, and no search without the privacy disclosure in `docs/PRIVACY.md`.
+5. Search output is never used as gold truth and never counted as a measured
+   accuracy improvement without the held-out eval.
+
+**Consequences:** Branded items stop being dead ends without importing
+unverified numbers silently. Each accepted web value is explicitly
+user-confirmed, so wrong-match rate is visible in review, and the eval trace can
+distinguish local grounding from web candidates.
+
+---
+
+## ADR-023 — Device-link sign-in for Android, not a deep link
+
+**Status:** accepted 2026-12-14 (owner). Extends ADR-021 to the Android client.
+
+**Context:** ADR-021 put Google sign-in on the web. The Android client cannot
+complete that redirect: NitroUI 0.4.0 has no cookie jar (issue #1232) and no
+deep-link handling (issue #1188), and both gaps are documented in
+`docs/NITROUI.md`. A WebView or a browser redirect that lands on a custom scheme
+would each require work NitroUI does not support, and routing around the SDK
+silently is forbidden by `AGENTS.md` §10.
+
+**Decision:**
+
+1. Android uses an RFC-8628-style device code. `POST /api/auth/device/start`
+   returns a secret `device_code` and a human-typed 8-character `user_code`
+   (10-minute TTL, unambiguous alphabet, no I/L/O/0/1).
+2. The app opens `{APP_BASE_URL}/link?code=...` with NitroUI's `Linking.openURL`
+   — a capability the SDK does provide. The user signs in there with the normal
+   Google flow and approves the code.
+3. The app polls `POST /api/auth/device/poll` at the returned interval. Approval
+   issues the same signed session the web uses; the row is deleted in the same
+   transaction, so the code is single-use.
+4. Only `sha256(device_code)` is stored. The short user code is not a bearer
+   token; it only binds a pending row to the signed-in user who approves it.
+5. Polling is single-flight (next request scheduled after the previous
+   response) and rate-limited at 60/min/IP, separate from the login limiter.
+
+**Consequences:** Android gets Google sign-in without a deep link, a manifest
+intent filter, or a NitroUI fork. The cost is one extra browser step and a code
+the user reads. The owner-password login stays for local/offline servers and as
+a fallback. `Linking.openURL` and the whole flow are typechecked and the debug
+APK builds, but there is no device on this machine to exercise the browser
+hand-off end to end; that check remains open.
+
+---
+
+## ADR-024 — Helpings, simple meal slots, a verbal summary, fewer warnings
+
+**Status:** accepted 2026-12-25 (owner request).
+
+**Context:** Testers usually photograph one helping, then eat another; there was
+no way to record that or to tag a meal as breakfast/lunch/dinner/snacks. The
+review screen also stacked Stage 1/2/3 warnings, most of which restated a guess
+the app had already made (oil estimate, closest local match, scale-vs-visual
+delta), which felt noisy and machine-generated.
+
+**Decision:**
+
+1. Meals carry `meal_category` (`breakfast|lunch|dinner|snack`), inferred from
+   local `eaten_at` time (05–11 breakfast, 11–16 lunch, 16–19 snack, else
+   dinner/snack) and overridable on capture and review. History can filter by it.
+2. Items carry `helpings` (default 1). `grams` remains the total across helpings;
+   `grams_per_helping` is derived. Changing helpings scales total grams, its
+   evidence range, and oil by the same ratio; Stage 1 returns one item per dish
+   with one helping's grams and notes separate helpings in evidence rather than
+   duplicating items or double-counting retakes.
+3. `summary` is a deterministic plain-language sentence built from item names
+   and helpings, never an LLM call. The web review screen can read it aloud with
+   the browser speech API; the Android and web cards show it as text.
+4. Raw Stage 1/2/3 warnings stay in the eval trace (`initial_prediction_json`)
+   for debugging, but the public meal response filters out boilerplate guesses
+   and surfaces at most a couple of unusual, actionable notes. The UI shows one
+   quiet line for unresolved items and keeps details behind disclosure.
+5. Schema 4 migration `0004_portions_categories` is additive and backfills
+   existing meals from local time; existing items get `helpings=1`.
+
+**Consequences:** Logging a second helping is one tap in review, not a second
+photo or re-analysis. Existing totals/API shapes stay compatible (new fields
+only). The verbal summary does not affect nutrition math or accuracy claims.
+No weighed Indian gold set exists yet, so the prompt tweak (`s1.v2`) is covered
+only by the existing deterministic tests and offline mock/eval harness, not a
+new accuracy claim.

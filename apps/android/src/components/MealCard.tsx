@@ -2,6 +2,7 @@ import { Text, View } from 'nitro-ui-renderer'
 import type { MealSummary } from '../api/types'
 import { Badge, Pressable } from './ui'
 import { colors, confidenceLabel, confidenceTone, formatRange, formatTime, roundForDisplay } from '../theme'
+import { mealCategoryLabel } from '../lib/captureDraft'
 
 export function MealCard({
   meal,
@@ -15,6 +16,14 @@ export function MealCard({
   const kcal = meal.totals?.kcal
   const tone = confidenceTone(meal.confidence)
   const draft = meal.status === 'review' || meal.status === 'processing'
+  const category = mealCategoryLabel(meal.meal_category)
+  const summary = meal.summary?.trim() ?? ''
+  const title = meal.title || 'Meal'
+  const countText =
+    meal.item_count != null
+      ? `${meal.item_count} item${meal.item_count === 1 ? '' : 's'}`
+      : ''
+  const meta = [category, formatTime(meal.eaten_at), countText].filter(Boolean).join(' · ')
   return (
     <Pressable
       onPress={onPress}
@@ -30,19 +39,17 @@ export function MealCard({
         }}
       >
         <View layout={{ flex: 1, gap: 3 }}>
-          <Text fontSize={11} fontWeight="bold" color={colors.muted}>
-            {formatTime(meal.eaten_at)}
-          </Text>
           <Text fontSize={17} fontWeight="bold" color={colors.ink} numberOfLines={2}>
-            {meal.title || 'Meal'}
+            {title}
           </Text>
           <Text fontSize={12} color={colors.muted} numberOfLines={1}>
-            {meal.item_count != null
-              ? `${meal.item_count} item${meal.item_count === 1 ? '' : 's'}${meal.provider ? ` · ${meal.provider}` : ''}`
-              : meal.provider
-                ? `${meal.provider}${meal.fallback_used ? ' · fallback' : ''}`
-                : 'Tap to review'}
+            {meta || 'Tap to review'}
           </Text>
+          {summary && summary.toLowerCase() !== title.toLowerCase() ? (
+            <Text fontSize={13} color={colors.inkSoft} numberOfLines={2} lineHeight={18}>
+              {summary}
+            </Text>
+          ) : null}
         </View>
         <View layout={{ alignItems: 'flex-end', gap: 2 }}>
           {hideCalories ? (

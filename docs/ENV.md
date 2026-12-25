@@ -1,7 +1,7 @@
 # Environment & Provider Contract
 
 **Status:** handoff document · updated 2026-12-06  
-**Scope:** single-user MVP · Android Chrome PWA · DeepInfra primary · MiMo + OpenCode Go fallbacks  
+**Scope:** owner-operated, invite-only testers · Android Chrome PWA · DeepInfra primary · MiMo + OpenCode Go fallbacks  
 **Rule:** this file is the source of truth for env names and provider behavior. If code disagrees, fix the code.
 
 ---
@@ -33,7 +33,7 @@ Real DeepInfra, MiMo Token Plan, and OpenCode Go keys are currently present in t
 | Primary | **DeepInfra** | `https://api.deepinfra.com/v1/openai` | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | `DEEPINFRA_API_KEY` | OpenAI-compatible Chat Completions; vision; JSON Schema; `reasoning_effort="none"`; prompt caching; ZDR default for directly hosted inference; **no `detail`**; max 20MB/image |
 | Fallback 1 | **MiMo Token Plan (SG)** | `https://token-plan-sgp.xiaomimimo.com/v1` | `mimo-v2.6-flash` | `MIMO_API_KEY` | OpenAI-compatible; vision; JSON Schema; `reasoning_effort="none"`; one 1024×768 image = 768 image tokens; credit-based; coding-tool terms; fallback/A-B only. **`mimo-2.6-flash` is rejected.** |
 | Fallback 2 | **OpenCode Go** | `https://opencode.ai/inference/go/openai/v1` | `deepseek-v4.1-flash` | `OPENCODE_GO_API_KEY` | OpenAI-compatible; vision; JSON Schema; `reasoning_effort="none"`; one 1024×768 image = 518 prompt tokens; Go subscription allowance; **DeepSeek model ONLY**; send `x-opencode-session` + `gramlens/...` UA; personal low-volume fallback only |
-| Search | **None for MVP** | — | — | — | `SEARCH_PROVIDER=none`. DeepInfra/MiMo/Go are not search providers. Add a separate search provider later. |
+| Search | **Brave (opt-in, ADR-022)** | `https://api.search.brave.com/res/v1/web/search` | — | `SEARCH_API_KEY` | Off unless `SEARCH_ENABLED=true`. Candidate-only: results appear in review with a source URL and never auto-ground a food or feed Stage 3 math. Global daily call cap + 6/hour/account. |
 
 ### Verified smoke tests (2026-12-06)
 
@@ -58,7 +58,7 @@ API_BASE_URL=http://localhost:8000
 TIMEZONE=Asia/Kolkata
 LOG_LEVEL=INFO
 
-# --- Auth (single-user) ---
+# --- Auth (owner password + invite-only Google; see AUTH_MODE) ---
 APP_PASSWORD=replace_me_with_a_long_password
 APP_PASSWORD_HASH=
 SESSION_SECRET=replace_me_with_32_byte_random_hex
@@ -73,7 +73,7 @@ NUTRITION_DB_PATH=./data/nutrition.db
 PHOTO_STORAGE_DIR=./data/photos
 
 # --- Upload limits ---
-MAX_PHOTOS_PER_MEAL=4
+MAX_PHOTOS_PER_MEAL=8
 MAX_PHOTOS_SCALE_MODE=8
 MAX_UPLOAD_MB=10
 LABEL_MAX_EDGE=1280
@@ -98,7 +98,7 @@ DEEPINFRA_API_KEY=replace_me
 DEEPINFRA_BASE_URL=https://api.deepinfra.com/v1/openai
 DEEPINFRA_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017
 DEEPINFRA_SERVICE_TIER=standard
-DEEPINFRA_PROMPT_CACHE_KEY=gramlens-stage1-v1
+DEEPINFRA_PROMPT_CACHE_KEY=gramlens-stage1-v2
 DEEPINFRA_TIMEOUT_SECONDS=20
 DEEPINFRA_PRICE_INPUT_PER_M=0.20
 DEEPINFRA_PRICE_OUTPUT_PER_M=0.60
@@ -121,26 +121,58 @@ OPENCODE_GO_REASONING_EFFORT=none
 OPENCODE_GO_USER_AGENT=gramlens/0.1
 OPENCODE_GO_TIMEOUT_SECONDS=8
 
-# --- Web grounding (off for MVP) ---
+# --- Auth (owner password fallback + invite-only Google, ADR-021) ---
+AUTH_MODE=both
+GOOGLE_CLIENT_ID=replace_me.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=replace_me
+# Empty derives {API_BASE_URL}/api/auth/google/callback. Register this exact URI
+# in Google Cloud → Credentials → OAuth client.
+GOOGLE_REDIRECT_URI=
+GOOGLE_ALLOWED_EMAILS=friend1@example.com,friend2@example.com
+# Put the owner's own Gmail in the allowlist too AND set OWNER_EMAIL to it:
+# the first Google sign-in with that email claims the seeded owner account
+# (which predates Google and has no email), keeping its `owner` scope and all
+# existing meals. Other allowlisted emails become `member` accounts.
+# One command does all of this: scripts/enable_google_auth.sh
+# While the OAuth app is in Testing (the default), each allowed email must
+# ALSO be a Test user in Google Auth Platform -> Audience (max 100).
+# Add later testers with scripts/add_tester.sh email...
+GOOGLE_ALLOWED_DOMAINS=
+GOOGLE_ALLOW_SIGNUP=false
+OWNER_EMAIL=owner@example.com
+OAUTH_STATE_TTL_SECONDS=600
+
+# --- Web assignment lookup (ADR-022; off by default) ---
 SEARCH_PROVIDER=none
+SEARCH_ENABLED=false
+SEARCH_API_KEY=
+SEARCH_BASE_URL=https://api.search.brave.com/res/v1/web/search
+SEARCH_MAX_RESULTS=3
+SEARCH_TIMEOUT_SECONDS=5
+SEARCH_DAILY_CALL_CAP=100
 
 # --- Cost caps ---
 DAILY_COST_CAP_USD=0.50
 MONTHLY_COST_CAP_USD=10.00
 MAX_COST_PER_MEAL_USD=0.005
 
+# Per-user fairness guards (ADR-021): global caps protect the bill, these stop
+# one tester starving the rest.
+PER_USER_DAILY_MEALS=12
+PER_USER_DAILY_COST_CAP_USD=0.05
+
 # Per-user analyze rate limit (default 10/hour). Raise only for a local benchmark.
 ANALYZE_RATE_LIMIT_PER_HOUR=10
 ```
 
-**Template vs personal `.env`:** the committed template keeps fallbacks off. The owner’s personal `.env` may enable `mimo,opencode_go`; do not copy that into a shared/deployed instance without the consent screen and both allow flags. `SEARCH_PROVIDER=none` is the default.
+**Template vs personal `.env`:** the committed template keeps fallbacks off. The owner’s personal `.env` may enable `mimo,opencode_go`; do not copy that into a shared/deployed instance without the consent screen and both allow flags. Search stays `SEARCH_PROVIDER=none` / `SEARCH_ENABLED=false` unless a key and cap are in place.
 
 ### Environment differences
 
 - Local DB: `sqlite:///./data/app.db`. Fly: `sqlite:////data/app.db` (absolute volume path).
 - Local web calls `/api` via the Next.js rewrite; production is same-origin. `API_PROXY_TARGET` selects the API upstream at build time; no provider key ever reaches the browser.
 - `LABEL_MAX_EDGE=1280` only for scale/label crops; overview images stay 1024px.
-- `MAX_PHOTOS_SCALE_MODE=8` is only for the scale-first flow; the normal cap is 4.
+- `MAX_PHOTOS_PER_MEAL=8` and `MAX_PHOTOS_SCALE_MODE=8` are the same cap in every mode (the Stage 1 schema max is 8).
 
 ### Env split when the monorepo exists
 
@@ -240,7 +272,7 @@ The registry reads env, validates model IDs, and builds the ordered chain `[deep
 - Base: `https://api.deepinfra.com/v1/openai`
 - Model: `deepseek-ai/DeepSeek-V4.1-Flash-1017`
 - `service_tier`: `standard` for user requests; `flex` only for batch/evals (0.8×, may wait).
-- Prompt caching: automatic; optional `prompt_cache_key` (e.g. `gramlens-stage1-v1`); read `usage.prompt_tokens_details.cached_tokens`.
+- Prompt caching: automatic; optional `prompt_cache_key` (e.g. `gramlens-stage1-v2`); read `usage.prompt_tokens_details.cached_tokens`.
 - Pricing: promo **$0.098/M input, $0.294/M output, $0.003/M cached**; list **$0.20/$0.60/$0.006**. Plan at list.
 - Privacy: zero retention by default for ordinary directly hosted inference; no training on API data; US-based data centers; confirm processing boundary; batch/cache/support exceptions. Still a third-party processor.
 
@@ -308,7 +340,12 @@ Fail fast only for the selected/required path. Allow optional paths to be absent
 | `DEEPINFRA_MODEL` != `deepseek-ai/DeepSeek-V4.1-Flash-1017` | **Fail** |
 | `MIMO_MODEL` != `mimo-v2.6-flash` | **Fail** |
 | `OPENCODE_GO_MODEL` != `deepseek-v4.1-flash` | **Fail** |
-| `SEARCH_PROVIDER` is anything other than `none` | **Fail** (MVP has no search adapter) |
+| `SEARCH_PROVIDER` is not `none`/`brave` | **Fail** (allowlist of adapters) |
+| `SEARCH_PROVIDER=brave` and `SEARCH_API_KEY` blank/`replace_me` | **Fail** |
+| `SEARCH_PROVIDER` set and `SEARCH_ENABLED=false` | **Fail** (contradictory config) |
+| `AUTH_MODE` uses Google and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` blank | **Fail** |
+| `AUTH_MODE` uses Google with no allowlist and `GOOGLE_ALLOW_SIGNUP=false` | **Fail** (no open instance by accident) |
+| `PER_USER_DAILY_COST_CAP_USD` > `DAILY_COST_CAP_USD` | **Fail** |
 | `VLM_FALLBACK_CHAIN=none` or empty | OK |
 | `VLM_MAX_OUTPUT_TOKENS` unset/0 | **Fail** (avoid 65,536 default); target 1,600 |
 | `APP_ENV=production` and `APP_PASSWORD_HASH` blank | **Fail** |
@@ -346,7 +383,7 @@ Consent copy must name the provider actually used, and must not claim “zero re
 - [ ] `.dockerignore` excludes `.env`, `.git`, `data/private`, `data/photos`, `data/eval`, `data/build`, `evals/gold`, `Photo-Samples`.
 - [ ] Production keys only in Fly secrets, never in the repo.
 - [ ] Redact `Authorization`, `x-api-key`, and key-like strings from logs.
-- [ ] Validate upload magic bytes, max 4 photos (8 in scale-first mode), max 10MB, max dimensions; re-encode server-side.
+- [ ] Validate upload magic bytes, max 8 photos per meal, max 10MB, max dimensions; re-encode server-side.
 - [ ] Strip EXIF GPS; keep orientation/focal length only if useful.
 - [ ] Notes/OCR are untrusted; no tools in extraction calls; schema validation.
 - [ ] Auth: Argon2 + HTTP-only Secure SameSite=Lax cookie; login rate limit; CSRF token.

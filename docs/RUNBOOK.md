@@ -31,6 +31,36 @@ Never commit `.env`. `.env` must be mode `600`. Run `gitleaks detect`/`truffleho
 - Back up `app.db` before destructive migrations.
 - Test migrations on a copy of production; never run ad hoc SQL on the volume.
 
+### Schema 2 → 3 (multi-user, then device link) — deploy order matters
+
+`init_db` refuses to start when the DB version does not match the code, so the
+migration must run **before** the new image serves traffic:
+
+```bash
+# 1. Back up the volume DB first.
+fly ssh console -a gramlens -C "cp /data/app.db /data/app.db.bak-$(date +%F)"
+
+# 2. Apply the migration inside the app container (DATABASE_URL=/data/app.db).
+fly ssh console -a gramlens -C "sh -lc 'cd /app && DATABASE_URL=sqlite:////data/app.db uv run alembic -c alembic.ini upgrade head'"
+
+# 3. Verify, then deploy.
+fly ssh console -a gramlens -C "sqlite3 /data/app.db \"select value from app_meta where key='schema_version'\""
+fly deploy
+```
+
+`upgrade head` applies 0002 (multi-user columns; promotes the existing
+account to `owner`), 0003 (`device_auth_codes`), and 0004
+(`meals.meal_category`, `meal_items.helpings`; existing meals are backfilled
+from their local time). All are additive. A rollback needs the `.bak` file, not
+a down migration. `init_db` refuses to start until the DB is stamped schema 4.
+
+Note: the running machine still has the old code until `fly deploy`, so
+`fly ssh` uses the old image — the `uv run alembic` command above runs the
+**new** revision files only after they are in the image. If the image predates
+this work, stop the machine, deploy with
+`DATABASE_URL=/data/app.db` migration run on the volume via a one-off machine,
+or copy the DB to a temp machine and migrate there first.
+
 ---
 
 ## 3. Data seed

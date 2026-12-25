@@ -174,7 +174,7 @@ Caveats: Oracle may reclaim an instance if CPU, network, and memory all stay und
 - Provider keys live in Fly secrets / Vercel env, never in the repo.
 - Rotate DeepInfra/MiMo/OpenCode keys before live use.
 - Backups encrypted at rest; test a restore.
-- Keep `SEARCH_PROVIDER=none` unless a capped search provider is added.
+- Keep `SEARCH_PROVIDER=none` / `SEARCH_ENABLED=false` unless a capped search provider and its key are configured (ADR-022).
 
 ## Primary sources
 

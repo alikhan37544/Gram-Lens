@@ -18,12 +18,19 @@ import {
   Pressable,
 } from '../components/ui'
 import {
+  EVIDENCE_ROLES,
+  MEAL_CATEGORIES,
   getCaptureDraft,
+  photoFor,
   resetCaptureDraft,
+  topPhoto,
   touchCaptureDraft,
   updateCaptureDraft,
   useCaptureDraft,
+  withPhoto,
+  withoutRole,
   type CaptureDraft,
+  type EvidenceRole,
 } from '../lib/captureDraft'
 import { colors, radius } from '../theme'
 import type { RootStackParamList } from '../navigation'
@@ -60,11 +67,12 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
 
   const profileOil = (profile?.oil_default as OilLevel | undefined) ?? 'standard'
   const oil = draft.oil ?? profileOil
+  const mainPhoto = topPhoto(draft)
 
   // A tab switch unmounts this screen, so the preview is reloaded from the
   // draft path instead of being kept in component state.
   useEffect(() => {
-    const path = draft.topPhoto
+    const path = mainPhoto
     if (!path) {
       setTopPreview(null)
       return
@@ -80,31 +88,37 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
     return () => {
       cancelled = true
     }
-  }, [draft.topPhoto])
+  }, [mainPhoto])
 
   function noteChange(patch: Partial<CaptureDraft>) {
     updateCaptureDraft(patch)
     touchCaptureDraft()
   }
 
-  async function pick(role: 'top' | 'angle') {
+  async function pick(role: EvidenceRole) {
     setError('')
     setNotice('')
     try {
       const path = await native.pickPhoto()
       if (!path) return
-      const previous = role === 'top' ? draft.topPhoto : draft.anglePhoto
-      noteChange(role === 'top' ? { topPhoto: path } : { anglePhoto: path })
+      const previous = photoFor(getCaptureDraft(), role)?.path
+      noteChange(withPhoto(getCaptureDraft(), { path, role }))
       if (previous && previous !== path) dropFile(previous)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not open the photo picker.')
     }
   }
 
+  function removePhoto(role: EvidenceRole) {
+    const previous = photoFor(getCaptureDraft(), role)?.path
+    noteChange(withoutRole(getCaptureDraft(), role))
+    if (previous) dropFile(previous)
+  }
+
   async function submit() {
     const current = getCaptureDraft()
-    if (!current.topPhoto) {
-      setError('Add a top-down photo of the whole plate first.')
+    if (!topPhoto(current)) {
+      setError('Add a photo of the plate first.')
       return
     }
     setBusy(true)
@@ -112,15 +126,14 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
     setNotice('')
     const grams = Number.parseFloat(current.manualGrams.replace(',', '.'))
     const payload = (source: CaptureDraft) => ({
-      photoPaths: source.anglePhoto
-        ? [source.topPhoto, source.anglePhoto]
-        : [source.topPhoto],
+      photos: source.photos.map((photo) => ({ path: photo.path, role: photo.role })),
       note: source.note,
       oilLevel: oil,
       scaleMode: source.scale,
       manualGrams: source.scale === 'manual' && Number.isFinite(grams) ? grams : null,
       idempotencyKey: source.idempotencyKey,
       eatenAt: source.eatenAt,
+      mealCategory: source.mealCategoryTouched ? source.mealCategory : undefined,
     })
     try {
       let result: AnalyzeResponse
@@ -131,10 +144,10 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
         // The previous POST may have succeeded server-side. A fresh key and a
         // fresh eaten_at create a new idempotency identity, so one retry works.
         touchCaptureDraft()
-        setNotice('The first attempt may have reached the server. Started a fresh analysis.')
+        setNotice('First try may have reached the server. Trying again…')
         result = await analyzeMeal(payload(getCaptureDraft()))
       }
-      const paths = [current.topPhoto, current.anglePhoto].filter(Boolean)
+      const paths = current.photos.map((photo) => photo.path).filter(Boolean)
       resetCaptureDraft()
       for (const path of paths) dropFile(path)
       bumpData()
@@ -143,7 +156,7 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
       setError(
         caught instanceof ApiError
           ? caught.message
-          : 'Upload failed. Your photo and note are still here; try again.',
+          : 'Upload failed. Your photo and note are still here — try again.',
       )
     } finally {
       setBusy(false)
@@ -155,7 +168,7 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
       <Header
         kicker="Photo first"
         title="Log a meal"
-        subtitle="Top-down is the default. One photo is enough; add a 45° angle only when layers are hidden."
+        subtitle="One photo of the plate is enough."
       />
 
       {error ? (
@@ -172,22 +185,22 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
 
       <View layout={{ gap: 10 }}>
         <Pressable
-          onPress={() => pick('top')}
+          onPress={() => pick('top_down')}
           layout={{
             borderWidth: 1.5,
-            minHeight: draft.topPhoto ? 132 : 190,
+            minHeight: mainPhoto ? 132 : 190,
             padding: 20,
             alignItems: 'center',
             justifyContent: 'center',
             gap: 10,
           }}
           style={{
-            background: draft.topPhoto ? colors.brandSoft : colors.surface,
-            borderColor: draft.topPhoto ? colors.brand : colors.lineStrong,
+            background: mainPhoto ? colors.brandSoft : colors.surface,
+            borderColor: mainPhoto ? colors.brand : colors.lineStrong,
             cornerRadius: radius.xl,
           }}
         >
-          {draft.topPhoto ? (
+          {mainPhoto ? (
             <>
               {topPreview ? (
                 <View
@@ -205,10 +218,10 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
                 </View>
               )}
               <Text fontSize={18} fontWeight="bold" color={colors.brandStrong}>
-                Top-down photo ready
+                Photo added
               </Text>
               <Text fontSize={12} color={colors.inkSoft} textAlign="center">
-                1600 px JPEG, rotated upright, location metadata removed before upload.
+                Location data removed before upload.
               </Text>
               <Text fontSize={12} fontWeight="bold" color={colors.brand}>
                 Tap to replace
@@ -226,32 +239,78 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
                 Take or choose a photo
               </Text>
               <Text fontSize={13} color={colors.muted} textAlign="center" lineHeight={19}>
-                Fit the whole plate in frame, looking straight down. The system photo picker keeps you
-                in control of the image.
+                Fit the whole plate in frame, looking straight down.
               </Text>
             </>
           )}
         </Pressable>
 
-        {draft.topPhoto ? (
-          <View layout={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <Text fontSize={11} color={colors.muted} layout={{ flex: 1 }}>
-              45° helps with tall stacks and layered bowls.
+        {mainPhoto ? (
+          <View layout={{ gap: 8 }}>
+            <Text fontSize={11} color={colors.muted} lineHeight={16}>
+              Add a close-up only if it helps.
             </Text>
-            <Chip
-              label={draft.anglePhoto ? 'Replace 45° photo' : 'Add 45° photo'}
-              selected={Boolean(draft.anglePhoto)}
-              onPress={() => pick('angle')}
-            />
+            <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {EVIDENCE_ROLES.map((option) => {
+                const saved = photoFor(draft, option.role)
+                return (
+                  <Chip
+                    key={option.role}
+                    label={saved ? `${option.label} ✓` : `Add ${option.label.toLowerCase()}`}
+                    selected={Boolean(saved)}
+                    onPress={() => pick(option.role)}
+                  />
+                )
+              })}
+            </View>
+            {draft.photos.filter((photo) => photo.role !== 'top_down').length > 0 ? (
+              <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {draft.photos
+                  .filter((photo) => photo.role !== 'top_down')
+                  .map((photo) => (
+                    <Pressable
+                      key={photo.role}
+                      onPress={() => removePhoto(photo.role)}
+                      layout={{ paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1 }}
+                      style={{
+                        background: colors.surface,
+                        borderColor: colors.lineStrong,
+                        cornerRadius: 999,
+                      }}
+                    >
+                      <Text fontSize={12} color={colors.inkSoft}>
+                        {EVIDENCE_ROLES.find((option) => option.role === photo.role)?.label ??
+                          photo.role}{' '}
+                        · remove
+                      </Text>
+                    </Pressable>
+                  ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
 
+      <View layout={{ marginTop: 18, gap: 8 }}>
+        <Text fontSize={13} fontWeight="bold" color={colors.inkSoft}>
+          Meal
+        </Text>
+        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {MEAL_CATEGORIES.map((category) => (
+            <Chip
+              key={category.value}
+              label={category.label}
+              selected={draft.mealCategory === category.value}
+              onPress={() =>
+                noteChange({ mealCategory: category.value, mealCategoryTouched: true })
+              }
+            />
+          ))}
+        </View>
+      </View>
+
       <View layout={{ marginTop: 18 }}>
-        <Field
-          label="Note (optional)"
-          help="Dishes, count, who cooked it, or anything the photo cannot show. One line is enough."
-        >
+        <Field label="Note (optional)" help="Dish names, helpings, or how it was cooked.">
           <TextInput
             multiline
             defaultValue={draft.note}
@@ -268,8 +327,7 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
           Oil and richness
         </Text>
         <Text fontSize={12} color={colors.muted} lineHeight={17}>
-          This is extra oil beyond the recipe baseline. Pick the closest habit; you can adjust it in
-          review.
+          Extra oil beyond the recipe. You can adjust this later.
         </Text>
         <View layout={{ gap: 8 }}>
           {oilOptions.map((option) => {
@@ -330,7 +388,7 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
           ))}
         </View>
         {draft.scale === 'manual' ? (
-          <Field label="Weight on the scale (grams)" help="Optional. Never blocks the save.">
+          <Field label="Weight on the scale (grams)" help="Optional.">
             <TextInput
               defaultValue={draft.manualGrams}
               placeholder="450"
@@ -341,7 +399,7 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
           </Field>
         ) : null}
         <Text fontSize={11} color={colors.muted} lineHeight={16}>
-          No scale? GramLens proceeds with plate-anchored estimates and a wider range.
+          No scale? We'll estimate from the photo.
         </Text>
       </View>
 
@@ -349,7 +407,7 @@ export function CaptureScreen({ navigation }: { navigation: Navigation }) {
         <Button
           label={busy ? 'Uploading…' : 'Analyze meal'}
           onPress={submit}
-          disabled={busy || !draft.topPhoto}
+          disabled={busy || !mainPhoto}
         />
         <Button
           label="Back to today"

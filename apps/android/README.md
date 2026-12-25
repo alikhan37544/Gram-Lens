@@ -8,7 +8,7 @@ The app is a standalone Bun project. It is intentionally **not** part of the roo
 
 ## Download
 
-- Signed APK: <https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.0.0>
+- Signed APK: <https://github.com/alikhan37544/Gram-Lens/releases/tag/android-v1.1.0>
 - The hosted server is prefilled (`https://gramlens.fly.dev/api`).
 - Install on Android 8.0+ (API 26); allow install from unknown sources for the
   browser or file manager you use.
@@ -18,15 +18,18 @@ The app is a standalone Bun project. It is intentionally **not** part of the roo
 
 ## What works
 
-- Password login against `POST /api/auth/login`, CSRF bootstrap from `GET /api/auth/csrf`, session
-  persisted across launches.
-- **Today**: calories/range, macro bars, goal remaining, meal cards, empty state. (The demo action is web-dev only.)
-- **Capture**: Android system photo picker (top-down + optional 45°), note, oil level, scale mode
-  with manual grams, multipart upload to `POST /api/meals/analyze`.
+- Password login against `POST /api/auth/login` plus device-link Google sign-in
+  (`/link?code=…` in the browser), CSRF bootstrap from `GET /api/auth/csrf`, session persisted
+  across launches.
+- **Today**: calories/range, macro bars, goal remaining, meal cards with category and summary,
+  empty state. (The demo action is web-dev only.)
+- **Capture**: Android system photo picker for top-down plus 45°/scale/label evidence photos,
+  meal category chips (Breakfast/Lunch/Dinner/Snacks), note, oil level, scale mode with manual
+  grams, multipart upload to `POST /api/meals/analyze`.
 - **Processing**: polls `GET /api/jobs/{id}` every second, stage labels, background-safe exit.
-- **Review**: totals and range, confidence, warnings/ambiguities, uncertainty-first item cards,
-  gram slider, per-item oil override, meal-level oil, note, save via `PATCH /api/meals/{id}`,
-  delete via `DELETE /api/meals/{id}`.
+- **Review**: verbal meal summary, editable meal category, per-item helpings (grams/range/oil
+  scale together), totals and range, confidence, uncertainty-first item cards, gram slider,
+  meal-level oil, note, save via `PATCH /api/meals/{id}`, delete via `DELETE /api/meals/{id}`.
 - **Settings**: goals, units, hide calories, API base URL, JSON export to Downloads, account
   deletion, privacy/terms, sign out.
 - Medical/allergen disclaimer and eating-disorder guardrails on every relevant screen.

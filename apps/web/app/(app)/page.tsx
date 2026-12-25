@@ -25,22 +25,24 @@ import {
   formatMacro,
   greeting,
 } from "@/lib/format";
+import {
+  hasMealCategory,
+  inferMealCategory,
+  mealCategoryWord,
+} from "@/lib/meal";
 import { readSessionFlash, useHideCalories } from "@/lib/useLocalFlag";
 import type { MealSummary, MealTotals, Profile, TodayResponse } from "@/lib/types";
 import styles from "./today.module.css";
 
 const SUGGESTION_DISMISSED_KEY = "gramlens.repeatSuggestionDismissed";
 
-const SLOTS = [
-  { key: "breakfast", label: "breakfast", before: 11 },
-  { key: "lunch", label: "lunch", before: 16 },
-  { key: "dinner", label: "dinner", before: 21 },
-  { key: "snack", label: "snack", before: 24 },
-] as const;
-
-function slotFor(date: Date) {
-  const hour = date.getHours();
-  return SLOTS.find((slot) => hour < slot.before) ?? SLOTS[SLOTS.length - 1];
+function categoryFor(meal: MealSummary) {
+  if (hasMealCategory(meal.meal_category)) return meal.meal_category;
+  if (meal.eaten_at) {
+    const eaten = new Date(meal.eaten_at);
+    if (!Number.isNaN(eaten.getTime())) return inferMealCategory(eaten);
+  }
+  return "snack";
 }
 
 function startOfLocalDay(date: Date): Date {
@@ -155,17 +157,17 @@ export default function TodayPage() {
   const savedCount = meals.filter((meal) => meal.status === "saved").length;
   const draftCount = meals.length - savedCount;
 
-  const currentSlot = now ? slotFor(now) : null;
+  const currentCategory = now ? inferMealCategory(now) : null;
   const todayStart = now ? startOfLocalDay(now) : null;
-  const loggedThisSlot = currentSlot
+  const loggedThisSlot = currentCategory
     ? meals.some((meal) => {
         if (!meal.eaten_at || meal.status === "failed") return false;
         const eaten = new Date(meal.eaten_at);
-        return eaten >= todayStart! && slotFor(eaten).key === currentSlot.key;
+        return eaten >= todayStart! && categoryFor(meal) === currentCategory;
       })
     : false;
   const suggestion = (() => {
-    if (!now || !currentSlot || loggedThisSlot || !todayStart) return null;
+    if (!now || !currentCategory || loggedThisSlot || !todayStart) return null;
     const candidates = recent.filter(
       (meal) =>
         meal.status === "saved" &&
@@ -173,7 +175,7 @@ export default function TodayPage() {
         new Date(meal.eaten_at) < todayStart,
     );
     const sameSlot = candidates.filter(
-      (meal) => slotFor(new Date(meal.eaten_at!)).key === currentSlot.key,
+      (meal) => categoryFor(meal) === currentCategory,
     );
     const pick = sameSlot[0] ?? candidates[0];
     if (!pick) return null;
@@ -182,13 +184,13 @@ export default function TodayPage() {
       (todayStart.getTime() - startOfLocalDay(pickedAt).getTime()) / 86_400_000,
     );
     if (daysAgo > 14) return null;
-    const key = `${now.toDateString()}:${currentSlot.key}:${pick.id}`;
+    const key = `${now.toDateString()}:${currentCategory}:${pick.id}`;
     if (dismissedSuggestion === key) return null;
     const prefix = daysAgo === 1 ? "Yesterday's" : "Your last";
     return {
       meal: pick,
       key,
-      label: `${prefix} ${currentSlot.label}`,
+      label: `${prefix} ${mealCategoryWord(currentCategory)}`,
     };
   })();
 
@@ -280,7 +282,7 @@ export default function TodayPage() {
               <div>
                 <p className="kicker">Today</p>
                 <h2 id="today-summary" className={styles.summaryTitle}>
-                  Your plate so far
+                  Today so far
                 </h2>
               </div>
               <span className={`badge ${savedCount ? "badgeBrand" : "badgeNeutral"}`}>
@@ -299,10 +301,7 @@ export default function TodayPage() {
               goalNote={hasOwnGoal ? undefined : "Set a goal in Settings if you want a reference."}
             />
             {meals.some((meal) => meal.status !== "saved") ? (
-              <p className="tiny muted">
-                Drafts stay visible here but are not counted until you save
-                them.
-              </p>
+              <p className="tiny muted">Drafts aren&apos;t counted until saved.</p>
             ) : null}
 
             <div className={styles.macroPanel}>
@@ -379,8 +378,8 @@ export default function TodayPage() {
                 </span>
                 <h3 className="emptyTitle">Nothing logged yet</h3>
                 <p className="emptyText">
-                  Start with one home-cooked meal. One meal is data, not a verdict — and
-                  you can correct anything after reviewing it.
+                  Take a photo of your plate. You can check the dishes and portions
+                  before saving.
                 </p>
                 <Link className="btn btnSecondary" href="/capture">
                   <CameraIcon size={18} />
@@ -403,7 +402,7 @@ export default function TodayPage() {
           <section className={`notice ${styles.support}`} aria-label="Wellbeing note">
             <LeafIcon size={18} />
             <div>
-              <strong>Tracking should feel like a tool, not a test.</strong>
+              <strong>A log, not a scoreboard.</strong>
               <p>{ED_COPY[2]}</p>
               <Link href="/settings" className={styles.supportLink}>
                 Pause the dashboard

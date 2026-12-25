@@ -1,7 +1,7 @@
 # AGENTS.md — GramLens handoff instructions
 
 **Status:** Phase 1 vertical slice implemented (API + PWA); Android NitroUI client builds debug and unsigned release APKs.  
-**Owner:** single user / personal-first.  
+**Owner:** owner-operated, invite-only testers (Google sign-in + scopes, ADR-021).  
 **Android:** NitroUI by Margelo is a hard dependency. Do not substitute React Native, Expo, Capacitor, or a WebView. If NitroUI blocks a feature, document the limitation with file/line evidence; do not route around it silently.  
 **Read order:** `docs/GRAMLENS_PLAN.md` → `docs/HANDOFF.md` → `AGENTS.md` → `docs/BUILD.md` → `docs/ENV.md` → `docs/API.md` → `docs/DB.md` → `docs/EVAL.md` → `docs/DATASET.md` → `docs/DATASETS.md` → `docs/NITROUI.md` → `packages/contracts/stage1.schema.json` → `docs/DECISIONS.md`.
 
@@ -26,7 +26,9 @@ MVP loop:
   → save + eval record
 ```
 
-**Do not build:** barcode, offline sync, Apple Health/Google Fit, Hindi/regional UI, restaurant menu DB, payments, multi-user, native **iOS** app, or geometry volume in the MVP. The Android NitroUI client is explicitly in scope; other native shells are post-MVP and evidence-gated.
+**Do not build:** barcode, offline sync, Apple Health/Google Fit, Hindi/regional UI, restaurant menu DB, payments, native **iOS** app, or geometry volume in the MVP.
+
+Multi-user accounts (invite-only Google sign-in + owner/member/viewer scopes) and capped web search were lifted into scope by the owner on 2026-12-11 — see ADR-021 and ADR-022. Everything else in that list still needs an explicit owner decision and an ADR. The Android NitroUI client is explicitly in scope; other native shells are post-MVP and evidence-gated.
 
 ---
 
@@ -50,7 +52,7 @@ Rules:
 - Validate output with Pydantic; one repair attempt; no loops.
 - Fallback is opt-in: template `VLM_FALLBACK_CHAIN=none`; personal opt-in `mimo,opencode_go` with `ALLOW_FALLBACKS=true` / `ALLOW_OPENCODE_GO=true`; one attempt per provider; no cycles.
 - OpenCode Go: reject any model other than `deepseek-v4.1-flash`; send `x-opencode-session` and `gramlens/<version>` UA.
-- Web grounding is `SEARCH_PROVIDER=none` for the MVP. Do not add a search call silently.
+- Web grounding is off by default (`SEARCH_PROVIDER=none`). ADR-022 allows a capped search provider that returns **review candidates only**; it must never auto-ground a food or feed Stage 3 math. Do not add a search call silently, and do not enable it without a key, a daily cap, and the privacy disclosure.
 
 Provider details are in `docs/ENV.md`. Do not hardcode keys or provider URLs in prompts.
 
@@ -66,6 +68,8 @@ Provider details are in `docs/ENV.md`. Do not hardcode keys or provider URLs in 
   - `apps/api/.env` — server secrets
   - `apps/web/.env.local` — `NEXT_PUBLIC_*` only
 - Never put provider keys in `NEXT_PUBLIC_*` or client bundles.
+- Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and the tester allowlist (`GOOGLE_ALLOWED_EMAILS`) are server env / Fly secrets only. Never widen the allowlist silently; adding a tester is an explicit owner edit.
+- Search keys (`SEARCH_API_KEY`) are server env only, and search stays disabled unless `SEARCH_ENABLED=true`.
 - Redact `Authorization`, `x-api-key`, and key-like strings from logs/Sentry.
 
 Read `docs/ENV.md` before changing any env var.

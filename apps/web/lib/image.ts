@@ -3,6 +3,14 @@
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_MB = MAX_PHOTO_BYTES / (1024 * 1024);
 
+// Must match apps/api/app/config.py and Stage 1 `photos.maxItems` (8).
+export const MAX_PHOTOS_PER_MEAL = 8;
+
+/** One cap in every mode; kept as a function so call sites stay explicit. */
+export function maxPhotosForScaleMode(): number {
+  return MAX_PHOTOS_PER_MEAL;
+}
+
 export interface PreparedImage {
   blob: Blob;
   filename: string;

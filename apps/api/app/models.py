@@ -10,6 +10,7 @@ PhotoRole = Literal["top_down", "angle_45", "scale", "label", "leftover", "other
 ScaleMode = Literal["auto", "cumulative", "direct", "manual", "none"]
 OilLevel = Literal["light", "standard", "rich"]
 MealStatus = Literal["review", "saved", "processing", "failed"]
+MealCategory = Literal["breakfast", "lunch", "dinner", "snack"]
 
 
 class Macros(BaseModel):
@@ -28,6 +29,56 @@ class UserOut(BaseModel):
     id: str
     email: str | None = None
     timezone: str
+    role: str = "member"
+    status: str = "active"
+    auth_provider: str = "password"
+
+
+class AuthConfigOut(BaseModel):
+    google_enabled: bool
+    password_enabled: bool
+    signup_open: bool
+
+
+class UserAdminOut(BaseModel):
+    id: str
+    email: str | None = None
+    role: str
+    status: str
+    auth_provider: str
+    timezone: str
+    created_at: str
+    last_login_at: str | None = None
+
+
+class UserScopeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["owner", "member", "viewer"] | None = None
+    status: Literal["active", "disabled"] | None = None
+
+
+class DeviceStartResponse(BaseModel):
+    device_code: str
+    user_code: str
+    verification_url: str
+    expires_in: int
+    interval: int
+
+
+class DeviceApproveRequest(BaseModel):
+    user_code: str = Field(min_length=4, max_length=16)
+
+
+class DevicePollRequest(BaseModel):
+    device_code: str = Field(min_length=10, max_length=200)
+
+
+class DevicePollResponse(BaseModel):
+    status: Literal["pending", "approved", "expired"]
+    session_token: str | None = None
+    csrf_token: str | None = None
+    user: UserOut | None = None
 
 
 class AuthMeResponse(BaseModel):
@@ -52,6 +103,8 @@ class ManualWeight(BaseModel):
 class AnalyzeMetadata(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
     eaten_at: str | None = None
+    meal_category: MealCategory | None = None
+    # Roles may repeat (e.g. two 45° frames); matches Stage 1 photos.maxItems.
     photos: list[PhotoInput] = Field(default_factory=list, max_length=8)
     scale_mode: ScaleMode = "auto"
     oil_level: OilLevel | None = None
@@ -97,6 +150,8 @@ class MealItemOut(BaseModel):
     brand: str | None = None
     grams: float
     grams_range: list[float]
+    helpings: float = 1.0
+    grams_per_helping: float | None = None
     eaten_fraction: float
     unit: str | None = None
     per_100g: Macros | None = None
@@ -133,6 +188,8 @@ class MealOut(BaseModel):
     eaten_at: str
     local_date: str
     title: str | None = None
+    summary: str = ""
+    meal_category: MealCategory = "snack"
     note: str | None = None
     oil_level: OilLevel | str = "standard"
     scale_mode: str = "auto"
@@ -156,6 +213,8 @@ class MealSummary(BaseModel):
     eaten_at: str
     local_date: str
     title: str | None = None
+    summary: str = ""
+    meal_category: MealCategory = "snack"
     confidence: float = 0.0
     provider: str | None = None
     model: str | None = None
@@ -182,6 +241,7 @@ class TodayResponse(BaseModel):
 class PatchItem(BaseModel):
     id: str = Field(min_length=1)
     grams: float | None = Field(default=None, gt=0, le=5000)
+    helpings: float | None = Field(default=None, ge=0.25, le=20)
     eaten_fraction: float | None = Field(default=None, ge=0, le=1)
     oil_level: OilLevel | None = None
     food_id: str | None = None
@@ -191,6 +251,7 @@ class PatchItem(BaseModel):
 
 class PatchMealRequest(BaseModel):
     oil_level: OilLevel | None = None
+    meal_category: MealCategory | None = None
     note: str | None = Field(default=None, max_length=2000)
     eaten_at: str | None = None
     kitchenware_overrides: dict[str, Any] | None = None
@@ -199,6 +260,7 @@ class PatchMealRequest(BaseModel):
 
 class RepeatMealRequest(BaseModel):
     eaten_at: str | None = None
+    meal_category: MealCategory | None = None
 
 
 class FoodSearchItem(BaseModel):
@@ -224,6 +286,33 @@ class PersonalFoodCreate(BaseModel):
     brand: str | None = Field(default=None, max_length=200)
     per_100g: Macros
     portion: dict[str, Any] | None = None
+    # `web` is set only when the user accepted a search candidate. The URL keeps
+    # provenance in the eval trail (ADR-022).
+    source: Literal["user", "web"] = "user"
+    source_url: str | None = Field(default=None, max_length=500)
+
+
+class WebLookupRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=200)
+    item_name: str | None = Field(default=None, max_length=200)
+
+
+class WebCandidateOut(BaseModel):
+    title: str
+    url: str
+    domain: str
+    snippet: str
+    per_100g: Macros | None = None
+
+
+class WebLookupResponse(BaseModel):
+    query: str
+    enabled: bool
+    candidates: list[WebCandidateOut]
+    note: str = (
+        "Web results are unverified. Check the source and edit before saving; "
+        "they are not medical or allergen advice."
+    )
 
 
 class PersonalFoodOut(BaseModel):

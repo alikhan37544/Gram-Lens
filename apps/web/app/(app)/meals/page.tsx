@@ -15,14 +15,18 @@ import {
   repeatMeal,
 } from "@/lib/api";
 import { clientTimeZone, formatDateHeading, todayInTimeZone } from "@/lib/format";
-import type { MealSummary, Profile } from "@/lib/types";
+import { MEAL_CATEGORIES } from "@/lib/meal";
+import type { MealCategory, MealSummary, Profile } from "@/lib/types";
 import { useHideCalories } from "@/lib/useLocalFlag";
 import styles from "./meals.module.css";
+
+type CategoryFilter = MealCategory | "all";
 
 export default function MealsPage() {
   const router = useRouter();
   const [meals, setMeals] = useState<MealSummary[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -35,7 +39,10 @@ export default function MealsPage() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.allSettled([getMeals(50), getProfile()])
+    Promise.allSettled([
+      getMeals(50, 0, categoryFilter === "all" ? undefined : categoryFilter),
+      getProfile(),
+    ])
       .then(([mealsResult, profileResult]) => {
         if (cancelled) return;
         if (profileResult.status === "fulfilled") setProfile(profileResult.value);
@@ -45,6 +52,7 @@ export default function MealsPage() {
         } else {
           const reason = mealsResult.reason;
           if (reason instanceof ApiError && reason.status === 401) return;
+          setMeals([]);
           setError(friendlyApiError(reason, "Couldn't load your meal history."));
         }
       })
@@ -55,10 +63,17 @@ export default function MealsPage() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, categoryFilter]);
 
   const hideCalories = useHideCalories(Boolean(profile), profile?.hide_calories);
   const today = todayInTimeZone(clientTimeZone());
+
+  const chooseFilter = (value: CategoryFilter) => {
+    if (value === categoryFilter) return;
+    setError("");
+    setLoading(true);
+    setCategoryFilter(value);
+  };
 
   const usuals = useMemo(() => {
     const counts = new Map<string, { meal: MealSummary; count: number }>();
@@ -96,7 +111,11 @@ export default function MealsPage() {
     setLoadingMore(true);
     setLoadMoreError("");
     try {
-      const next = await getMeals(50, meals.length);
+      const next = await getMeals(
+        50,
+        meals.length,
+        categoryFilter === "all" ? undefined : categoryFilter,
+      );
       setMeals((current) => {
         const seen = new Set(current.map((meal) => meal.id));
         return [...current, ...next.meals.filter((meal) => !seen.has(meal.id))];
@@ -135,13 +154,40 @@ export default function MealsPage() {
           <h1 className="pageTitle">Meals</h1>
           <p className="pageSubtitle">
             {loading
-              ? "Loading your history…"
+              ? "Loading…"
               : meals.length === 0
-                ? "Every meal you save will be here."
-                : `${meals.length} recent ${meals.length === 1 ? "meal" : "meals"} · estimates you can revisit`}
+                ? "Saved meals show up here."
+                : `${meals.length} recent ${meals.length === 1 ? "meal" : "meals"}`}
           </p>
         </div>
       </header>
+
+      <div
+        className="chipRow"
+        role="group"
+        aria-label="Filter meals by type"
+        style={{ marginBottom: 16 }}
+      >
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={categoryFilter === "all"}
+          onClick={() => chooseFilter("all")}
+        >
+          All
+        </button>
+        {MEAL_CATEGORIES.map((category) => (
+          <button
+            key={category.value}
+            type="button"
+            className="chip"
+            aria-pressed={categoryFilter === category.value}
+            onClick={() => chooseFilter(category.value)}
+          >
+            {category.label}
+          </button>
+        ))}
+      </div>
 
       {loading ? (
         <MealListSkeleton count={4} />
@@ -166,10 +212,13 @@ export default function MealsPage() {
           <span className="emptyIcon" aria-hidden="true">
             <PlateIcon size={30} />
           </span>
-          <h2 className="emptyTitle">No meals yet</h2>
+          <h2 className="emptyTitle">
+            {categoryFilter === "all" ? "No meals yet" : "No meals here yet"}
+          </h2>
           <p className="emptyText">
-            Capture your first home-cooked plate. You can review the items, grams, and
-            oil before anything is saved.
+            {categoryFilter === "all"
+              ? "Take a photo of your plate. You can check the items before saving."
+              : "Try another meal type, or log one from Capture."}
           </p>
           <Link className="btn btnPrimary" href="/capture">
             <CameraIcon size={18} />

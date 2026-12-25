@@ -207,12 +207,55 @@ traffic was used.
 
 # Part B — weighed Indian gold set (Phase 0, NOT RUN)
 
-**Status:** NOT RUN. The live Nutrition5k benchmark above validates the method
-and plumbing; it is not an Indian calorie-accuracy claim. This gold set remains
-the product gate.
+**Status:** the **Indian** gold set is still NOT RUN. The narrow **1 vs 2 photo**
+arm now has a first result (B.1 below) on 19 public dishes; it says nothing about
+Indian home-cooked accuracy and is not a model-selection decision.
 
 **Gate:** no Indian accuracy or model-selection claim until this report has
 real held-out weighed meals and a decision.
+
+## B.1 Two-photo arm — first result (2026-12-14)
+
+**Question:** does adding one 45° evidence frame to the top-down photo improve
+calorie error? This is the arm ADR-008 predicted would *not* help a VLM.
+
+**Setup:** 19 depth-test dishes with both an overhead RGB frame and a decodable
+side camera. Arm A = overhead only (`top_down`); Arm B = overhead + one
+extracted side frame (`angle_45`). Same dishes, same prompt, same model
+(DeepInfra `DeepSeek-V4.1-Flash-1017`), temperature as shipped, local API on a
+throwaway DB, sequential calls. Cost $0.0217 for 38 meals (~$0.00057/meal).
+
+| Metric | 1 image | 1 + 45° |
+|---|---:|---:|
+| Clean dishes | 19/19 | 19/19 |
+| Calorie MAPE (CI95) | 53.0% (30.7–82.6) | 48.1% (32.2–68.4) |
+| Calorie MdAPE | 36.2% | 35.6% |
+| Calorie MAE | 101.1 kcal | 85.5 kcal |
+| Bias | −21.6 kcal | −38.6 kcal |
+| Within ±25% | 36.8% | 26.3% |
+| Range coverage | 68.4% | 63.2% |
+| Mass MAPE | 41.0% | 37.6% |
+| Items detected | 42 | 50 |
+| Cost / meal | $0.00050 | $0.00064 |
+| Wall p95 | 13.9 s | 16.3 s |
+| Per-dish winner | — | closer on **6/19** |
+
+**Reading:** no accuracy benefit. Median error is flat (36.2 → 35.6, inside the
+noise at n=19), the mean improved only because two large under-estimates got
+bigger corrections, while bias, ±25% hit rate, and range coverage all got worse,
+and both cost and latency rose ~25–30%. The second frame added 8 more items,
+which is more ways to mis-portion.
+
+**Limits of this result:** n=19; the second view is one arbitrary mid-video
+frame from a fixed side camera, not a user-guided 45° shot; the labels are
+Nutrition5k/USDA-lineage, not independent. Do not turn this into "multi-photo is
+useless" — the honest statements are "no benefit measured here" and "the extra
+photo is not free".
+
+**Decision:** keep one top-down as the default. Keep 45°/scale/label as
+*user-chosen evidence roles* (a scale or label is exact evidence; a second angle
+is not). Do not market multi-photo as more accurate. Re-run on the weighed
+Indian set before any claim.
 
 ## 1. Fixtures
 

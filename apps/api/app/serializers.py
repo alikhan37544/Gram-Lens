@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Any
 
@@ -11,7 +12,7 @@ from app.stages.stage3_math import (
     compute_totals,
     energy_check,
 )
-from app.utils import json_loads
+from app.utils import json_loads, normalize_meal_category
 
 _STATUS_MAP = {
     "draft": "review",
@@ -31,6 +32,9 @@ def _item_row_to_computed(row: dict[str, Any]) -> dict[str, Any]:
     if source == "none" or not per_100g:
         per_100g = None
     grams = float(row.get("grams") or 0)
+    helpings = float(row.get("helpings") or 1.0)
+    if helpings <= 0:
+        helpings = 1.0
     low = row.get("grams_low")
     high = row.get("grams_high")
     grams_range = [float(low), float(high)] if low is not None and high is not None else None
@@ -75,6 +79,8 @@ def _item_row_to_computed(row: dict[str, Any]) -> dict[str, Any]:
             "evidence": row.get("evidence"),
             "oil_basis": oil_basis,
             "oil_delta_g": round(oil_delta, 1),
+            "helpings": helpings,
+            "grams_per_helping": round(grams / helpings, 1),
         }
     )
     return computed
@@ -107,24 +113,99 @@ def _fallback_used(meal: dict[str, Any], settings: Any) -> bool:
     return bool(provider and settings is not None and provider != settings.vlm_provider)
 
 
+# Most Stage 1/2/3 warnings are useful in the eval trace but poor UI copy: they
+# restate a guess the app already made (oil estimate, closest local match,
+# scale-vs-visual delta, energy rounding). Keep them server-side in
+# `initial_prediction_json`, and suppress only those known boilerplate
+# templates here so genuine evidence conflicts still reach the reviewer.
+_NOISY_WARNING_PATTERNS = (
+    re.compile(r"^Oil is estimated\. Adjust if", re.I),
+    re.compile(r"^Published energy does not match", re.I),
+    re.compile(r"^Energy was missing;", re.I),
+    re.compile(r"^Scale \(.+\) and visual estimate \(.+\) differ; scale was used\.$", re.I),
+    re.compile(r"^No confident local match for .+; search or enter a food\.$", re.I),
+    re.compile(r"^No exact local record for .+; using the closest .+ match", re.I),
+    re.compile(r"^Best local match for .+; check it\.$", re.I),
+    re.compile(r"^Dropped .+ with no usable weight\.$", re.I),
+    re.compile(r"^\d+ item\(s\) need a food match before the total is final\.$", re.I),
+    re.compile(r"^Synthetic .+", re.I),
+)
+
+
 def _warnings(meal: dict[str, Any]) -> list[str]:
     initial = _initial(meal)
-    warnings: list[str] = []
+    collected: list[str] = []
     grounding = initial.get("grounding") or {}
     for warning in grounding.get("warnings") or []:
-        if warning not in warnings:
-            warnings.append(warning)
+        collected.append(str(warning))
     stage3 = initial.get("stage3") or {}
     for warning in stage3.get("warnings") or []:
-        if warning not in warnings:
-            warnings.append(warning)
-    return warnings
+        collected.append(str(warning))
+    kept: list[str] = []
+    for warning in collected:
+        text = warning.strip()
+        if not text:
+            continue
+        if any(pattern.search(text) for pattern in _NOISY_WARNING_PATTERNS):
+            continue
+        if text not in kept:
+            kept.append(text)
+    return kept[:2]
 
 
 def _ambiguities(meal: dict[str, Any]) -> list[dict[str, Any]]:
     initial = _initial(meal)
     stage1 = initial.get("stage1") or {}
-    return list(stage1.get("ambiguities") or [])
+    kept = []
+    for ambiguity in stage1.get("ambiguities") or []:
+        if isinstance(ambiguity, dict) and ambiguity.get("impact") not in (None, "high"):
+            continue
+        kept.append(ambiguity)
+    return kept[:2]
+
+
+def _meal_category(meal: dict[str, Any]) -> str:
+    return normalize_meal_category(
+        meal.get("meal_category"), meal.get("eaten_at") or ""
+    )
+
+
+def _helping_text(helpings: float) -> str | None:
+    value = float(helpings or 1.0)
+    if abs(value - 1.0) < 0.05:
+        return None
+    if abs(value - round(value)) < 0.05:
+        number = str(int(round(value)))
+    else:
+        number = f"{value:.1f}".rstrip("0").rstrip(".")
+    unit = "helping" if value <= 1.0 else "helpings"
+    return f"{number} {unit}"
+
+
+def _meal_summary(items: list[dict[str, Any]]) -> str:
+    """One plain sentence describing what is on the plate.
+
+    Deterministic and grounded only in item names/helpings: no model call and
+    no numbers that could disagree with the totals card.
+    """
+
+    parts: list[str] = []
+    for item in items:
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        helping_text = _helping_text(float(item.get("helpings") or 1.0))
+        parts.append(f"{helping_text} of {name}" if helping_text else name)
+    if not parts:
+        return ""
+    if len(parts) > 6:
+        shown = parts[:5]
+        return f"{', '.join(shown)} and {len(parts) - 5} more"
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return f"{parts[0]} and {parts[1]}"
+    return f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
 def _status(meal: dict[str, Any]) -> str:
@@ -135,8 +216,10 @@ def serialize_meal(
     conn: sqlite3.Connection, meal: dict[str, Any], settings: Any = None
 ) -> dict[str, Any]:
     item_rows = repo.list_meal_items(conn, meal["id"])
+    computed_items = [_item_row_to_computed(row) for row in item_rows]
+    summary = _meal_summary(computed_items)
     items = sorted(
-        (_item_row_to_computed(row) for row in item_rows),
+        computed_items,
         key=lambda item: (float(item.get("confidence") or 0), item.get("name") or ""),
     )
     if items:
@@ -169,6 +252,8 @@ def serialize_meal(
         "eaten_at": meal["eaten_at"],
         "local_date": meal["local_date"],
         "title": meal.get("title"),
+        "summary": summary,
+        "meal_category": _meal_category(meal),
         "note": meal.get("note"),
         "oil_level": meal.get("oil_level") or "standard",
         "scale_mode": meal.get("scale_mode") or "auto",
@@ -197,7 +282,9 @@ def serialize_summary(
         confidence = round(
             sum(float(item.get("confidence") or 0) for item in items) / len(items), 2
         )
+        summary = _meal_summary(items)
     else:
+        items = []
         totals = json_loads(meal.get("totals_json"), {}) or {
             "kcal": 0.0,
             "protein_g": 0.0,
@@ -207,6 +294,7 @@ def serialize_summary(
             "sodium_mg": 0.0,
         }
         confidence = 0.0
+        summary = ""
     photos = repo.list_meal_photos(conn, meal["id"])
     stored_range = json_loads(meal.get("totals_range_json"), {}) or {}
     totals_range = {
@@ -220,6 +308,8 @@ def serialize_summary(
         "eaten_at": meal["eaten_at"],
         "local_date": meal["local_date"],
         "title": meal.get("title"),
+        "summary": summary,
+        "meal_category": _meal_category(meal),
         "confidence": confidence,
         "provider": meal.get("provider"),
         "model": meal.get("model"),

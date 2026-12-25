@@ -23,10 +23,17 @@ CREATE TABLE app_meta (
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE,
+  -- Empty string for OAuth-only accounts; verify_password rejects empty input.
   password_hash TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
-  created_at TEXT NOT NULL
+  role TEXT NOT NULL DEFAULT 'member',      -- owner | member | viewer
+  status TEXT NOT NULL DEFAULT 'active',    -- active | disabled
+  auth_provider TEXT NOT NULL DEFAULT 'password',  -- password | google
+  google_sub TEXT,                          -- Google subject, unique when set
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
 );
+CREATE UNIQUE INDEX idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
 
 CREATE TABLE revoked_sessions (
   jti TEXT PRIMARY KEY,
@@ -75,6 +82,7 @@ CREATE TABLE meals (
   eaten_at TEXT NOT NULL,
   local_date TEXT NOT NULL,
   title TEXT,
+  meal_category TEXT NOT NULL DEFAULT 'snack', -- breakfast | lunch | dinner | snack
   note TEXT,
   status TEXT NOT NULL DEFAULT 'draft',
   scale_mode TEXT NOT NULL DEFAULT 'auto',
@@ -132,6 +140,7 @@ CREATE TABLE meal_items (
   label_id TEXT,
   scale_reading_id TEXT,
   photo_ids_json TEXT NOT NULL DEFAULT '[]',
+  helpings REAL NOT NULL DEFAULT 1.0,      -- helpings represented by total grams
   eaten_fraction REAL NOT NULL DEFAULT 1.0,
   evidence TEXT,
   confidence REAL,
@@ -181,6 +190,17 @@ CREATE TABLE grounding_traces (
 );
 CREATE INDEX idx_grounding_meal ON grounding_traces(meal_id);
 
+CREATE TABLE device_auth_codes (
+  device_code_hash TEXT PRIMARY KEY,   -- sha256(secret device code); never the raw code
+  user_code TEXT NOT NULL UNIQUE,      -- 8 chars, human-typed, single use
+  user_id TEXT REFERENCES users(id) ON DELETE CASCADE,  -- set on approval
+  status TEXT NOT NULL DEFAULT 'pending',  -- pending | approved
+  created_at TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,         -- epoch seconds
+  approved_at TEXT
+);
+CREATE INDEX idx_device_auth_user_code ON device_auth_codes(user_code);
+
 CREATE TABLE personal_foods (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -189,7 +209,8 @@ CREATE TABLE personal_foods (
   brand TEXT,
   per_100g_json TEXT NOT NULL,
   portion_json TEXT,
-  source TEXT NOT NULL,
+  source TEXT NOT NULL,          -- user | web
+  source_url TEXT,               -- set when source='web' (ADR-022)
   use_count INTEGER NOT NULL DEFAULT 0,
   last_used_at TEXT,
   updated_at TEXT NOT NULL,
@@ -360,5 +381,8 @@ Core macros are numeric columns for sorting/scoring; JSON is for micronutrients/
 
 - Use Alembic; `alembic_version` is managed by the tool, not hand-written.
 - `make migrate` applies migrations; the app also records `app_meta.schema_version` and refuses to start on a version mismatch.
+- **Schema 4 (`0004_portions_categories`, ADR-024):** adds `meals.meal_category` (backfilled from each meal's local `eaten_at` time) and `meal_items.helpings` (default 1). Additive only.
+- **Schema 3 (`0003_device_auth`, ADR-023):** adds `device_auth_codes` for Android device-link sign-in. Additive only; no data rewrite.
+- **Schema 2 (`0002_multiuser`, ADR-021):** adds `users.role`, `users.status`, `users.auth_provider`, `users.google_sub`, `users.last_login_at`, `personal_foods.source_url`, and promotes the pre-existing account to `owner`. The upgrade path is `ALTER TABLE` + a guarded `ADD COLUMN`; there is no destructive rewrite of `users`.
 - Back up `app.db` before destructive migrations; test on a copy.
 - Never run ad hoc SQL on production.

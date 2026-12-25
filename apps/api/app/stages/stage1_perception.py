@@ -118,6 +118,7 @@ async def run_stage1(
         photo_roles=photo_roles,
         kitchenware=kitchenware,
         manual_weights=metadata.get("manual_weights") or [],
+        meal_category=metadata.get("meal_category"),
     )
 
     raw_paths: list[str] = []

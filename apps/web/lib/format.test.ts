@@ -82,20 +82,20 @@ describe("grams and teaspoons", () => {
 });
 
 describe("confidenceLabel", () => {
-  it("uses evidence-quality language, not clinical accuracy", () => {
+  it("uses plain language, not clinical accuracy", () => {
     const high = confidenceLabel(0.82);
     expect(high.label).toBe("Confident");
     expect(high.tone).toBe("high");
-    expect(high.description).toContain("still an estimate");
+    expect(high.description).toBe("Looks clear from the photo.");
   });
 
   it("marks the review band and low band", () => {
-    expect(confidenceLabel(0.65)).toMatchObject({ label: "Check this", tone: "medium" });
-    expect(confidenceLabel(0.649)).toMatchObject({ label: "Low confidence", tone: "low" });
+    expect(confidenceLabel(0.65)).toMatchObject({ label: "Likely", tone: "medium" });
+    expect(confidenceLabel(0.649)).toMatchObject({ label: "Rough guess", tone: "low" });
   });
 
   it("handles unknown and unresolved items", () => {
-    expect(confidenceLabel(null)).toMatchObject({ label: "Not scored", tone: "unknown" });
+    expect(confidenceLabel(null)).toMatchObject({ label: "Unrated", tone: "unknown" });
     expect(confidenceLabel(0.99, { unresolved: true })).toMatchObject({
       label: "Needs a match",
       tone: "low",

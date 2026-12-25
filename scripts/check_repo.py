@@ -30,6 +30,7 @@ SKIP_DIRS = {
     "data",
     "evals/gold",
     "secrets",
+    ".playwright-mcp",
 }
 
 

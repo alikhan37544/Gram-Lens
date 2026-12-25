@@ -421,27 +421,50 @@ def _analyze_one(
     client: httpx.Client,
     csrf: str,
     truth: dict[str, Any],
-    image_path: Path,
+    images: list[tuple[Path, str]],
     *,
     timeout_s: float,
 ) -> tuple[dict[str, Any], dict[str, Any], int]:
-    if not image_path.exists():
-        raise FileNotFoundError(image_path)
+    """Upload 1..n images with their evidence roles (ADR-008)."""
+
+    if not images:
+        raise ValueError("at least one image is required")
+    for path, _role in images:
+        if not path.exists():
+            raise FileNotFoundError(path)
     metadata = {
         "note": "",
         "eaten_at": "2026-12-06T13:00:00+05:30",
-        "photos": [{"photo_id": "p1", "role": "top_down"}],
+        "photos": [
+            {"photo_id": f"p{index + 1}", "role": role}
+            for index, (_path, role) in enumerate(images)
+        ],
         "scale_mode": "none",
         "idempotency_key": f"n5k-{truth['dish']}-{uuid.uuid4().hex}",
     }
     started = time.perf_counter()
-    with image_path.open("rb") as handle:
+    handles = [path.open("rb") for path, _role in images]
+    try:
+        files = [
+            (
+                "photos",
+                (
+                    f"{truth['dish']}-{index + 1}{path.suffix or '.png'}",
+                    handle,
+                    "image/jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "image/png",
+                ),
+            )
+            for index, ((path, _role), handle) in enumerate(zip(images, handles, strict=True))
+        ]
         response = client.post(
             "/api/meals/analyze",
             data={"metadata": json.dumps(metadata)},
-            files={"photos": (f"{truth['dish']}.png", handle, "image/png")},
+            files=files,
             headers={"X-CSRF-Token": csrf},
         )
+    finally:
+        for handle in handles:
+            handle.close()
     if response.status_code not in (200, 202):
         raise RuntimeError(f"analyze HTTP {response.status_code}: {response.text[:200]}")
     job = response.json()
@@ -520,6 +543,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--self-test", action="store_true", help="Run offline metric checks")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--images-dir", type=Path, default=DEFAULT_IMAGES)
+    # ADR-008 / BENCHMARK Part B: the 45° arm uses one extracted side-camera
+    # frame. Omit --side-dir for the 1-photo baseline.
+    parser.add_argument(
+        "--side-dir",
+        type=Path,
+        default=None,
+        help="Per-dish directory with an extracted side frame (side.jpg); enables the 2-photo arm",
+    )
+    parser.add_argument(
+        "--arm",
+        default="1-image",
+        help="Label stored in the output JSON (e.g. 1-image, 1+45deg)",
+    )
     parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA)
     parser.add_argument("--ids", type=Path, default=DEFAULT_IDS)
     parser.add_argument("--nutrition-db", type=Path, default=DEFAULT_NUTRITION_DB)
@@ -553,10 +589,14 @@ def main(argv: list[str] | None = None) -> int:
         csrf = _login(client, password)
         print(f"logged in; {len(truths)} dishes from {args.ids}")
         for index, truth in enumerate(truths, start=1):
-            image_path = args.images_dir / truth["dish"] / "rgb.png"
+            images: list[tuple[Path, str]] = [
+                (args.images_dir / truth["dish"] / "rgb.png", "top_down")
+            ]
+            if args.side_dir is not None:
+                images.append((args.side_dir / truth["dish"] / "side.jpg", "angle_45"))
             try:
                 meal, job, wall_ms = _analyze_one(
-                    client, csrf, truth, image_path, timeout_s=args.timeout
+                    client, csrf, truth, images, timeout_s=args.timeout
                 )
                 row = compute_row(truth, meal, job, wall_ms=wall_ms)
             except Exception as exc:  # noqa: BLE001
@@ -597,6 +637,8 @@ def main(argv: list[str] | None = None) -> int:
             "label": "error against Nutrition5k labels; not independent or Indian accuracy",
             "base_url": args.base_url,
             "provider_label": args.provider_label,
+            "arm": args.arm,
+            "images_per_meal": 2 if args.side_dir is not None else 1,
             "ids_file": str(args.ids),
             "ids_sha256": _sha256(args.ids),
             "metadata_file": str(args.metadata),

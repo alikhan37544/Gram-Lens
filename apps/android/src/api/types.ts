@@ -9,6 +9,7 @@
 export type OilLevel = 'light' | 'standard' | 'rich'
 export type ScaleMode = 'auto' | 'cumulative' | 'direct' | 'manual' | 'none'
 export type MealStatus = 'review' | 'saved' | 'processing' | 'failed'
+export type MealCategory = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 export type PhotoRole = 'top_down' | 'angle_45' | 'scale' | 'label' | 'leftover' | 'other'
 
@@ -38,6 +39,8 @@ export interface MealItem {
   brand?: string | null
   grams: number
   grams_range?: [number, number] | null
+  helpings?: number | null
+  grams_per_helping?: number | null
   eaten_fraction: number
   unit?: string | null
   per_100g?: Per100g | null
@@ -74,6 +77,8 @@ export interface MealSummary {
   id: string
   status: MealStatus | string
   title?: string | null
+  summary?: string | null
+  meal_category?: MealCategory | string | null
   eaten_at?: string | null
   local_date?: string | null
   note?: string | null
@@ -174,6 +179,7 @@ export interface ProfilePatch {
 export interface MealItemPatch {
   id: string
   grams?: number
+  helpings?: number
   eaten_fraction?: number
   oil_level?: OilLevel
   food_id?: string
@@ -183,6 +189,7 @@ export interface MealItemPatch {
 
 export interface MealPatch {
   oil_level?: OilLevel
+  meal_category?: MealCategory
   note?: string
   eaten_at?: string
   items?: MealItemPatch[]
@@ -196,4 +203,25 @@ export interface ApiErrorBody {
     request_id?: string
     [key: string]: unknown
   }
+}
+
+export interface AuthConfig {
+  google_enabled: boolean
+  password_enabled: boolean
+  signup_open: boolean
+}
+
+export interface DeviceStart {
+  device_code: string
+  user_code: string
+  verification_url: string
+  expires_in: number
+  interval: number
+}
+
+export interface DevicePoll {
+  status: 'pending' | 'approved' | 'expired'
+  session_token?: string | null
+  csrf_token?: string | null
+  user?: User | null
 }

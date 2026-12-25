@@ -22,12 +22,14 @@
   gap: 5px;
 }
 
-.provenance {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+.categoryRow {
+  margin-top: 12px;
+}
+
+.categoryRow :global(.chip) {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 12.5px;
 }
 
 .summaryCard {
@@ -35,6 +37,73 @@
   background:
     radial-gradient(circle at 92% 0%, var(--brand-soft), transparent 44%),
     var(--surface);
+}
+
+.summaryHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.verbalSummary {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.listenButton {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--brand-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.listenButton[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.softNotes {
+  display: grid;
+  gap: 6px;
+}
+
+.softNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.softNote svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.unresolvedNote {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .summaryTop {
@@ -424,12 +493,18 @@
   line-height: 1.4;
 }
 
-.fractionRow {
+.fractionRow,
+.helpingsRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-top: 8px;
+}
+
+.helpingsHint {
+  color: var(--muted);
+  font-size: 11.5px;
 }
 
 .fractionLabel {
@@ -594,11 +669,41 @@
   min-height: 50px;
 }
 
+.analysisDetails {
+  margin-top: 18px;
+  padding: 14px 16px;
+}
+
+.analysisDetails summary {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.analysisDetails > * + * {
+  margin-top: 8px;
+}
+
+.analysisBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.analysisNotes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .dangerZone {
   display: grid;
   gap: 6px;
-  margin-top: 30px;
-  padding-top: 20px;
+  margin-top: 24px;
+  padding-top: 18px;
   border-top: 1px solid var(--line);
 }
 

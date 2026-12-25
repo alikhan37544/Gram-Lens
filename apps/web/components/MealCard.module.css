@@ -69,6 +69,17 @@
   -webkit-line-clamp: 2;
 }
 
+.summary {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .meta {
   overflow: hidden;
   color: var(--muted);

@@ -94,7 +94,7 @@ export function TodayScreen({ navigation }: { navigation: Navigation }) {
             subtitle={
               hideCalories
                 ? 'Calories are hidden. Your estimates are still recorded.'
-                : 'A calm record of what you ate, with the uncertainty left visible.'
+                : 'Your meals today, with estimates and ranges.'
             }
             right={
               <Pressable
@@ -124,7 +124,7 @@ export function TodayScreen({ navigation }: { navigation: Navigation }) {
                   TODAY, NUTRITION HIDDEN
                 </Text>
                 <Text fontSize={30} fontWeight="bold" color={colors.ink}>
-                  A quiet day
+                  Calories hidden
                 </Text>
                 <Text fontSize={13} color={colors.inkSoft} lineHeight={19}>
                   Calorie numbers are hidden in Settings. You can still review your meals and macros.
@@ -215,7 +215,7 @@ export function TodayScreen({ navigation }: { navigation: Navigation }) {
             <EmptyState
               icon={<Icon source={leaf} size={30} tint={colors.brand} />}
               title="Log your first meal"
-              body="One top-down photo is enough. Add a note or scale reading if you have them; GramLens shows a range, not false precision."
+              body="One photo of the plate is enough. Add a note or scale reading if you have one."
               action={
                 <Button label="Log a meal" onPress={() => setMainTab('capture')} />
               }
